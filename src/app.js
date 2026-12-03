@@ -18,7 +18,7 @@ const CATS=["Équipé magique","Équipé non magique","Sac","Potions","Bouffe","
 const ECOLES=["Abjuration","Divination","Enchantement","Évocation","Illusion","Invocation","Nécromancie","Transmutation"];
 const RARETES=["Commun","Peu commun","Rare","Très rare","Légendaire","Artefact"];
 const COLORS=["#7bd88f","#6cb6ff","#b48cff","#f0a35e","#e5645c","#f2d16b","#5fd3c8","#e88ad0","#c0c0c0"];
-const TABS=[["id","Identité","🪪"],["car","Caracs","🎲"],["comp","Compét.","<i class=\"kic kpar\"></i>"],["combat","Combat","<i class=\"emb e-combat\"><i></i></i>"],["sorts","Sorts","✨"],["inv","Inventaire","<i class=\"emb e-inventaire\"><i></i></i>"],["dons","Dons","⭐"],["perso","Perso","🧩"],["notes","Notes","<i class=\"emb e-journal\"><i></i></i>"]];
+const TABS=[["id","Identité","🪪"],["car","Caracs","🎲"],["comp","Compét.","<i class=\"kic kpar\"></i>"],["combat","Combat","<i class=\"emb e-combat\"><i></i></i>"],["sorts","Sorts","✨"],["inv","Inventaire","<i class=\"emb e-inventaire\"><i></i></i>"],["dons","Dons","⭐"],["fam","Familier","🐾"],["perso","Perso","🧩"],["notes","Notes","<i class=\"emb e-journal\"><i></i></i>"]];
 const HTABS=[["accueil","Accueil","<i class=\"kic kacc\"></i>"],["persos","Persos","<i class=\"emb e-perso\"><i></i></i>"],["combat","Combat","<i class=\"emb e-combat\"><i></i></i>"],["mj","Vue MJ","<i class=\"emb e-mj\"><i></i></i>"],["biblio","Grimoire","<i class=\"emb e-biblio\"><i></i></i>"],["cartes","Cartes","<i class=\"emb e-carte\"><i></i></i>"],["commun","Commun","<i class=\"emb e-inventaire\"><i></i></i>"],["planning","Planning","<i class=\"emb e-planning\"><i></i><i class=\"pl-s\"></i><i class=\"pl-h\"></i></i>"],["journal","Journal","<i class=\"emb e-journal\"><i></i></i>"],["messages","Messages","<i class=\"kic kmsg\"></i>"]];
 const DISPO=["","oui","peut","non"];const DLAB={"":"?","oui":"Oui","peut":"Peut-être","non":"Non"};
 
@@ -37,7 +37,7 @@ function blank(){
     car:{for:10,dex:10,con:10,int:10,sag:10,cha:10},sauv:{},maitriseAuto:true,maitrise:2,comp:{},compBonus:{},inspiration:0,
     pv:{act:10,max:10,temp:0},ca:10,initBonus:0,vitesse:9,desVie:"",dsSucc:0,dsEch:0,tombe0:0,morts:0,armure:"Aucune",res:{},etats:[],epuisement:0,attaques:[],
     sortCar:"int",slots:Array.from({length:9},()=>({max:0,used:0})),pacte:{niv:1,max:0,used:0},sorts:[],ressources:[],
-    monnaie:{pc:0,pa:0,pe:0,po:0,pp:0},monnaieCustom:[],maxMagEquip:4,items:[],dons:[],histoire:"",notes:"",custom:[],passifs:[],favs:[],retire:false,updated:Date.now()};
+    monnaie:{pc:0,pa:0,pe:0,po:0,pp:0},monnaieCustom:[],maxMagEquip:4,items:[],dons:[],histoire:"",notes:"",custom:[],passifs:[],favs:[],familiers:[],retire:false,updated:Date.now()};
 }
 const SEIKO_LORE="Seiko, est un jeune vagabond provenant de Kuartse, un pays où vit un tyran qui empêche son peuple de s'ouvrir au monde. Plusieurs guerres ont été menées par les shoguns pour le poste de grand Shogun de Kazoku Tokei. Seiko est selon lui la seule personne qui ait pu en ressortir car il détient \"la clé du pays\", un pouvoir qui est convoité par la noblesse et l'empereur lui-même pour la simple raison qu'il puisse s'opposer a lui et ouvrir les portes au pays de Kuartse. Il n'a connu sa famille qu'en se cachant et fuyant l'armée a travers le pays, pris d'une amnésie passagère lors de son passage dans le nouveau monde, il voit des morceaux de verres brisés dans ses rêves dans lesquels ses souvenirs sont rattachés. Souvent il voit ce qui semble être son tuteur, ses amis, son animal de compagnie, un loup gris tacheté. Aujourd'hui, il cherche à créer un groupe de mercenaire dans un seul but, celui de faire connaître son pays qui apparaît comme une légende aux yeux des Hommes en affrontant le Grand Shogun. Il a pour arme de combat un katana et sait manier les armes de jets, armes à feu. Suivant le Bushido Kuro Makutsu de la vallée des Moulins, il détient les arcanes de l'élément du vent et peut manier l'air grâce à son épée Kuroi Ventus.\n\nDans le pays de Kuartse, un puissant sortilège a été tissé pour maintenir une barrière magique autour de ses frontières. Cette barrière empêche quiconque de quitter le pays sans l'autorisation du tyran au pouvoir. Cela signifie que les habitants de Kuartse sont effectivement pris au piège à l'intérieur du pays, empêchés de s'ouvrir au monde extérieur. L'activation du sceau signifie que Seiko est désormais une proie qui va être traqué par le Shogun, car si cette barrière est désactivée c’est que des soldats sont sorties à sa poursuite. S'il venait à mourir ou à être capturé, la barrière se renforcerait automatiquement, piégeant à nouveau tout le monde à l'intérieur de Kuartse. Cette responsabilité pèse lourdement sur les épaules de Seiko car l’insurrection de son pays ne peut commencer seulement quand cette barrière est affaiblie et cela renforce son engagement envers sa mission de libération.";
 const VIOLETTE_LORE="Mon père travaillait dans les mines d'Éther et il est mort au travail quand j'avais 10 ans.\n\nMa mère m'a appris à maîtriser la magie, qui s'apprend de mère en fille.\n\nMes cheveux sont bruns, mais en présence de l'éther ils deviennent violets, d'où mon nom.\n\nÀ mes 18 ans, un accident a eu lieu pendant un rituel : ma mère a été si gravement blessée qu'elle est désormais en fauteuil roulant.\n\nDepuis, je cherche un moyen de la guérir en travaillant à la guilde.\n\nJ'ai actuellement 25 ans.";
@@ -455,7 +455,8 @@ function homePane(){
   return "";
 }
 
-function pane(c){
+function pane(c){return pane0(c)+(state.tab==="combat"?famMini(c):"")}
+function pane0(c){
   switch(state.tab){
   case "id": return '<div class="card"><div class="row" style="gap:14px;align-items:center"><label style="cursor:pointer"><div class="av avbig" style="border-color:'+c.couleur+';'+(c.avatar?'background-image:url('+c.avatar+')':'')+'">'+(c.avatar?"":"📷")+'</div><input type="file" accept="image/*" data-file="avatar" hidden></label>'+
     '<div style="flex:1" class="grid">'+F("Nom du personnage","nom",c)+F("Joueur","joueur",c)+'</div></div>'+
@@ -539,6 +540,7 @@ function pane(c){
       return '<div class="it"><div class="grow"><div class="row"><input placeholder="Nom de la stat" data-k="custom.'+i+'.nom" value="'+esc(s.nom)+'"><span class="chip">'+s.type+'</span></div>'+w+'</div><button class="del" data-rm="custom.'+i+'">✕</button></div>'}).join("")+
     '</div><div class="row" style="margin-top:12px"><select id="ctype" style="flex:1"><option value="jauge">Jauge (actuel / max)</option><option value="nombre">Compteur</option><option value="texte">Texte</option><option value="case">Case à cocher</option></select><button class="btn pri" data-act="addcustom">+ Stat</button></div></div>';
 
+  case "fam": return famPane(c);
   case "notes": return '<div class="card"><h3>Histoire du personnage</h3><textarea data-k="histoire" style="min-height:160px" placeholder="Passé, motivations, liens…">'+esc(c.histoire)+'</textarea></div>'+
     '<div class="card"><h3>Notes de campagne</h3><textarea data-k="notes" style="min-height:220px" placeholder="PNJ, quêtes, pactes, indices…">'+esc(c.notes)+'</textarea></div>';
   }
@@ -618,6 +620,7 @@ app.addEventListener("change",e=>{
   const el=e.target;const c=cur();
   if(el.id==="dmgtype"){state.dmgType=el.value;const pc=el.closest("[data-cbp]")?S.persos.get(el.closest("[data-cbp]").dataset.cbp):(state.view==="sheet"?c:S.persos.get(state.cbPerso));const h=document.getElementById("dmghint");if(h&&pc)h.textContent=dmgHint(pc,el.value);return}
   if(el.dataset.file==="avatar"&&el.files[0]){loadAvatar(el.files[0]);return}
+  if(el.dataset.file==="famav"&&el.files[0]&&c&&canEdit(c)){const i=num(el.dataset.i);loadAvatar(el.files[0],url=>{if(c.familiers&&c.familiers[i])c.familiers[i].avatar=url});return}
   if(el.dataset.gk&&el.dataset.rr!==undefined&&el.type!=="checkbox"){rerenderPane();return}
   if(el.dataset.msgperm!==undefined){if(!estMJ()||!remote)return;const k=el.dataset.msgperm;const L=MSG_OK.filter(x=>x!==k);if(el.checked)L.push(k);MSG_OK=L;
     fs.setDoc(fs.doc(remote.db,"roles","messagerie"),{paires:L}).catch(()=>{toast("Autorisation non enregistrée");el.checked=!el.checked});return}
@@ -642,7 +645,7 @@ app.addEventListener("click",e=>{
   if(!c||!(state.view==="sheet"||state.home==="combat")||!canEdit(c))return;
   if(d.color){c.couleur=d.color;schedule(c);render();return}
   if(d.inc){let v=num(getP(c,d.inc))+num(d.v);if(d.min!==undefined)v=Math.max(num(d.min),v);setP(c,d.inc,v);schedule(c);
-    const inp=b.parentElement.querySelector('input[data-k="'+d.inc+'"]');if(inp)inp.value=v;derive();if(d.inc.startsWith("custom."))rerenderPane();return}
+    const inp=b.parentElement.querySelector('input[data-k="'+d.inc+'"]');if(inp)inp.value=v;derive();if(d.inc.startsWith("custom.")||d.inc.startsWith("familiers."))rerenderPane();return}
   if(d.prof){c.comp[d.prof]=(num(c.comp[d.prof]||0)+1)%3;schedule(c);rerenderPane();return}
   if(d.pip){const v=num(d.v);c[d.pip]=c[d.pip]===v?v-1:v;schedule(c);rerenderPane();return}
   if(d.slot!==undefined){const s=c.slots[num(d.slot)];const v=num(d.v);s.used=s.used===v?v-1:v;schedule(c);rerenderPane();return}
@@ -651,7 +654,7 @@ app.addEventListener("click",e=>{
   if(d.rm){const ks=d.rm.split(".");const i=num(ks.pop());const arr=getP(c,ks.join("."));
     if(ks[0]==="classes"&&arr.length<=1){toast("Il faut au moins une classe");return}
     arr.splice(i,1);schedule(c);rerenderPane();return}
-  if(d.push){const T={classes:{nom:"",sous:"",niv:1},attaques:{nom:"",bonus:"",degats:""},ressources:{nom:"",act:0,max:0,reset:"Repos long"},sorts:{niv:1,nom:"",prep:false,conc:false,note:""},dons:{nom:"",desc:""},monnaieCustom:{nom:"",val:0},des:{n:"1d6",type:""},fixe:{label:"",val:1,type:""},pct:{label:"",val:10,type:""},passifs:{label:"",val:0,type:"",applique:"arme",parTour:false,siType:"",note:""}};
+  if(d.push){const T={classes:{nom:"",sous:"",niv:1},attaques:{nom:"",bonus:"",degats:""},ressources:{nom:"",act:0,max:0,reset:"Repos long"},sorts:{niv:1,nom:"",prep:false,conc:false,note:""},dons:{nom:"",desc:""},monnaieCustom:{nom:"",val:0},des:{n:"1d6",type:""},fixe:{label:"",val:1,type:""},pct:{label:"",val:10,type:""},passifs:{label:"",val:0,type:"",applique:"arme",parTour:false,siType:"",note:""},familiers:FAM_T(),competences:{nom:"",bonus:0},capacites:{nom:"",desc:""}};
     let arr=getP(c,d.push);if(!Array.isArray(arr)){setP(c,d.push,[]);arr=getP(c,d.push)}arr.push(clone(T[d.push.split(".").pop()]));schedule(c);rerenderPane();return}
 });
 function act(a,c,d){
@@ -666,6 +669,7 @@ function act(a,c,d){
   if(a==="cardopen"&&c){cardModal(c,d.key);return}
   if(a==="deckf"){state.deckF=d.f;rerenderPane();return}
   if(a==="defmode"&&c){c.defMode=d.v;schedule(c);rerenderPane();return}
+  if((a==="famdmg"||a==="famheal"||a==="famdel"||a==="famgo")&&c){famAct(a,c,d);return}
   if(a==="rcfg"){if(readOnly)return;rgEnsure();const raw=d.v,v=raw==="true"?true:raw==="false"?false:raw;G.regles.cfg=Object.assign({},G.regles.cfg,{[d.k]:v});save("groupe","regles");rerenderPane();return}
   if(msgAct(a,d))return;
   if(a==="mjtab"){state.mjTab=d.v;rerenderPane();window.scrollTo(0,0);return}
@@ -746,10 +750,63 @@ function pickBib(c,t){
     else{c.items.push({cat:"Sac",nom:b.nom,qty:1,note:(b.desc||"").slice(0,300)});schedule(c);toast(b.nom+" ajouté")}
     rerenderPane()};
 }
-function loadAvatar(file){
+// ---------- Familier : mini-fiche rattachée au personnage ----------
+const FAM_T=()=>({nom:"",espece:"",avatar:"",pv:{act:5,max:5,temp:0},ca:12,vitesse:"9 m",init:0,car:{for:8,dex:12,con:10,int:6,sag:12,cha:6},competences:[],sens:"",langues:"",attaques:[],capacites:[],notes:""});
+const famMod=v=>{const m=Math.floor((num(v)-10)/2);return (m>=0?"+":"")+m};
+function famBar(f){
+  const mx=Math.max(1,num(f.pv.max)),a=clamp(num(f.pv.act),0,mx),t=Math.max(0,num(f.pv.temp)),r=a/mx;
+  const col=r>.5?"var(--acc)":r>.25?"var(--warn)":"var(--bad)";
+  return '<div class="bar fam-bar"><i style="width:'+(r*100)+'%;background:'+col+'"></i>'+(t?'<i style="width:'+Math.min(100,t/mx*100)+'%;background:var(--blue);opacity:.7"></i>':'')+'<div class="t">'+a+' / '+mx+(t?' (+'+t+')':'')+'</div></div>';
+}
+function famPvRow(i){
+  return '<div class="row" style="margin-top:10px"><input type="number" id="famv'+i+'" placeholder="Valeur" style="flex:1" inputmode="numeric"><button class="btn" data-act="famdmg" data-i="'+i+'" style="color:var(--bad)">Dégâts</button><button class="btn" data-act="famheal" data-i="'+i+'" style="color:var(--acc)">Soin</button></div>';
+}
+function famPane(c){
+  const L=c.familiers||[];
+  if(!L.length)return '<div class="card fam-vide"><div class="fam-ico">🐾</div><h3>Aucun familier</h3><div class="hint">Chat, hibou, corbeau, compagnon animal, monture… Ajoute-le ici avec ses PV, sa CA, ses caractéristiques, ses compétences et ses attaques.</div><button class="btn pri" data-push="familiers" style="margin-top:14px">+ Ajouter un familier</button></div>';
+  return L.map((f,i)=>famCard(f,i)).join("")+'<button class="btn add" data-push="familiers" style="width:100%;margin-bottom:10px">+ Ajouter un autre familier</button>';
+}
+function famCard(f,i){
+  const P="familiers."+i+".";
+  const N=(lbl,k,extra)=>'<div><label class="f">'+lbl+'</label><input data-k="'+P+k+'" '+(extra||"")+' value="'+esc(getP(f,k)??"")+'"></div>';
+  const CAR=[["for","FOR"],["dex","DEX"],["con","CON"],["int","INT"],["sag","SAG"],["cha","CHA"]];
+  return '<div class="fam">'+
+    '<div class="card fam-tete"><div class="row" style="gap:14px;align-items:center"><label style="cursor:pointer"><div class="av avbig fam-av" style="'+(f.avatar?'background-image:url('+f.avatar+')':'')+'">'+(f.avatar?"":"🐾")+'</div><input type="file" accept="image/*" data-file="famav" data-i="'+i+'" hidden></label>'+
+      '<div style="flex:1" class="grid">'+N("Nom du familier","nom",'placeholder="Ex. Kuro"')+N("Espèce / type","espece",'placeholder="Ex. Chat noir, Hibou, Loup…"')+'</div>'+
+      '<button class="del" data-act="famdel" data-i="'+i+'" title="Supprimer ce familier">✕</button></div></div>'+
+    '<div class="card"><h3>Points de vie</h3>'+famBar(f)+
+      '<div class="grid g3" style="margin-top:10px">'+N("Actuels","pv.act",'type="number" data-t="n" data-rr')+N("Max","pv.max",'type="number" data-t="n" data-rr')+N("Temporaires","pv.temp",'type="number" data-t="n" data-rr')+'</div>'+famPvRow(i)+'</div>'+
+    '<div class="card"><h3>Défense & mouvement</h3><div class="grid g3">'+N("CA","ca",'type="number" data-t="n"')+N("Initiative","init",'type="number" data-t="n"')+N("Vitesse","vitesse",'placeholder="9 m, vol 18 m"')+'</div></div>'+
+    '<div class="card"><h3>Caractéristiques</h3><div class="fam-car">'+CAR.map(([k,l])=>'<div class="fcar"><div class="small mute">'+l+'</div><input type="number" data-k="'+P+'car.'+k+'" data-t="n" data-rr value="'+num(f.car[k])+'"><b>'+famMod(f.car[k])+'</b></div>').join("")+'</div></div>'+
+    '<div class="card"><h3>Compétences</h3><div class="list">'+(f.competences||[]).map((x,j)=>'<div class="it"><div class="grow row"><input placeholder="Ex. Perception" data-k="'+P+'competences.'+j+'.nom" value="'+esc(x.nom)+'" style="flex:1"><input type="number" class="qty" data-k="'+P+'competences.'+j+'.bonus" data-t="n" value="'+num(x.bonus)+'" title="Bonus"></div><button class="del" data-rm="'+P+'competences.'+j+'">✕</button></div>').join("")+
+      '</div><button class="btn add" data-push="'+P+'competences">+ Compétence</button>'+
+      '<div class="grid" style="margin-top:12px">'+N("Sens","sens",'placeholder="Vision dans le noir 18 m, Perception passive 13"')+N("Langues","langues",'placeholder="Comprend le commun"')+'</div></div>'+
+    '<div class="card"><h3>Attaques</h3><div class="list">'+(f.attaques||[]).map((x,j)=>'<div class="it"><div class="grow"><input placeholder="Ex. Griffes" data-k="'+P+'attaques.'+j+'.nom" value="'+esc(x.nom)+'"><div class="row"><input placeholder="Toucher (+4)" data-k="'+P+'attaques.'+j+'.bonus" value="'+esc(x.bonus)+'" style="flex:1"><input placeholder="Dégâts (1d4+2 tranchants)" data-k="'+P+'attaques.'+j+'.degats" value="'+esc(x.degats)+'" style="flex:2"></div></div><button class="del" data-rm="'+P+'attaques.'+j+'">✕</button></div>').join("")+
+      '</div><button class="btn add" data-push="'+P+'attaques">+ Attaque</button></div>'+
+    '<div class="card"><h3>Capacités</h3><div class="list">'+(f.capacites||[]).map((x,j)=>'<div class="it"><div class="grow"><input placeholder="Ex. Odorat aiguisé" data-k="'+P+'capacites.'+j+'.nom" value="'+esc(x.nom)+'"><textarea placeholder="Effet" data-k="'+P+'capacites.'+j+'.desc" style="min-height:56px">'+esc(x.desc)+'</textarea></div><button class="del" data-rm="'+P+'capacites.'+j+'">✕</button></div>').join("")+
+      '</div><button class="btn add" data-push="'+P+'capacites">+ Capacité</button></div>'+
+    '<div class="card"><h3>Notes</h3><textarea data-k="'+P+'notes" style="min-height:90px" placeholder="Caractère, histoire, ordres habituels…">'+esc(f.notes)+'</textarea></div>'+
+  '</div>';
+}
+// rappel compact dans l'onglet Combat de la fiche
+function famMini(c){
+  const L=c.familiers||[];if(!L.length)return "";
+  return L.map((f,i)=>'<div class="card fam-mini"><div class="row" style="gap:10px;align-items:center"><div class="av fam-av" style="'+(f.avatar?'background-image:url('+f.avatar+')':'')+'">'+(f.avatar?"":"🐾")+'</div><div style="flex:1;min-width:0"><b>'+esc(f.nom||"Familier")+'</b><div class="small mute">'+esc([f.espece,"CA "+num(f.ca)].filter(Boolean).join(" · "))+'</div></div><button class="btn sm" data-act="famgo">Fiche ›</button></div>'+famBar(f)+famPvRow(i)+'</div>').join("");
+}
+function famAct(a,c,d){
+  if(!canEdit(c))return;
+  if(a==="famgo"){state.tab="fam";render();window.scrollTo(0,0);return}
+  const i=num(d.i),f=(c.familiers||[])[i];if(!f)return;
+  if(a==="famdel")return confirmBox("Supprimer le familier « "+(f.nom||"sans nom")+" » ?",()=>{c.familiers.splice(i,1);schedule(c);document.querySelectorAll(".modal").forEach(m=>m.remove());rerenderPane()},"Supprimer");
+  const inp=document.getElementById("famv"+i);const v=Math.max(0,num(inp&&inp.value));if(!v)return;
+  if(a==="famdmg"){const t=Math.min(num(f.pv.temp),v);f.pv.temp=num(f.pv.temp)-t;f.pv.act=Math.max(0,num(f.pv.act)-(v-t))}
+  else f.pv.act=Math.min(num(f.pv.max),num(f.pv.act)+v);
+  schedule(c);rerenderPane();
+}
+function loadAvatar(file,set){
   const c=cur();const r=new FileReader();
   r.onload=()=>{const img=new Image();img.onload=()=>{const s=220;const cv=document.createElement("canvas");cv.width=cv.height=s;const x=cv.getContext("2d");
-    const m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);c.avatar=cv.toDataURL("image/jpeg",.82);schedule(c);render()};img.src=r.result};
+    const m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);const url=cv.toDataURL("image/jpeg",.82);if(set)set(url);else c.avatar=url;schedule(c);render()};img.src=r.result};
   r.readAsDataURL(file);
 }
 function ioModal(){

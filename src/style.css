@@ -994,3 +994,20 @@ body.fd.bgsac #pane>.card :is(input,select,textarea),body.fd.bgsac #hpane>.card 
 .msg-tete .msg-del:hover{opacity:1}
 .fin-camp{border-color:#7a2a22!important}
 .fin-camp h3{color:#ff9a8e!important}
+
+/* ===== Familier ===== */
+.fam-vide{text-align:center;padding:26px 18px}
+.fam-ico{font-size:44px;filter:drop-shadow(0 0 12px rgba(212,175,107,.4))}
+.fam-vide h3{border:0!important;margin-top:6px}
+.fam-av{border-color:var(--or)!important;display:grid;place-items:center;font-size:26px;background-size:cover;background-position:center}
+.fam-tete .del{align-self:flex-start}
+.fam-bar{height:22px}
+.fam-car{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;text-align:center}
+.fam-car .fcar input{text-align:center;padding:6px 2px}
+.fam-car .fcar b{display:block;margin-top:3px;color:var(--or-clair);font-family:var(--titre)}
+@media (max-width:420px){.fam-car{grid-template-columns:repeat(3,1fr)}}
+.fam + .fam{margin-top:22px;padding-top:16px;border-top:1px dashed rgba(212,175,107,.35)}
+.fam-mini .av{width:42px;height:42px;flex:none;border-radius:50%;border:2px solid}
+.fam-mini .bar{margin-top:10px}
+.fam .it .grow.row{display:flex;flex-wrap:nowrap;gap:8px}
+.fam .it .grow.row input.qty{width:72px;flex:none;text-align:center}
