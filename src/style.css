@@ -1011,3 +1011,5 @@ body.fd.bgsac #pane>.card :is(input,select,textarea),body.fd.bgsac #hpane>.card 
 .fam-mini .bar{margin-top:10px}
 .fam .it .grow.row{display:flex;flex-wrap:nowrap;gap:8px}
 .fam .it .grow.row input.qty{width:72px;flex:none;text-align:center}
+.ch-fam{margin:1px 0 2px 14px;padding-left:9px;border-left:2px solid rgba(212,175,107,.45);font:600 14px var(--lettre);color:var(--or-clair);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-fam span{color:var(--mute);font-weight:500}
