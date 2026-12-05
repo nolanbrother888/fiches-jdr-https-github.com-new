@@ -11,7 +11,9 @@
     "@capacitor/android": "^6.1.2",
     "@capacitor/app": "^6.0.1",
     "@capacitor/core": "^6.1.2",
-    "firebase": "^10.14.1"
+    "cannon-es": "^0.20.0",
+    "firebase": "^10.14.1",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.1.2",

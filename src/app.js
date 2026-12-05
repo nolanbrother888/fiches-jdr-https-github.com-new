@@ -750,6 +750,14 @@ function pickBib(c,t){
     else{c.items.push({cat:"Sac",nom:b.nom,qty:1,note:(b.desc||"").slice(0,300)});schedule(c);toast(b.nom+" ajouté")}
     rerenderPane()};
 }
+// ---------- Plateau de dés 3D (chargé à la demande, www/des3d.js) ----------
+let des3dCharge=null;
+function plateauDes(opts){
+  if(!des3dCharge)des3dCharge=new Promise((ok,ko)=>{const sc=document.createElement("script");sc.src="des3d.js";sc.onload=ok;sc.onerror=()=>{des3dCharge=null;ko()};document.head.appendChild(sc)});
+  des3dCharge.then(()=>window.JDRDes3D.ouvrir(opts||{})).catch(()=>toast("Impossible d'ouvrir le plateau de dés"));
+}
+// "2d6+1d4" -> [6,6,4] ; seuls les dés connus du plateau sont lancés
+function desDe(expr,fois){const L=[];String(expr||"").replace(/(\d*)\s*d\s*(\d+|%)/gi,(m,n,f)=>{const t=f==="%"?100:+f;if([4,6,8,10,12,20,100].includes(t))for(let i=0;i<(+n||1)*(fois||1);i++)L.push(t);return m});return L}
 // ---------- Familier : mini-fiche rattachée au personnage ----------
 const FAM_T=()=>({nom:"",espece:"",avatar:"",pv:{act:5,max:5,temp:0},ca:12,vitesse:"9 m",init:0,car:{for:8,dex:12,con:10,int:6,sag:12,cha:6},competences:[],sens:"",langues:"",attaques:[],capacites:[],notes:""});
 const famMod=v=>{const m=Math.floor((num(v)-10)/2);return (m>=0?"+":"")+m};
@@ -884,12 +892,22 @@ function attackModal(c,step,i){
     const a=c.attaques[i];const inp=state.atkIn[i]={};
     const ps=(a.sansPassifs?[]:(c.passifs||[])).filter(p=>passApplies(p,a)&&num(p.val));
     box.innerHTML='<h2>'+esc(a.nom)+'</h2>'+(a.carac&&atkRoll(a)?'<div class="small">Jet d\'attaque : <b>1d20 '+sg(atkHit(c,a))+'</b></div>':'')+(a.degats?'<div class="small mute">'+esc(a.degats)+'</div>':'')+
-      '<div class="catt">Résultat de tes dés</div><div class="dice">'+(a.des||[]).map((d,j)=>'<label class="dl"><span>'+esc(d.n||"dé")+' '+esc(d.type||"")+'</span><input type="number" inputmode="numeric" placeholder="total" data-j="'+j+'" value="'+(inp[j]??"")+'"></label>').join("")+'</div>'+
+      '<div class="catt">Résultat de tes dés</div>'+((a.des||[]).some(d=>desDe(d.n).length)?'<button class="btn roll3d" data-roll3d>🎲 Lancer les dés</button>':'')+'<div class="dice">'+(a.des||[]).map((d,j)=>'<label class="dl"><span>'+esc(d.n||"dé")+' '+esc(d.type||"")+'</span><input type="number" inputmode="numeric" placeholder="total" data-j="'+j+'" value="'+(inp[j]??"")+'"></label>').join("")+'</div>'+
       '<label class="row small" style="margin-top:8px"><input type="checkbox" class="tog" id="acrit" '+(inp.crit?"checked":"")+'> Coup critique ('+({double:"tu lances 2× les dés",max:"lance les dés normalement, on ajoute leur maximum",x2:"lance normalement, le total est doublé"})[RC().crit]+')</label>'+
       (RC().intense?'<label class="row small" style="margin-top:6px"><input type="checkbox" class="tog" id="aint" '+(inp.intense?"checked":"")+'> 🎯 Lancer intense réussi (critique forcé)</label>':'')+
       (ps.length?'<div class="catt">Bonus ajoutés</div>'+ps.map((p,k)=>{const used=p.parTour&&state.eco["p_"+p.label];return '<label class="row small" style="margin:4px 0"><input type="checkbox" class="tog" data-pk="'+k+'" '+(used?"":"checked")+'> '+esc(p.label)+' +'+num(p.val)+(p.type?' '+esc(p.type):'')+(p.parTour?(used?' <span class="mute">(déjà utilisé ce tour)</span>':' <span class="mute">(1×/tour)</span>'):'')+'</label>'}).join(""):'')+
       '<div id="ares"></div><div class="acts"><button class="btn" data-back>‹ Actions</button><button class="btn pri" data-go>Calculer</button></div>';
     box.querySelector("[data-back]").onclick=()=>attackModal(c,"list");
+    {const rb=box.querySelector("[data-roll3d]");if(rb)rb.onclick=()=>{
+      // critique « tu lances 2× les dés » : on double le nombre de dés
+      const fois=inp.crit&&RC().crit==="double"?2:1,liste=[],grp=[];
+      (a.des||[]).forEach((d,j)=>desDe(d.n,fois).forEach(t=>{liste.push(t);grp.push(j)}));
+      if(!liste.length)return;
+      plateauDes({des:liste,titre:a.nom+(fois>1?" · critique":""),onResult:res=>{
+        const som={};res.forEach((r,k)=>{som[grp[k]]=(som[grp[k]]||0)+r.v});
+        Object.entries(som).forEach(([j,v])=>{inp[j]=v;const e=box.querySelector('[data-j="'+j+'"]');if(e)e.value=v});
+      }});
+    }}
     box.querySelectorAll("[data-j]").forEach(e=>e.oninput=()=>{inp[e.dataset.j]=e.value});
     box.querySelector("#acrit").onchange=e=>{inp.crit=e.target.checked};
     {const ai=box.querySelector("#aint");if(ai)ai.onchange=e=>{inp.intense=e.target.checked;if(inp.intense){inp.crit=true;box.querySelector("#acrit").checked=true}}}
@@ -2032,7 +2050,8 @@ onAuthStateChanged(auth,async u=>{
   try{const p=await getDoc(doc(fdb,"users",u.uid));if(p.exists()){me=p.data();start()}else joinScreen(u)}
   catch(e){if(e&&e.code==="permission-denied")joinScreen(u);else{app.innerHTML='<div class="login"><h1><i class=kic></i> JDR Fable</h1><p class="sub">Impossible de joindre la base. Vérifie ta connexion.</p><button class="btn pri" onclick="location.reload()" style="width:100%">Réessayer</button></div>'}}
 });
+{const fb=document.getElementById("fab-des");if(fb)fb.onclick=()=>plateauDes()}
 // Bouton retour Android
-try{const C=window.Capacitor;if(C&&C.Plugins&&C.Plugins.App)C.Plugins.App.addListener("backButton",()=>{if(document.querySelector(".modal")){document.querySelector(".modal").remove();return}if(state.view==="sheet"){state.view="home";render();return}if(state.home!=="accueil"){state.home="accueil";render();return}C.Plugins.App.exitApp()})}catch(e){}
+try{const C=window.Capacitor;if(C&&C.Plugins&&C.Plugins.App)C.Plugins.App.addListener("backButton",()=>{if(document.querySelector(".dz-ov:not([hidden])")&&window.JDRDes3D){window.JDRDes3D.fermer();return}if(document.querySelector(".modal")){document.querySelector(".modal").remove();return}if(state.view==="sheet"){state.view="home";render();return}if(state.home!=="accueil"){state.home="accueil";render();return}C.Plugins.App.exitApp()})}catch(e){}
 })();
 
