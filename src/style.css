@@ -1019,7 +1019,7 @@ body.fd.bgsac #pane>.card :is(input,select,textarea),body.fd.bgsac #hpane>.card 
   display:grid;place-items:center;font-size:26px;background:radial-gradient(circle at 38% 30%,#2a3254,#0b1020 70%);border:2px solid var(--or-sombre);
   box-shadow:0 0 0 3px rgba(11,16,32,.9),0 0 0 4px rgba(212,175,107,.45),0 8px 22px rgba(0,0,0,.6);transition:transform .15s}
 #fab-des:active{transform:scale(.92)}
-body:has(.modal) #fab-des,body:has(.dz-ov:not([hidden])) #fab-des{display:none}
+body:not(.avec-des) #fab-des,body:has(.modal) #fab-des,body:has(.dz-ov:not([hidden])) #fab-des{display:none}
 .roll3d{width:100%;margin:2px 0 8px;font-family:var(--titre)!important}
 .dz-ov{position:fixed;inset:0;z-index:200;background:rgba(3,5,12,.78);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;
   padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom))}

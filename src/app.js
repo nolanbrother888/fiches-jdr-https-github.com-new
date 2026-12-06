@@ -200,6 +200,8 @@ function setFond(){
   const b=document.body;[...b.classList].forEach(k=>{if(k.indexOf("fd-")===0)b.classList.remove(k)});
   b.classList.add("fd","fd-"+f);
   if(state.view==="sheet"){const c=cur();if(c&&myId&&c.ownerId===myId)try{localStorage.setItem("fj_monperso",c.id)}catch(e){}}b.classList.toggle("at-home",state.view==="home"&&state.home==="accueil");
+  // bouton 🎲 seulement en combat : écran Combat et onglet Combat de la fiche
+  b.classList.toggle("avec-des",state.view==="sheet"?state.tab==="combat":state.home==="combat");
 }
 const MENU=[["combat","Combat","Lance un combat, gère les tours","img/menu/combat.webp"],
   ["persos","Persos","Fiches, PV et stats du groupe","img/menu/joueurs.webp"],
