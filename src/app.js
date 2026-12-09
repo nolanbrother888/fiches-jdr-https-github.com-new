@@ -485,7 +485,7 @@ function pane0(c){
     SKILLS.map(([k,n,a])=>{const p=num(c.comp[k]||0);return '<div class="skill"><button class="prof p'+p+'" data-prof="'+k+'">'+(p===1?"M":p===2?"E":"")+'</button><div class="nm">'+n+'<small>('+ABN[a].slice(0,3)+')</small></div><input type="number" data-k="compBonus.'+k+'" data-t="n" value="'+(c.compBonus[k]||0)+'"><div class="tot" data-d="skill:'+k+'"></div></div>'}).join("")+
     '</div><div class="card"><h3>Sens passifs</h3><div class="big"><div><div class="small mute">Perception</div><div class="v" data-d="pp"></div></div><div><div class="small mute">Intuition</div><div class="v" data-d="pi"></div></div><div><div class="small mute">Investigation</div><div class="v" data-d="pinv"></div></div></div></div>';
 
-  case "combat": {const cap=armCap(c.armure);const dm=defMode(c);return '<div class="card"><h3>Points de vie</h3><div class="bar" style="height:24px"><i data-d="pvbar"></i><i data-d="tmpbar" style="background:var(--blue);opacity:.7"></i><div class="t" data-d="pvtxt"></div></div>'+
+  case "combat": {const cap=armCap(c.armure);const dm=defMode(c);return actionsClasseHTML(c)+'<div class="card"><h3>Points de vie</h3><div class="bar" style="height:24px"><i data-d="pvbar"></i><i data-d="tmpbar" style="background:var(--blue);opacity:.7"></i><div class="t" data-d="pvtxt"></div></div>'+
     '<div class="grid g3" style="margin-top:10px">'+F("Actuels","pv.act",c,"number",'data-t="n"')+F("Max","pv.max",c,"number",'data-t="n"')+F("Temporaires","pv.temp",c,"number",'data-t="n"')+'</div>'+
     '<div class="row" style="margin-top:10px"><input type="number" id="dmg" placeholder="Valeur" style="flex:1"><button class="btn" data-act="dmg" style="color:var(--bad)">Dégâts</button><button class="btn" data-act="heal" style="color:var(--acc)">Soin</button></div>'+dmgTypeRow(c)+'</div>'+
     '<div class="card"><h3>Défense</h3>'+(RC().def!=="perso"?'<div class="small mute" style="margin-bottom:8px">Réglé pour toute la table : '+(RC().def==="pct"?"armure en %":"CA classique")+' (Vue MJ › Règles maison).</div>':'<div class="seg">'+[["ca","🛡️ CA classique"],["pct","📊 Armure en %"]].map(([k,l])=>'<button data-act="defmode" data-v="'+k+'" class="'+(dm===k?"on":"")+'">'+l+'</button>').join("")+'</div>')+''+
@@ -675,6 +675,7 @@ function act(a,c,d){
   if(a==="defmode"&&c){c.defMode=d.v;schedule(c);rerenderPane();return}
   if((a==="famdmg"||a==="famheal"||a==="famdel"||a==="famgo")&&c){famAct(a,c,d);return}
   if((a==="clskit"||a==="clsres")&&c){clsAct(a,c,d);return}
+  if(a==="cla"&&c){claAct(c,d.v);return}
   if(a==="rcfg"){if(readOnly)return;rgEnsure();const raw=d.v,v=raw==="true"?true:raw==="false"?false:raw;G.regles.cfg=Object.assign({},G.regles.cfg,{[d.k]:v});save("groupe","regles");rerenderPane();return}
   if(msgAct(a,d))return;
   if(a==="mjtab"){state.mjTab=d.v;rerenderPane();window.scrollTo(0,0);return}
@@ -718,11 +719,12 @@ function act(a,c,d){
   if(a==="rest"){if(RC().repos==="maison"){const g=Math.max(1,level(c)+mod(c.car.con));const m=modal('<h2>🌙 Repos long</h2><p>Tu regagnes <b>'+g+' PV</b> (niveau '+level(c)+' + Constitution '+sg(mod(c.car.con))+'), et toute ta magie revient.</p><label class="row" style="gap:8px"><input type="checkbox" id="rbc" style="width:auto"> Bonnes conditions (lit, chaleur, repas) : PV ×2</label><div class="acts"><button class="btn" data-x>Annuler</button><button class="btn pri" data-ok>Se reposer</button></div>');
       m.querySelector("[data-x]").onclick=()=>m.remove();m.querySelector("[data-ok]").onclick=()=>{const pv=c.pv.act,gain=g*(m.querySelector("#rbc").checked?2:1);longRest(c);c.pv.act=Math.min(c.pv.max,Math.max(0,pv)+gain);schedule(c);m.remove();rerenderPane();toast("Repos long : +"+(c.pv.act-Math.max(0,pv))+" PV, magie récupérée")};return}
     longRest(c);schedule(c);rerenderPane();toast("Repos long terminé");return}
-  if(a==="short"){c.pacte.used=0;c.ressources.forEach(r=>{if(r.reset==="Repos court")r.act=r.max});schedule(c);rerenderPane();toast("Repos court : pacte et ressources récupérés");return}
+  if(a==="short"){c.pacte.used=0;c.ressources.forEach(r=>{if(r.reset==="Repos court")r.act=r.max;else if(UN_AU_REPOS_COURT.includes(r.nom))r.act=Math.min(num(r.max),num(r.act)+1)});schedule(c);rerenderPane();toast("Repos court : pacte et ressources récupérés");return}
   if(a==="additem"){const cat=document.getElementById("newcat").value;c.items.push({cat,nom:"",qty:1,note:""});schedule(c);rerenderPane();return}
   if(a==="addcustom"){const t=document.getElementById("ctype").value;c.custom.push({nom:"",type:t,val:t==="case"?false:(t==="texte"?"":0),max:10});schedule(c);rerenderPane();return}
 }
-function longRest(c){c.slots.forEach(s=>s.used=0);c.pacte.used=0;c.pv.act=c.pv.max;c.pv.temp=0;c.dsSucc=0;c.dsEch=0;c.epuisement=Math.max(0,c.epuisement-1);c.ressources.forEach(r=>r.act=r.max)}
+const UN_AU_REPOS_COURT=["Rage","Forme sauvage","Conduit divin","Second souffle"];
+function longRest(c){if(c.claEtat){c.claEtat.rage=false;c.claEtat.marque=false}c.slots.forEach(s=>s.used=0);c.pacte.used=0;c.pv.act=c.pv.max;c.pv.temp=0;c.dsSucc=0;c.dsEch=0;c.epuisement=Math.max(0,c.epuisement-1);c.ressources.forEach(r=>r.act=r.max)}
 
 // ---------- Bibliothèque ----------
 function bibModal(b){
@@ -807,11 +809,119 @@ function clsAct(a,c,d){
     const C=CLASSES_2024[x.nom],lanc=c.classes.find(y=>CLASSES_2024[y.nom]&&CLASSES_2024[y.nom].lanceur);
     if(C.lanceur&&lanc===x)c.sortCar=C.car;
     if(C.lanceur)applySlots(c);
+    if(x.nom==="Moine")c.attaques.forEach(z=>{if(/arts martiaux/i.test(z.nom||"")&&z.des&&z.des[0])z.des[0].n=deMoine(clv(c,"Moine"))});
     ressourcesClasse(x.nom,x.niv,c).forEach(r=>{const e=c.ressources.find(y=>y.nom===r.nom);
       if(!e)c.ressources.push({nom:r.nom,act:r.max,max:r.max,reset:r.reset});
       else{const plein=num(e.act)>=num(e.max);e.max=r.max;e.reset=r.reset;if(plein||num(e.act)>r.max)e.act=r.max}});
     schedule(c);rerenderPane();toast("🔄 "+x.nom+" à jour : ressources"+(C.lanceur?", emplacements de sorts et caractéristique d'incantation":""));return}
 }
+// ---------- Actions de classe en combat (rage, second souffle, forme sauvage…) ----------
+const clv=(c,nom)=>c.classes.filter(x=>x.nom===nom).reduce((t,x)=>t+num(x.niv),0);
+const ress=(c,nom)=>c.ressources.find(r=>r.nom===nom);
+function depense(c,nom,n){const r=ress(c,nom);n=n||1;if(!r||num(r.act)<n){toast("Plus de « "+nom+" » disponible");return false}r.act=num(r.act)-n;return true}
+const soigne=(c,v)=>{c.pv.act=Math.min(num(c.pv.max),num(c.pv.act)+v)};
+const rageBonus=lv=>lv>=16?4:lv>=9?3:2;
+const deMoine=lv=>lv>=17?"1d12":lv>=11?"1d10":lv>=5?"1d8":"1d6";
+const deBarde=lv=>lv>=15?"d12":lv>=10?"d10":lv>=5?"d8":"d6";
+// Bêtes pour la Forme sauvage (profils 2024 simplifiés : CA, vitesse, FOR/DEX/CON, attaques)
+const BETES=[
+  {nom:"Chat",fp:0,ca:12,vit:"12 m, escalade 12 m",for:3,dex:15,con:10,atk:[["Griffes","dex","",0,"tranchant",1]]},
+  {nom:"Chouette",fp:0,vol:1,ca:11,vit:"1,50 m, vol 18 m",for:3,dex:13,con:8,atk:[["Serres","dex","",0,"tranchant",1]]},
+  {nom:"Loup",fp:.25,ca:12,vit:"12 m",for:14,dex:15,con:12,atk:[["Morsure","for","1d6","perforant"]]},
+  {nom:"Panthère",fp:.25,ca:13,vit:"15 m, escalade 12 m",for:14,dex:16,con:10,atk:[["Lacération","dex","1d6","tranchant"]]},
+  {nom:"Sanglier",fp:.25,ca:11,vit:"12 m",for:13,dex:11,con:12,atk:[["Défenses","for","1d6","perforant"]]},
+  {nom:"Cheval de selle",fp:.25,ca:11,vit:"18 m",for:16,dex:13,con:12,atk:[["Sabots","for","1d8","contondant"]]},
+  {nom:"Serpent constricteur",fp:.25,ca:13,vit:"9 m, nage 9 m",for:15,dex:14,con:12,atk:[["Morsure","for","1d6","perforant"],["Constriction","for","1d8","contondant"]]},
+  {nom:"Crocodile",fp:.5,ca:12,vit:"6 m, nage 9 m",for:15,dex:10,con:13,atk:[["Morsure","for","1d8","perforant"]]},
+  {nom:"Singe",fp:.5,ca:12,vit:"9 m, escalade 9 m",for:16,dex:14,con:14,atk:[["Poing (×2)","for","1d4","contondant"]]},
+  {nom:"Ours noir",fp:.5,ca:11,vit:"12 m, escalade 9 m",for:15,dex:12,con:14,atk:[["Lacération (×2)","for","1d6","tranchant"]]},
+  {nom:"Loup sanguinaire",fp:1,ca:14,vit:"15 m",for:17,dex:15,con:15,atk:[["Morsure","for","1d10","perforant"]]},
+  {nom:"Ours brun",fp:1,ca:11,vit:"12 m, escalade 9 m",for:17,dex:12,con:15,atk:[["Morsure","for","1d8","perforant"],["Griffes","for","1d4","tranchant"]]},
+  {nom:"Tigre",fp:1,ca:13,vit:"12 m",for:17,dex:15,con:14,atk:[["Morsure","for","1d10","perforant"],["Griffes","for","1d8","tranchant"]]},
+  {nom:"Araignée géante",fp:1,ca:14,vit:"9 m, escalade 9 m",for:14,dex:16,con:12,atk:[["Morsure (+2d6 poison)","dex","1d8","perforant"]]},
+  {nom:"Aigle géant",fp:1,vol:1,ca:13,vit:"3 m, vol 24 m",for:16,dex:17,con:13,atk:[["Serres","dex","2d6","tranchant"]]},
+  // règle maison : monstruosité, pas une bête, donc avec l'accord du MJ seulement
+  {nom:"Ours-hibou",fp:3,maison:1,ca:13,vit:"12 m, escalade 12 m",for:20,dex:12,con:17,atk:[["Lacération (×2)","for","2d8","tranchant"]]}
+];
+const fpTxt=f=>f===.25?"1/4":f===.5?"1/2":String(f);
+function regleForme(c){
+  const lv=clv(c,"Druide"),lune=c.classes.some(x=>x.nom==="Druide"&&/lune/i.test(x.sous||""));
+  let fp=lv>=8?1:lv>=4?.5:.25;if(lune&&lv>=3)fp=Math.max(1,Math.floor(lv/3));
+  return {lv,fp,vol:lv>=8,lune,tmp:lune?3*lv:lv,heures:Math.max(1,Math.floor(lv/2))};
+}
+function formeSauvage(c){
+  const R=regleForme(c),r=ress(c,"Forme sauvage");
+  const m=modal('<h2>🐺 Forme sauvage</h2><div class="hint" style="margin-bottom:10px">Bêtes jusqu\'au FP '+fpTxt(R.fp)+(R.vol?'':', sans vol')+' · '+(r?num(r.act)+' utilisation(s) restante(s)':'pas de ressource : touche « Mettre à jour » dans ⭐ Dons')+'. Tu gardes tes PV et gagnes '+R.tmp+' PV temporaires, pendant '+R.heures+' h.</div>'+
+    '<div class="betes">'+BETES.map((b,k)=>{const ok=b.fp<=R.fp&&(!b.vol||R.vol);return '<button class="bete'+(ok?"":" bloque")+'" data-b="'+k+'"'+(ok?"":" disabled")+'><b>'+b.nom+'</b><span>FP '+fpTxt(b.fp)+' · CA '+(R.lune?Math.max(b.ca,13+mod(c.car.sag)):b.ca)+' · '+b.vit+'</span><small>FOR '+b.for+' · DEX '+b.dex+' · CON '+b.con+' · '+b.atk.map(a=>a[0]+(a[2]?" "+a[2]:"")).join(", ")+'</small>'+(b.maison?'<i class="maison">🏠 Règle maison : avec l\'accord du MJ'+(ok?'':' · Cercle de la Lune niveau 9')+'</i>':ok?"":'<i>🔒 '+(b.vol&&!R.vol?"vol au niveau 8":"niveau plus élevé")+'</i>')+'</button>'}).join("")+'</div>'+
+    '<div class="acts"><button class="btn" data-x>Annuler</button></div>');
+  m.querySelector("[data-x]").onclick=()=>m.remove();
+  m.querySelectorAll("[data-b]").forEach(bt=>bt.onclick=()=>{
+    const b=BETES[+bt.dataset.b];
+    if(b.maison&&!bt.dataset.ok){bt.dataset.ok=1;bt.querySelector("i").textContent="🏠 Le MJ est d'accord ? Touche encore pour te transformer";return}
+    if(!depense(c,"Forme sauvage"))return;
+    c.forme={nom:b.nom,depuis:Date.now(),heures:R.heures,sauve:{car:{for:c.car.for,dex:c.car.dex,con:c.car.con},ca:c.ca,vitesse:c.vitesse,attaques:c.attaques}};
+    c.car.for=b.for;c.car.dex=b.dex;c.car.con=b.con;c.ca=R.lune?Math.max(b.ca,13+mod(c.car.sag)):b.ca;c.vitesse=b.vit;
+    c.attaques=b.atk.map(a=>({nom:a[0],kind:"arme",main:"",carac:a[1],bonusToucher:0,maitrise:true,modDegats:!a[5],jetAttaque:RC().toucher!=="auto",des:a[2]?[{n:a[2],type:a[4]}]:[],fixe:a[5]?[{label:"Dégâts",val:a[5],type:a[4]}]:[],pct:[],cout:""}));
+    c.pv.temp=Math.max(num(c.pv.temp),R.tmp);
+    schedule(c);m.remove();rerenderPane();toast("🐺 Tu es un "+b.nom+" ! +"+R.tmp+" PV temporaires");
+  });
+}
+function finForme(c){const f=c.forme;if(!f)return;const S=f.sauve||{};
+  if(S.car)Object.assign(c.car,S.car);if(S.ca!==undefined)c.ca=S.ca;if(S.vitesse!==undefined)c.vitesse=S.vitesse;if(S.attaques)c.attaques=S.attaques;
+  delete c.forme;schedule(c);rerenderPane();toast("Tu reprends ta forme normale");}
+function actionsClasseHTML(c){
+  const E=c.claEtat||{},B=[];const btn=(act,txt,cl)=>'<button class="btn sm'+(cl?" "+cl:"")+'" data-act="cla" data-v="'+act+'">'+txt+'</button>';
+  const nb=n=>{const r=ress(c,n);return r?' <span class="mute">('+num(r.act)+')</span>':""};
+  let lv;
+  if((lv=clv(c,"Barbare")))B.push(E.rage?btn("rage","🔥 Fin de la rage","on"):btn("rage","🔥 Entrer en rage"+nb("Rage")));
+  if((lv=clv(c,"Guerrier"))){B.push(btn("souffle","💨 Second souffle"+nb("Second souffle")));if(lv>=2)B.push(btn("fougue","⚡ Fougue"+nb("Fougue")))}
+  if((lv=clv(c,"Paladin")))B.push(btn("mains","🙌 Imposition des mains"+nb("Imposition des mains (PV)")));
+  if((lv=clv(c,"Clerc"))>=2)B.push(btn("etincelle","✨ Étincelle divine"+nb("Conduit divin")));
+  if((lv=clv(c,"Barde")))B.push(btn("inspi","🎵 Inspiration bardique ("+deBarde(lv)+")"+nb("Inspiration bardique")));
+  if((lv=clv(c,"Rôdeur")))B.push(E.marque?btn("marque","🎯 Marque du chasseur active","on"):btn("marque","🎯 Marque du chasseur"+nb("Ennemi juré (Marque du chasseur)")));
+  if((lv=clv(c,"Moine"))>=2){B.push(btn("deluge","👊 Déluge de coups"+nb("Points de discipline")));B.push(btn("patience","🛡️ Défense patiente"));B.push(btn("pasvent","💨 Pas du vent"))}
+  if((lv=clv(c,"Druide"))>=2&&!c.forme)B.push(btn("forme","🐺 Forme sauvage"+nb("Forme sauvage")));
+  const bandeaux=(c.forme?'<div class="etat etat-forme">🐺 <b>Forme sauvage : '+esc(c.forme.nom)+'</b><span>CA '+num(c.ca)+' · '+esc(String(c.vitesse))+' · pas de sorts · '+(c.forme.heures||1)+' h max</span><button class="btn sm" data-act="cla" data-v="finforme">Reprendre forme</button></div>':'')+
+    (E.rage?'<div class="etat etat-rage">🔥 <b>En rage</b><span>+'+rageBonus(clv(c,"Barbare"))+' dégâts aux attaques de Force · résistance contondant, perforant, tranchant</span></div>':'')+
+    (E.marque?'<div class="etat etat-marque">🎯 <b>Marque du chasseur</b><span>+1d6 force contre la cible marquée (case dans l\'attaque)</span></div>':'');
+  if(!B.length&&!bandeaux)return "";
+  return '<div class="card claa"><h3>Capacités de classe</h3>'+bandeaux+'<div class="cla-btns">'+B.join("")+'</div></div>';
+}
+function claAct(c,v){
+  if(!canEdit(c))return;c.claEtat=c.claEtat||{};const E=c.claEtat;
+  const fin=t=>{schedule(c);rerenderPane();if(t)toast(t)};
+  if(v==="rage"){if(E.rage){E.rage=false;return fin("La rage retombe")}if(!depense(c,"Rage"))return;E.rage=true;return fin("🔥 RAGE ! +"+rageBonus(clv(c,"Barbare"))+" dégâts, résistances physiques")}
+  if(v==="souffle"){if(!depense(c,"Second souffle"))return;const lv=clv(c,"Guerrier");schedule(c);
+    return plateauDes({des:[10],titre:"Second souffle",onResult:res=>{const h=res[0].v+lv;soigne(c,h);fin("💨 Second souffle : +"+h+" PV")}})}
+  if(v==="fougue"){if(!depense(c,"Fougue"))return;return fin("⚡ Fougue : une action de plus ce tour-ci")}
+  if(v==="mains"){const r=ress(c,"Imposition des mains (PV)");if(!r||!num(r.act))return toast("Réserve d'imposition des mains vide");
+    const m=modal('<h2>🙌 Imposition des mains</h2><div class="hint">Réserve : <b>'+num(r.act)+'</b> PV. 5 PV soignent aussi un empoisonnement.</div><input type="number" id="imv" min="1" max="'+num(r.act)+'" placeholder="PV à donner" style="width:100%;margin-top:10px"><div class="acts"><button class="btn" data-x>Annuler</button><button class="btn" data-ally>Sur un allié</button><button class="btn pri" data-self>Sur moi</button></div>');
+    const go=self=>{const n=Math.min(num(r.act),Math.max(0,num(m.querySelector("#imv").value)));if(!n)return;r.act=num(r.act)-n;if(self)soigne(c,n);m.remove();fin("🙌 "+n+" PV "+(self?"récupérés":"donnés")+" · reste "+r.act)};
+    m.querySelector("[data-x]").onclick=()=>m.remove();m.querySelector("[data-self]").onclick=()=>go(true);m.querySelector("[data-ally]").onclick=()=>go(false);setTimeout(()=>m.querySelector("#imv").focus(),50);return}
+  if(v==="etincelle"){if(!depense(c,"Conduit divin"))return;const lv=clv(c,"Clerc"),n=lv>=18?4:lv>=13?3:lv>=7?2:1,ms=mod(c.car.sag);schedule(c);
+    return plateauDes({des:Array(n).fill(8),titre:"Étincelle divine",onResult:(res,t)=>fin("✨ Étincelle divine : "+(t+ms)+" (soin ou dégâts radiants/nécrotiques, sauvegarde de Con pour la moitié)")})}
+  if(v==="inspi"){if(!depense(c,"Inspiration bardique"))return;return fin("🎵 Inspiration donnée : un allié ajoute 1"+deBarde(clv(c,"Barde"))+" à un jet raté dans l'heure")}
+  if(v==="marque"){if(E.marque){E.marque=false;return fin("Marque levée")}if(!depense(c,"Ennemi juré (Marque du chasseur)"))return;E.marque=true;return fin("🎯 Cible marquée : +1d6 force à tes attaques contre elle")}
+  if(v==="deluge"){if(!depense(c,"Points de discipline"))return;return fin("👊 Déluge de coups : deux frappes à mains nues en action bonus")}
+  if(v==="patience"){if(!depense(c,"Points de discipline"))return;return fin("🛡️ Défense patiente : Se désengager et Esquiver en action bonus")}
+  if(v==="pasvent"){if(!depense(c,"Points de discipline"))return;return fin("💨 Pas du vent : Foncer et Se désengager en action bonus, saut doublé")}
+  if(v==="forme")return formeSauvage(c);
+  if(v==="finforme")return finForme(c);
+}
+// Bonus de classe proposés dans la fenêtre d'attaque
+function extrasAtk(c,a){
+  const L=[],mt=(a.des&&a.des[0]&&a.des[0].type)||"",arme=(a.kind||"arme")==="arme";let lv;
+  if((lv=clv(c,"Roublard")))L.push({k:"sour",label:"Attaque sournoise (1×/tour)",n:Math.ceil(lv/2)+"d6",type:mt,tour:1});
+  if((lv=clv(c,"Rôdeur")))L.push({k:"marq",label:"Marque du chasseur",n:lv>=20?"1d10":"1d6",type:"force",def:!!(c.claEtat&&c.claEtat.marque)});
+  if((lv=clv(c,"Paladin"))&&arme){L.push({k:"chat",label:"Châtiment divin",n:"2d8",type:"radiant",chat:1});if(lv>=11)L.push({k:"frad",label:"Frappes radiantes",n:"1d8",type:"radiant",def:true})}
+  if((lv=clv(c,"Clerc"))>=7&&arme)L.push({k:"fdiv",label:"Frappe divine (1×/tour)",n:lv>=14?"2d8":"1d8",type:"radiant",tour:1});
+  if((lv=clv(c,"Druide"))>=7&&arme&&!c.forme)L.push({k:"fprim",label:"Frappe primitive (1×/tour)",n:lv>=15?"2d8":"1d8",type:"feu",tour:1});
+  if((lv=clv(c,"Moine"))>=5)L.push({k:"etou",label:"Frappe étourdissante (1 point)",n:"",note:"La cible fait une sauvegarde de Constitution ou est étourdie jusqu'à ton prochain tour."});
+  return L;
+}
+function chatOptions(c){const o=[];const r=ress(c,"Châtiment gratuit");if(r&&num(r.act)>0)o.push(["g","Gratuit (1×/repos long)"]);
+  (c.slots||[]).forEach((s,k)=>{if(k<5&&num(s.max)-num(s.used)>0)o.push([String(k+1),"Emplacement niv. "+(k+1)])});return o}
+const chatDes=v=>v==="g"||!v?"2d8":Math.min(5,1+num(v))+"d8";
 // ---------- Plateau de dés 3D (chargé à la demande, www/des3d.js) ----------
 let des3dCharge=null;
 function plateauDes(opts){
@@ -956,6 +1066,11 @@ function attackModal(c,step,i){
     box.innerHTML='<h2>'+esc(a.nom)+'</h2>'+(a.carac&&atkRoll(a)&&RC().toucher!=="auto"?'<div class="small">Jet d\'attaque : <b>1d20 '+sg(atkHit(c,a))+'</b></div>':'')+(a.degats?'<div class="small mute">'+esc(a.degats)+'</div>':'')+
       '<div class="catt">Résultat de tes dés</div>'+((a.des||[]).some(d=>desDe(d.n).length)?'<button class="btn roll3d" data-roll3d>🎲 Lancer les dés</button>':'')+'<div class="dice">'+(a.des||[]).map((d,j)=>'<label class="dl"><span>'+esc(d.n||"dé")+' '+esc(d.type||"")+'</span><input type="number" inputmode="numeric" placeholder="total" data-j="'+j+'" value="'+(inp[j]??"")+'"></label>').join("")+'</div>'+
       '<label class="row small" style="margin-top:8px"><input type="checkbox" class="tog" id="acrit" '+(inp.crit?"checked":"")+'> Coup critique ('+({double:"tu lances 2× les dés",max:"lance les dés normalement, on ajoute leur maximum",x2:"lance normalement, le total est doublé",explosif:"dés explosifs : un dé au max est relancé et ajouté, en chaîne"})[RC().crit]+')</label>'+
+      (()=>{const X=extrasAtk(c,a);if(!X.length)return "";inp.xs=inp.xs||{};X.forEach(x=>{if(inp.xs[x.k]===undefined)inp.xs[x.k]=!!x.def&&!(x.tour&&state.eco["x_"+x.k])});
+        return '<div class="catt">Capacités de classe</div>'+X.map(x=>{const used=x.tour&&state.eco["x_"+x.k];const co=x.chat?chatOptions(c):null;if(x.chat&&!inp.chatNiv&&co.length)inp.chatNiv=co[0][0];
+          return '<div class="xrow"><label class="row small"><input type="checkbox" class="tog" data-xk="'+x.k+'"'+(inp.xs[x.k]?" checked":"")+(used||(x.chat&&!co.length)?" disabled":"")+'> '+esc(x.label)+(x.n?' <b class="xn" data-xn="'+x.k+'">+'+(x.chat?chatDes(inp.chatNiv):x.n)+'</b> '+esc(x.type||""):"")+(used?' <span class="mute">(déjà utilisé ce tour)</span>':'')+(x.chat&&!co.length?' <span class="mute">(plus d\'emplacement)</span>':'')+'</label>'+
+            (x.chat&&co.length?'<select data-chat>'+co.map(o=>'<option value="'+o[0]+'"'+(inp.chatNiv===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select>':'')+
+            (x.n?'<input type="number" inputmode="numeric" class="xin" data-xj="'+x.k+'" placeholder="total" value="'+(inp["x_"+x.k]??"")+'">':'')+'</div>'}).join("")})()+
       (RC().intense?'<label class="row small" style="margin-top:6px"><input type="checkbox" class="tog" id="aint" '+(inp.intense?"checked":"")+'> 🎯 Lancer intense réussi (critique forcé)</label>':'')+
       (ps.length?'<div class="catt">Bonus ajoutés</div>'+ps.map((p,k)=>{const used=p.parTour&&state.eco["p_"+p.label];return '<label class="row small" style="margin:4px 0"><input type="checkbox" class="tog" data-pk="'+k+'" '+(used?"":"checked")+'> '+esc(p.label)+' +'+num(p.val)+(p.type?' '+esc(p.type):'')+(p.parTour?(used?' <span class="mute">(déjà utilisé ce tour)</span>':' <span class="mute">(1×/tour)</span>'):'')+'</label>'}).join(""):'')+
       '<div id="ares"></div><div class="acts"><button class="btn" data-back>‹ Actions</button><button class="btn pri" data-go>Calculer</button></div>';
@@ -964,14 +1079,18 @@ function attackModal(c,step,i){
       // critique « tu lances 2× les dés » : on double le nombre de dés
       const fois=inp.crit&&RC().crit==="double"?2:1,liste=[],grp=[];
       (a.des||[]).forEach((d,j)=>desDe(d.n,fois).forEach(t=>{liste.push(t);grp.push(j)}));
+      extrasAtk(c,a).forEach(x=>{if(inp.xs&&inp.xs[x.k]&&x.n)desDe(x.chat?chatDes(inp.chatNiv):x.n,fois).forEach(t=>{liste.push(t);grp.push("x"+x.k)})});
       if(!liste.length)return;
       plateauDes({des:liste,titre:a.nom+(fois>1?" · critique":""),explose:RC().crit==="explosif",onResult:res=>{
         const som={};res.forEach((r,k)=>{som[grp[k]]=(som[grp[k]]||0)+r.v});
-        Object.entries(som).forEach(([j,v])=>{inp[j]=v;const e=box.querySelector('[data-j="'+j+'"]');if(e)e.value=v});
+        Object.entries(som).forEach(([j,v])=>{if(j[0]==="x"){const k=j.slice(1);inp["x_"+k]=v;const e=box.querySelector('[data-xj="'+k+'"]');if(e)e.value=v;return}inp[j]=v;const e=box.querySelector('[data-j="'+j+'"]');if(e)e.value=v});
         if(RC().crit==="explosif"&&res.some(r=>r.explo)){inp.crit=true;const cb=box.querySelector("#acrit");if(cb)cb.checked=true}
       }});
     }}
     box.querySelectorAll("[data-j]").forEach(e=>e.oninput=()=>{inp[e.dataset.j]=e.value});
+    box.querySelectorAll("[data-xj]").forEach(e=>e.oninput=()=>{inp["x_"+e.dataset.xj]=e.value;if(e.value!==""){inp.xs[e.dataset.xj]=true;const cb=box.querySelector('[data-xk="'+e.dataset.xj+'"]');if(cb)cb.checked=true}});
+    box.querySelectorAll("[data-xk]").forEach(e=>e.onchange=()=>{inp.xs[e.dataset.xk]=e.checked});
+    {const sc=box.querySelector("[data-chat]");if(sc)sc.onchange=()=>{inp.chatNiv=sc.value;const b=box.querySelector('[data-xn="chat"]');if(b)b.textContent="+"+chatDes(sc.value)}}
     box.querySelector("#acrit").onchange=e=>{inp.crit=e.target.checked};
     {const ai=box.querySelector("#aint");if(ai)ai.onchange=e=>{inp.intense=e.target.checked;if(inp.intense){inp.crit=true;box.querySelector("#acrit").checked=true}}}
     let entry=null;
@@ -997,6 +1116,12 @@ function computeAtk(c,i,ps,spend){
   const cm=RC().crit;(a.des||[]).forEach((d,j)=>{add("Dés "+(d.n||"")+(inp.crit&&cm==="double"?" (critique)":""),num(inp[j]),d.type||mainType);
     if(inp.crit&&cm==="max"){const mx=String(d.n||"").replace(/\s/g,"").split("+").reduce((s,t)=>{const m=t.match(/^(\d*)d(\d+)$/i);return s+(m?(num(m[1])||1)*num(m[2]):0)},0);add("Critique : "+(d.n||"dés")+" au max",mx,d.type||mainType)}});
   if(inp.intense)notes.push("🎯 Lancer intense : réussite critique, sans modificateur au jet.");
+  extrasAtk(c,a).forEach(x=>{if(!(inp.xs&&inp.xs[x.k]))return;if(x.n)add(x.label.replace(/ \(.*\)$/,"")+(x.chat?" ("+chatDes(inp.chatNiv)+")":""),num(inp["x_"+x.k]),x.type||mainType);if(x.note)notes.push(x.note);
+    if(spend){if(x.tour)state.eco["x_"+x.k]=true;
+      if(x.k==="etou"&&!depense(c,"Points de discipline"))notes.push("⚠️ Plus de points de discipline !");
+      if(x.chat){if(inp.chatNiv==="g"){const r=ress(c,"Châtiment gratuit");if(r)r.act=Math.max(0,num(r.act)-1)}else{const sl=c.slots[num(inp.chatNiv)-1];if(sl)sl.used=Math.min(num(sl.max),num(sl.used)+1)}}
+      schedule(c)}});
+  if(c.claEtat&&c.claEtat.rage&&a.carac==="for"&&clv(c,"Barbare"))add("Rage",rageBonus(clv(c,"Barbare")),mainType);
   if(a.carac&&a.modDegats!==false)add(ABN[a.carac],mod(c.car[a.carac]),mainType);
   (a.fixe||[]).forEach(f=>add(f.label||"Bonus",num(f.val),f.type||mainType));
   ps.forEach(p=>{if(p.siType&&!byType[p.siType])return;add(p.label,num(p.val),p.type||mainType);if(p.parTour)state.eco["p_"+p.label]=true});

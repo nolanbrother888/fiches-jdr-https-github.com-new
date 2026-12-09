@@ -1091,3 +1091,26 @@ body:not(.avec-des) #fab-des,body:has(.modal) #fab-des,body:has(.dz-ov:not([hidd
 .cpt b{color:var(--or-clair)}.cpt.plein b{color:var(--acc)}.cpt.trop{border-color:var(--bad)}.cpt.trop b{color:var(--bad)}
 .bib.bloque{opacity:.45}
 .tag-bloc{border-color:rgba(255,120,100,.5)!important;color:#ffb3a8!important}
+
+/* ===== Actions de classe ===== */
+.cla-btns{display:flex;flex-wrap:wrap;gap:8px}
+.cla-btns .btn.on{background:linear-gradient(180deg,rgba(212,175,107,.35),rgba(212,175,107,.12));border-color:var(--or);color:var(--or-clair)}
+.etat{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:9px 12px;border-radius:8px;margin-bottom:10px;border:1px solid}
+.etat b{font-family:var(--titre)}.etat span{flex:1 1 100%;font-size:13px;color:#d9d1bf}
+.etat .btn{margin-left:auto}
+.etat-forme{border-color:#5fb873;background:linear-gradient(90deg,rgba(46,125,82,.3),rgba(11,16,32,.6))}
+.etat-rage{border-color:#e0574a;background:linear-gradient(90deg,rgba(184,60,40,.32),rgba(11,16,32,.6))}
+.etat-marque{border-color:#d4af6b;background:linear-gradient(90deg,rgba(212,175,107,.25),rgba(11,16,32,.6))}
+.betes{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow-y:auto;margin-bottom:6px}
+.bete{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:8px;border:1px solid rgba(212,175,107,.35);background:rgba(7,10,22,.6);color:var(--txt)}
+.bete:hover{border-color:var(--or);background:rgba(212,175,107,.1)}
+.bete b{font:600 16px var(--titre);color:var(--or-clair)}
+.bete span{font-size:13px;color:#d9d1bf}.bete small{font-size:12px;color:var(--mute)}
+.bete i{font-size:12px;color:#ffb3a8;font-style:normal}
+.bete.bloque{opacity:.45;cursor:not-allowed}
+.xrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 0;border-bottom:1px solid rgba(212,175,107,.12)}
+.xrow label{flex:1 1 220px;margin:0}
+.xrow .xn{color:var(--or-clair)}
+.xrow select{flex:1 1 160px}
+.xrow .xin{width:90px;flex:none;text-align:center}
+.bete i.maison{color:#d9c6ff}
