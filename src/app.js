@@ -475,7 +475,7 @@ function pane0(c){
     '<div class="abil"><div class="nm">'+n+'</div><div class="md" data-d="mod:'+k+'"></div><div class="ring"><i data-d="ring:'+k+'"></i></div>'+
     '<div class="step"><button data-inc="car.'+k+'" data-v="-1">−</button><input type="number" data-k="car.'+k+'" data-t="n" value="'+c.car[k]+'"><button data-inc="car.'+k+'" data-v="1">+</button></div>'+
     '<label class="sv"><input type="checkbox" class="tog" data-k="sauv.'+k+'" '+(c.sauv[k]?"checked":"")+'> JS <b data-d="save:'+k+'"></b></label></div>').join("")+'</div>'+
-    '<div class="hint">Total des caracs : <b data-d="sum"></b> · Le rond vert sous chaque carac = maîtrise du jet de sauvegarde.</div></div>'+
+    '<div class="hint">Total des caracs : <b data-d="sum"></b> · Le rond vert sous chaque carac = maîtrise du jet de sauvegarde.</div></div>'+repartitionHTML(c)+
     '<div class="card"><h3>Bonus de maîtrise</h3><div class="row"><div class="big" style="grid-template-columns:1fr;flex:0 0 90px"><div><div class="v" data-d="prof"></div></div></div>'+
     '<div style="flex:1"><label class="row small"><input type="checkbox" class="tog" data-k="maitriseAuto" '+(c.maitriseAuto?"checked":"")+'> Calcul auto selon le niveau</label>'+
     (c.maitriseAuto?'':'<div style="margin-top:8px">'+F("Valeur manuelle","maitrise",c,"number",'data-t="n"')+'</div>')+'</div></div></div>'+
@@ -649,7 +649,7 @@ app.addEventListener("click",e=>{
   if(!c||!(state.view==="sheet"||state.home==="combat")||!canEdit(c))return;
   if(d.color){c.couleur=d.color;schedule(c);render();return}
   if(d.inc){let v=num(getP(c,d.inc))+num(d.v);if(d.min!==undefined)v=Math.max(num(d.min),v);setP(c,d.inc,v);schedule(c);
-    const inp=b.parentElement.querySelector('input[data-k="'+d.inc+'"]');if(inp)inp.value=v;derive();if(d.inc.startsWith("custom.")||d.inc.startsWith("familiers."))rerenderPane();return}
+    const inp=b.parentElement.querySelector('input[data-k="'+d.inc+'"]');if(inp)inp.value=v;derive();if(d.inc.startsWith("custom.")||d.inc.startsWith("familiers.")||d.inc.startsWith("rep."))rerenderPane();return}
   if(d.prof){c.comp[d.prof]=(num(c.comp[d.prof]||0)+1)%3;schedule(c);rerenderPane();return}
   if(d.pip){const v=num(d.v);c[d.pip]=c[d.pip]===v?v-1:v;schedule(c);rerenderPane();return}
   if(d.slot!==undefined){const s=c.slots[num(d.slot)];const v=num(d.v);s.used=s.used===v?v-1:v;schedule(c);rerenderPane();return}
@@ -676,6 +676,7 @@ function act(a,c,d){
   if((a==="famdmg"||a==="famheal"||a==="famdel"||a==="famgo")&&c){famAct(a,c,d);return}
   if((a==="clskit"||a==="clsres")&&c){clsAct(a,c,d);return}
   if(a==="cla"&&c){claAct(c,d.v);return}
+  if((a==="repinit"||a==="repapply"||a==="repmeth"||a==="repoff")&&c){repAct(a,c,d);return}
   if(a==="rcfg"){if(readOnly)return;rgEnsure();const raw=d.v,v=raw==="true"?true:raw==="false"?false:raw;G.regles.cfg=Object.assign({},G.regles.cfg,{[d.k]:v});save("groupe","regles");rerenderPane();return}
   if(msgAct(a,d))return;
   if(a==="mjtab"){state.mjTab=d.v;rerenderPane();window.scrollTo(0,0);return}
@@ -814,6 +815,50 @@ function clsAct(a,c,d){
       if(!e)c.ressources.push({nom:r.nom,act:r.max,max:r.max,reset:r.reset});
       else{const plein=num(e.act)>=num(e.max);e.max=r.max;e.reset=r.reset;if(plein||num(e.act)>r.max)e.act=r.max}});
     schedule(c);rerenderPane();toast("🔄 "+x.nom+" à jour : ressources"+(C.lanceur?", emplacements de sorts et caractéristique d'incantation":""));return}
+}
+// ---------- Répartition des points de caractéristiques (règles 2024) ----------
+const CK=["for","dex","con","int","sag","cha"],CN={for:"FOR",dex:"DEX",con:"CON",int:"INT",sag:"SAG",cha:"CHA"};
+const COUT={8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9},TABLEAU=[15,14,13,12,10,8];
+// améliorations de caractéristique gagnées : niv. 4, 8, 12, 16 de chaque classe (+6 et 14 guerrier, +10 roublard)
+function asiGagnees(c){const L=[];c.classes.forEach(x=>{if(!CLASSES_2024[x.nom])return;const pal=[4,8,12,16].concat(x.nom==="Guerrier"?[6,14]:[],x.nom==="Roublard"?[10]:[]).sort((a,b)=>a-b);
+  pal.forEach(n=>{if(num(x.niv)>=n)L.push(x.nom+" "+n)})});return L}
+const donsEpiques=c=>c.classes.filter(x=>num(x.niv)>=19&&CLASSES_2024[x.nom]).length;
+function repartitionHTML(c){
+  if(!c.rep)return canEdit(c)?'<div class="card rep"><h3>🧮 Répartition des points</h3><div class="hint" style="margin-bottom:10px">Calcule les points auxquels ton perso a droit (règles 2024) : achat de 27 points ou tableau standard, bonus d\'historique, et améliorations gagnées avec les niveaux.</div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri sm" data-act="repinit" data-v="achat">Nouveau perso (tout à 8)</button><button class="btn sm" data-act="repinit" data-v="actuel">Partir de mes caracs actuelles</button></div></div>':"";
+  const R=c.rep,M=R.meth,A=asiGagnees(c),nA=A.length,dons=Math.min(nA,num(R.dons)),ptsA=2*(nA-dons);
+  const coutT=CK.reduce((t,k)=>t+(COUT[num(R.base[k])]??99),0),hT=CK.reduce((t,k)=>t+num(R.hist[k]),0),aT=CK.reduce((t,k)=>t+num(R.asi[k]),0);
+  const tabOk=M!=="tableau"||CK.map(k=>num(R.base[k])).sort((a,b)=>b-a).join()===TABLEAU.join();
+  const histOk=hT===3&&CK.every(k=>num(R.hist[k])<=2);
+  const tot=k=>num(R.base[k])+num(R.hist[k])+num(R.asi[k]);
+  const jauge=(lbl,v,m,ok,aide)=>'<div class="rj'+(v>m||!ok?" trop":v===m?" ok":"")+'"><span>'+lbl+'</span><b>'+v+' / '+m+'</b><small>'+aide+'</small></div>';
+  const baseCell=k=>M==="achat"?'<select data-k="rep.base.'+k+'" data-t="n" data-rr>'+[8,9,10,11,12,13,14,15].map(v=>'<option value="'+v+'"'+(num(R.base[k])===v?" selected":"")+'>'+v+' ('+COUT[v]+' pt'+(COUT[v]>1?"s":"")+')</option>').join("")+'</select>'
+    :M==="tableau"?'<select data-k="rep.base.'+k+'" data-t="n" data-rr>'+TABLEAU.map(v=>'<option'+(num(R.base[k])===v?" selected":"")+'>'+v+'</option>').join("")+'</select>'
+    :'<input type="number" data-k="rep.base.'+k+'" data-t="n" data-rr value="'+num(R.base[k])+'">';
+  return '<div class="card rep"><h3>🧮 Répartition des points</h3>'+
+    '<div class="seg">'+[["achat","Achat 27 pts"],["tableau","Tableau standard"],["libre","Dés / libre"]].map(([k,l])=>'<button data-act="repmeth" data-v="'+k+'" class="'+(M===k?"on":"")+'">'+l+'</button>').join("")+'</div>'+
+    '<div class="rjauges">'+(M==="achat"?jauge("Achat de points",coutT,27,coutT<=27,"Valeurs de 8 à 15"):M==="tableau"?jauge("Tableau standard",tabOk?6:0,6,tabOk,"15, 14, 13, 12, 10, 8 une fois chacun"):"")+
+      jauge("Historique",hT,3,histOk,"+2 et +1, ou +1 / +1 / +1")+
+      (nA?jauge("Améliorations",aT,ptsA,aT<=ptsA,nA+" gagnée"+(nA>1?"s":"")+" ("+A.join(", ")+")"+(dons?" dont "+dons+" prise"+(dons>1?"s":"")+" en don":"")):'<div class="rj"><span>Améliorations</span><b>—</b><small>La 1re arrive au niveau 4</small></div>')+'</div>'+
+    (nA?'<div class="row small rep-dons">Améliorations prises en <b>don</b> à la place : <div class="rcpt"><button data-inc="rep.dons" data-v="-1" data-min="0">−</button><input type="number" data-k="rep.dons" data-t="n" data-rr value="'+dons+'"><button data-inc="rep.dons" data-v="1">+</button></div></div>':'')+
+    (donsEpiques(c)?'<div class="hint">Niveau 19 : un <b>don épique</b> en plus (+1 à une carac, jusqu\'à 30).</div>':'')+
+    '<div class="rtab"><div class="rh"><span></span><span>Base</span><span>Historique</span><span>Améliorations</span><span>Total</span></div>'+
+    CK.map(k=>{const t=tot(k);return '<div class="rr"><b>'+CN[k]+'</b>'+baseCell(k)+
+      '<select data-k="rep.hist.'+k+'" data-t="n" data-rr>'+[0,1,2].map(v=>'<option value="'+v+'"'+(num(R.hist[k])===v?" selected":"")+'>+'+v+'</option>').join("")+'</select>'+
+      '<div class="rcpt"><button data-inc="rep.asi.'+k+'" data-v="-1" data-min="0">−</button><input type="number" data-k="rep.asi.'+k+'" data-t="n" data-rr value="'+num(R.asi[k])+'"><button data-inc="rep.asi.'+k+'" data-v="1">+</button></div>'+
+      '<span class="rt'+(t>20?" trop":"")+'">'+t+' <small>'+sg(mod(t))+'</small></span></div>'}).join("")+'</div>'+
+    (CK.some(k=>tot(k)>20)?'<div class="hint" style="color:var(--bad)">Une carac dépasse 20 : c\'est le maximum avant le don épique.</div>':'')+
+    '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn pri" data-act="repapply" style="flex:1">✓ Appliquer à mes caracs</button><button class="btn sm" data-act="repoff">Fermer</button></div></div>';
+}
+function repAct(a,c,d){
+  if(!canEdit(c))return;
+  if(a==="repinit"){const z=()=>({for:0,dex:0,con:0,int:0,sag:0,cha:0});
+    c.rep={meth:d.v==="achat"?"achat":"libre",base:d.v==="achat"?{for:8,dex:8,con:8,int:8,sag:8,cha:8}:Object.fromEntries(CK.map(k=>[k,num(c.car[k])])),hist:z(),asi:z(),dons:0}}
+  else if(a==="repmeth"){c.rep.meth=d.v;if(d.v==="achat")CK.forEach(k=>{c.rep.base[k]=Math.min(15,Math.max(8,num(c.rep.base[k])))});if(d.v==="tableau")CK.forEach((k,i)=>{c.rep.base[k]=TABLEAU[i]})}
+  else if(a==="repapply"){const t=k=>num(c.rep.base[k])+num(c.rep.hist[k])+num(c.rep.asi[k]);const trop=CK.filter(k=>t(k)>20);
+    if(trop.length)return toast("⚠️ "+trop.map(k=>CN[k]).join(", ")+" dépasse 20 : retire un point d'amélioration");
+    CK.forEach(k=>{c.car[k]=t(k)});toast("✓ Caractéristiques appliquées")}
+  else if(a==="repoff"){delete c.rep}
+  schedule(c);rerenderPane();
 }
 // ---------- Actions de classe en combat (rage, second souffle, forme sauvage…) ----------
 const clv=(c,nom)=>c.classes.filter(x=>x.nom===nom).reduce((t,x)=>t+num(x.niv),0);

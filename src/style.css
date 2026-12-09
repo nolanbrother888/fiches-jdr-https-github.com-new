@@ -1114,3 +1114,21 @@ body:not(.avec-des) #fab-des,body:has(.modal) #fab-des,body:has(.dz-ov:not([hidd
 .xrow select{flex:1 1 160px}
 .xrow .xin{width:90px;flex:none;text-align:center}
 .bete i.maison{color:#d9c6ff}
+
+/* ===== Répartition des points ===== */
+.rep .seg{margin-bottom:10px}
+.rjauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.rj{border:1px solid rgba(212,175,107,.3);border-radius:8px;padding:7px 10px;display:flex;flex-direction:column;background:rgba(7,10,22,.4)}
+.rj span{font-size:12.5px;color:var(--mute)}.rj b{font:700 18px var(--titre);color:var(--or-clair)}.rj small{font-size:11.5px;color:var(--mute);line-height:1.3}
+.rj.ok{border-color:var(--acc)}.rj.ok b{color:var(--acc)}.rj.trop{border-color:var(--bad)}.rj.trop b{color:var(--bad)}
+.rep-dons{align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.rtab{display:flex;flex-direction:column;gap:6px}
+.rh,.rr{display:grid;grid-template-columns:42px minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1.2fr) 58px;gap:6px;align-items:center}
+.rh span{font-size:11px;color:var(--mute);text-align:center}
+.rr b{font:700 13px var(--titre);color:var(--or)}
+.rr select,.rr input{padding:6px 4px;font-size:14px}
+.rcpt{display:flex;align-items:center;gap:3px;min-width:0}
+.rcpt button{all:unset;cursor:pointer;flex:none;width:28px;height:32px;border-radius:6px;text-align:center;line-height:32px;font:700 16px system-ui;color:var(--or);border:1px solid rgba(212,175,107,.35);background:rgba(7,10,22,.5)}
+.rcpt input{flex:1;min-width:0;width:100%;text-align:center;padding:6px 2px!important}
+.rep-dons .rcpt{width:130px}
+.rt{font:700 17px var(--titre);color:var(--or-clair);text-align:center}.rt small{font:600 11px var(--lettre);color:var(--mute);display:block}.rt.trop{color:var(--bad)}
