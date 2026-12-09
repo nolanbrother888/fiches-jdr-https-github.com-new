@@ -317,12 +317,12 @@ function clack(force) {
 let dice = [], rolling = false, settleT = 0, rollT = 0, onDone = null;
 function clearDice() { dice.forEach(d => { scene.remove(d.mesh); world.removeBody(d.body); }); dice = []; }
 function throwDice(list, dir) {
-  clearDice(); rolling = true; settleT = 0; rollT = 0;
+  clearDice(); rolling = true; settleT = 0; rollT = 0; chaine = list.map(() => []);
   const ang = dir ? Math.atan2(dir.y, dir.x) : (Math.random() * .6 - .3) - Math.PI / 2;
   const power = dir ? Math.min(1.6, Math.max(.7, dir.p)) : 1;
   const vx = Math.cos(ang), vz = -Math.sin(ang);
   list.forEach((t, i) => {
-    const d = buildDie(t); dice.push(d); scene.add(d.mesh); world.addBody(d.body);
+    const d = buildDie(t); d.src = i; d.frais = true; dice.push(d); scene.add(d.mesh); world.addBody(d.body);
     // départ depuis le bord opposé à la direction du lancer
     d.body.position.set(-vx * (HALF.x - 1.5) + (Math.random() - .5) * 3, 3 + i * .7, -vz * (HALF.z - 1.5) + (Math.random() - .5) * 3);
     d.body.quaternion.setFromEuler(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28);
@@ -352,7 +352,7 @@ function boucle() {
 
 // ---------------------------------------------------------------- interface
 const pool = {}; TYPES.forEach(t => pool[t] = 0);
-let mod = 0, ordre = null, lastRes = null;
+let mod = 0, ordre = null, lastRes = null, explose = false, chaine = null;
 // ordre imposé (jet d'attaque) : les résultats reviennent dans le même ordre que les dés demandés
 function poolList() { if (ordre) return ordre.slice(); const L = []; TYPES.forEach(t => { for (let i = 0; i < pool[t]; i++) L.push(t); }); return L; }
 function formula() {
@@ -364,7 +364,7 @@ function refresh() {
   $(".dz-formule").textContent = formula(); $(".dz-modv").textContent = (mod >= 0 ? "+" : "−") + Math.abs(mod);
   $(".dz-lancer").disabled = !poolList().length;
 }
-function libre() { if (ordre) { ordre = null; onDone = null; $(".dz-ctx").textContent = ""; } }
+function libre() { if (ordre) { ordre = null; onDone = null; explose = false; $(".dz-ctx").textContent = ""; } }
 ov.querySelectorAll("[data-de]").forEach(b => {
   b.addEventListener("click", () => { if (poolList().length >= 12) return; libre(); pool[+b.dataset.de]++; refresh(); });
   b.addEventListener("contextmenu", e => { e.preventDefault(); libre(); pool[+b.dataset.de] = Math.max(0, pool[+b.dataset.de] - 1); refresh(); });
@@ -397,17 +397,17 @@ function hitsDie(m) { ray.setFromCamera(m, camera); return dice.length && ray.in
 function grab(e) {
   if (rolling && !held) { /* on peut rattraper des dés qui roulent encore */ }
   const { p, m } = pointerWorld(e);
-  const surDe = hitsDie(m);
+  const surDe = hitsDie(m) && !dice.some(d => d.extra);
   if (!surDe) { // nouveaux dés pris dans la réserve
     const L = poolList(); if (!L.length) { pool[20] = 1; refresh(); }
-    clearDice(); poolList().forEach(t => { const d = buildDie(t); dice.push(d); scene.add(d.mesh); world.addBody(d.body);
+    clearDice(); poolList().forEach((t, i) => { const d = buildDie(t); d.src = i; dice.push(d); scene.add(d.mesh); world.addBody(d.body);
       d.body.position.set(p.x + (Math.random() - .5), HOLD_Y + Math.random(), p.z + (Math.random() - .5));
       d.body.quaternion.setFromEuler(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28);
       d.body.addEventListener("collide", ev => clack(Math.abs(ev.contact.getImpactVelocityAlongNormal()))); });
   }
   const n = dice.length, rr = .55 * Math.sqrt(n);
   held = { target: p, samples: [{ p: p.clone(), t: performance.now() }], offs: dice.map((d, i) => { const a = i / n * Math.PI * 2; return n === 1 ? new THREE.Vector3() : new THREE.Vector3(Math.cos(a) * rr, (i % 2) * .5, Math.sin(a) * rr); }) };
-  rolling = false; settleT = 0;
+  rolling = false; settleT = 0; chaine = dice.map(() => []); dice.forEach((d, i) => { d.src = i; d.frais = true; });
   dice.forEach(d => { d.body.wakeUp(); d.body.angularVelocity.set((Math.random() - .5) * 8, (Math.random() - .5) * 8, (Math.random() - .5) * 8); });
   $(".dz-res").classList.remove("show", "crit", "fumble"); $(".dz-astuce").style.opacity = 0;
   canvas.style.cursor = "grabbing";
@@ -464,18 +464,37 @@ window.addEventListener("devicemotion", e => {
   if (f > 28 && performance.now() - lastShake > 1500) { lastShake = performance.now(); if (!poolList().length) { pool[20] = 1; refresh(); } go(null); }
 });
 
+const maxDe = t => t === 100 ? 0 : t;
+function relance(d0) {
+  // un dé au max : un nouveau dé du même type roule sur le tapis et s'ajoute au premier
+  const d = buildDie(d0.t); d.src = d0.src; d.frais = true; d.extra = true; dice.push(d); scene.add(d.mesh); world.addBody(d.body);
+  const p = d0.body.position, a = Math.random() * Math.PI * 2;
+  d.body.position.set(THREE.MathUtils.clamp(p.x + Math.cos(a) * 2, -HALF.x + 1.5, HALF.x - 1.5), 4.5, THREE.MathUtils.clamp(p.z + Math.sin(a) * 2, -HALF.z + 1.5, HALF.z - 1.5));
+  d.body.quaternion.setFromEuler(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28);
+  d.body.velocity.set(-p.x * 1.2 + (Math.random() - .5) * 8, -4, -p.z * 1.2 + (Math.random() - .5) * 8);
+  d.body.angularVelocity.set((Math.random() - .5) * 30, (Math.random() - .5) * 30, (Math.random() - .5) * 30);
+  d.body.addEventListener("collide", e => clack(Math.abs(e.contact.getImpactVelocityAlongNormal())));
+  d0.mesh.traverse(o => { if (o.material && o.material.color && o.isLineSegments) o.material.color.set("#ff5a3c"); });
+}
 function finish() {
-  const res = dice.map(d => ({ t: d.t, v: readDie(d) }));
+  if (!chaine || chaine.length !== dice.filter(d => !d.extra).length) chaine = dice.filter(d => !d.extra).map(() => []);
+  let relances = 0;
+  dice.filter(d => d.frais).forEach(d => { d.frais = false; const v = readDie(d); d.val = v; chaine[d.src].push(v);
+    if (explose && maxDe(d.t) && v === maxDe(d.t) && dice.length < 30) { relance(d); relances++; } });
+  if (relances) { $(".dz-reslabel").textContent = "💥 Dé explosif ! On relance…"; $(".dz-total").textContent = ""; $(".dz-detail").innerHTML = ""; $(".dz-res").classList.add("show", "crit"); rolling = true; settleT = 0; rollT = 0; if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) { } return; }
+  const base = dice.filter(d => !d.extra);
+  const res = base.map((d, i) => ({ t: d.t, v: chaine[i].reduce((a, b) => a + b, 0), explo: chaine[i].length - 1, suite: chaine[i] }));
   // d100 + d10 lancés ensemble = un jet de pourcentage
   let total = res.reduce((s, r) => s + r.v, 0) + mod;
-  const nat = res.length === 1 && res[0].t === 20 ? res[0].v : null;
-  const det = res.map(r => `<span class="dd${r.t === 20 && r.v === 20 ? " d20c" : r.t === 20 && r.v === 1 ? " d20f" : ""}"><small>d${r.t === 100 ? "%" : r.t}</small>${r.t === 100 ? String(r.v).padStart(2, "0") : r.v}</span>`).join("");
+  const boom = res.some(r => r.explo);
+  const nat = !explose && res.length === 1 && res[0].t === 20 ? res[0].v : null;
+  const det = res.map(r => `<span class="dd${r.explo ? " d20c" : r.t === 20 && r.v === 20 && !explose ? " d20c" : r.t === 20 && r.v === 1 && !explose ? " d20f" : ""}"><small>d${r.t === 100 ? "%" : r.t}${r.explo ? " 💥" : ""}</small>${r.explo ? r.suite.join("+") : r.t === 100 ? String(r.v).padStart(2, "0") : r.v}</span>`).join("");
   $(".dz-total").textContent = total; $(".dz-detail").innerHTML = det + (mod ? `<span class="dd mod"><small>mod</small>${mod > 0 ? "+" : "−"}${Math.abs(mod)}</span>` : "");
-  const R = $(".dz-res"); R.classList.add("show"); R.classList.toggle("crit", nat === 20); R.classList.toggle("fumble", nat === 1);
-  $(".dz-reslabel").textContent = nat === 20 ? "Réussite critique !" : nat === 1 ? "Échec critique…" : formula();
+  const R = $(".dz-res"); R.classList.add("show"); R.classList.toggle("crit", nat === 20 || boom); R.classList.toggle("fumble", nat === 1);
+  $(".dz-reslabel").textContent = boom ? "💥 Critique ! Dés explosifs" : nat === 20 ? "Réussite critique !" : nat === 1 ? "Échec critique…" : formula();
   lastRes = { res, total }; $(".dz-use").hidden = !onDone;
   const h = $(".dz-histo"); h.insertAdjacentHTML("afterbegin", `<li><b>${total}</b><span>${formula()}</span></li>`); while (h.children.length > 6) h.lastChild.remove();
-  if (navigator.vibrate) try { navigator.vibrate(nat === 20 ? [40, 60, 40, 60, 120] : 25); } catch (e) { }
+  if (navigator.vibrate) try { navigator.vibrate(nat === 20 || boom ? [40, 60, 40, 60, 120] : 25); } catch (e) { }
 }
 $(".dz-use").onclick = () => { if (onDone && lastRes) { const cb = onDone; fermer(); cb(lastRes.res, lastRes.total); } };
 const PAST = { nuit: "radial-gradient(circle at 35% 30%,#3a4475,#141a33 70%);box-shadow:inset 0 0 0 2px #d4af6b", amethyste: "radial-gradient(circle at 35% 30%,#8b5bd9,#2a0f52 70%);box-shadow:inset 0 0 0 2px #f3d27a", kuro: "radial-gradient(circle at 35% 30%,#2a2a2e,#050505 70%);box-shadow:inset 0 0 0 2px #e01e2b", braise: "radial-gradient(circle at 35% 30%,#ffb066,#d4581a 70%);box-shadow:inset 0 0 0 2px #0f3a8a", ivoire: "radial-gradient(circle at 35% 30%,#ffffff,#d9d2c3 70%);box-shadow:inset 0 0 0 2px #b8924f" };
@@ -485,7 +504,7 @@ ov.querySelectorAll("[data-theme]").forEach(b => { b.onclick = () => setTheme(b.
 let ouvert = false;
 function fermer() {
   if (held) { held = null; }
-  ov.hidden = true; ouvert = false; renderer.setAnimationLoop(null); onDone = null; ordre = null;
+  ov.hidden = true; ouvert = false; renderer.setAnimationLoop(null); onDone = null; ordre = null; explose = false;
   document.removeEventListener("keydown", echap);
 }
 const echap = e => { if (e.key === "Escape") fermer(); };
@@ -499,7 +518,7 @@ function ouvrir(opts = {}) {
     TYPES.forEach(t => pool[t] = 0); opts.des.forEach(t => pool[t] = (pool[t] || 0) + 1);
     ordre = opts.des.slice(); mod = 0; onDone = opts.onResult || null; clearDice();
   } else { ordre = null; onDone = null; if (!poolList().length) pool[20] = 1; }
-  $(".dz-ctx").textContent = opts.titre || "";
+  explose = !!opts.explose; $(".dz-ctx").textContent = (opts.titre || "") + (explose ? " · dés explosifs" : "");
   refresh(); requestAnimationFrame(() => { resize(); clock.getDelta(); renderer.setAnimationLoop(boucle); });
 }
 refresh();

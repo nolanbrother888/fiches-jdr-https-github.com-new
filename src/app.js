@@ -1,5 +1,6 @@
 
 import { initializeApp } from "firebase/app";
+import { CLASSES_2024, niveauSortMax, nbTours, nbPrepares, ressourcesClasse, capacitesClasse, sousClasses, sousLibre, kitClasse } from "./classes2024.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail } from "firebase/auth";
 import { initializeFirestore, persistentLocalCache, doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, FieldPath, writeBatch, deleteField, query, where, disableNetwork, enableNetwork } from "firebase/firestore";
 import { firebaseConfig } from "./firebase-config.js";
@@ -465,8 +466,8 @@ function pane0(c){
     '<div style="margin-top:12px"><label class="f">Couleur de la fiche</label><div class="colors">'+COLORS.map(x=>'<button data-color="'+x+'" class="'+(c.couleur===x?"on":"")+'" style="background:'+x+'"></button>').join("")+'</div></div>'+
     (c.avatar?'<button class="btn sm" data-act="rmavatar" style="margin-top:10px">Retirer la photo</button>':'')+'</div>'+
     '<div class="card"><h3>Classes · niveau total <span data-d="lvl"></span></h3>'+
-    c.classes.map((x,i)=>'<div class="cls"><input list="dlc" placeholder="Classe" data-k="classes.'+i+'.nom" value="'+esc(x.nom)+'"><input placeholder="Sous-classe" data-k="classes.'+i+'.sous" value="'+esc(x.sous)+'"><input type="number" min="1" max="20" data-k="classes.'+i+'.niv" data-t="n" value="'+x.niv+'"><button class="del" data-rm="classes.'+i+'">✕</button></div>').join("")+
-    '<datalist id="dlc">'+CLASSES.map(x=>'<option value="'+x+'">').join("")+'</datalist><button class="btn add" data-push="classes">+ Multiclasse</button></div>'+
+    c.classes.map((x,i)=>'<div class="cls"><input list="dlc" placeholder="Classe" data-k="classes.'+i+'.nom" value="'+esc(x.nom)+'"><input placeholder="Sous-classe" list="dls'+i+'" data-k="classes.'+i+'.sous" value="'+esc(x.sous)+'"><datalist id="dls'+i+'">'+sousClasses(x.nom).map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist><input type="number" min="1" max="20" data-k="classes.'+i+'.niv" data-t="n" value="'+x.niv+'"><button class="del" data-rm="classes.'+i+'">✕</button></div>').join("")+
+    '<datalist id="dlc">'+CLASSES.map(x=>'<option value="'+x+'">').join("")+'</datalist><button class="btn add" data-push="classes">+ Multiclasse</button>'+(c.classes.some(x=>CLASSES_2024[x.nom])?'<div class="hint" style="margin-top:8px">Les capacités de classe, le kit de départ et les ressources sont dans l\'onglet ⭐ Dons.</div>':'')+'</div>'+
     '<div class="card"><h3>Origines</h3><div class="grid g2">'+F("Race / Espèce","race",c)+F("Historique","historique",c)+F("Alignement","alignement",c)+F("Divinité / Patron","divinite",c)+F("Expérience (XP)","xp",c,"number",'data-t="n"')+'</div></div>'+
     (c.ownerId===myId?'<div class="card"><button class="btn" data-act="release" style="width:100%">Libérer cette fiche (ce n\'est pas mon perso)</button></div>':'')+'<div class="card"><button class="btn" data-act="retire" style="width:100%;margin-bottom:8px">'+(c.retire?'Remettre dans le groupe actif':'Marquer comme retiré (mort, en pause…)')+'</button><button class="btn" data-act="dup" style="width:100%;margin-bottom:8px">Dupliquer ce personnage</button><button class="btn bad" data-act="del" style="width:100%">Supprimer ce personnage</button></div>';
 
@@ -514,7 +515,7 @@ function pane0(c){
     '<div class="card"><h3>Ressources de classe</h3><div class="hint" style="margin:-4px 0 6px">Ex : Inspiration bardique, Second souffle, Ki, Rage, Manifestation d\'écho…</div><div class="list">'+
     c.ressources.map((r,i)=>'<div class="it"><div class="grow"><input placeholder="Nom" data-k="ressources.'+i+'.nom" value="'+esc(r.nom)+'"><div class="row"><div class="counter"><button data-inc="ressources.'+i+'.act" data-v="-1" data-min="0">−</button><input type="number" data-k="ressources.'+i+'.act" data-t="n" value="'+r.act+'"><button data-inc="ressources.'+i+'.act" data-v="1">+</button></div><span class="mute">/</span><input type="number" style="width:56px" data-k="ressources.'+i+'.max" data-t="n" value="'+r.max+'"><select data-k="ressources.'+i+'.reset" style="flex:1"><option '+(r.reset==="Repos court"?"selected":"")+'>Repos court</option><option '+(r.reset==="Repos long"?"selected":"")+'>Repos long</option><option '+(r.reset==="Autre"?"selected":"")+'>Autre</option></select></div></div><button class="del" data-rm="ressources.'+i+'">✕</button></div>').join("")+
     '</div><button class="btn add" data-push="ressources">+ Ressource</button><button class="btn" data-act="short" style="width:100%;margin-top:8px">☕ Repos court</button></div>'+
-    '<div class="card"><h3>Sorts connus / préparés</h3>'+sortViewSeg()+(sortView()==="cartes"?sortCards(c):'<div class="list">'+
+    '<div class="card"><h3>Sorts connus / préparés</h3>'+compteursSorts(c)+sortViewSeg()+(sortView()==="cartes"?sortCards(c):'<div class="list">'+
     [...c.sorts.map((s,i)=>[s,i])].sort((a,b)=>num(a[0].niv)-num(b[0].niv)).map(([s,i])=>'<div class="it"><div class="grow"><div class="row"><input type="number" min="0" max="9" style="width:56px" data-k="sorts.'+i+'.niv" data-t="n" value="'+s.niv+'" title="Niveau (0 = tour de magie)"><input placeholder="Nom du sort" data-k="sorts.'+i+'.nom" value="'+esc(s.nom)+'"></div>'+
       '<div class="row small"><label class="row"><input type="checkbox" class="tog" data-k="sorts.'+i+'.prep" '+(s.prep?"checked":"")+'> Préparé</label><label class="row"><input type="checkbox" class="tog" data-k="sorts.'+i+'.conc" '+(s.conc?"checked":"")+'> Concentration</label></div>'+
       '<input placeholder="Notes (portée, dégâts, durée…)" data-k="sorts.'+i+'.note" value="'+esc(s.note)+'"></div><button class="del" data-rm="sorts.'+i+'">✕</button></div>').join("")+
@@ -530,7 +531,7 @@ function pane0(c){
       return '<div class="catt">'+cat+' ('+its.length+')</div><div class="list">'+its.map(([x,i])=>'<div class="it"><input type="number" class="qty" data-k="items.'+i+'.qty" data-t="n" value="'+x.qty+'"><div class="grow"><input placeholder="Objet" data-k="items.'+i+'.nom" value="'+esc(x.nom)+'"><input placeholder="Effet / note" data-k="items.'+i+'.note" value="'+esc(x.note)+'"><select data-k="items.'+i+'.cat" data-rr>'+CATS.map(k=>'<option '+(k===cat?"selected":"")+'>'+k+'</option>').join("")+'</select></div><button class="del" data-rm="items.'+i+'">✕</button></div>').join("")+'</div>'}).join("")+
     '<div class="row" style="margin-top:12px"><select id="newcat" style="flex:1">'+CATS.map(k=>'<option>'+k+'</option>').join("")+'</select><button class="btn pri" data-act="additem">+ Objet</button><button class="btn" data-act="pickbib" data-bt="objet" title="Depuis la bibliothèque">📚</button></div></div>';}
 
-  case "dons": return '<div class="card"><h3>Dons, traits & capacités</h3><div class="list">'+c.dons.map((d,i)=>'<div class="it"><div class="grow"><input placeholder="Nom (ex : Pourfendeur)" data-k="dons.'+i+'.nom" value="'+esc(d.nom)+'"><textarea placeholder="Effet" data-k="dons.'+i+'.desc" style="min-height:60px">'+esc(d.desc)+'</textarea></div><button class="del" data-rm="dons.'+i+'">✕</button></div>').join("")+
+  case "dons": return capacitesHTML(c)+'<div class="card"><h3>Dons, traits & capacités</h3><div class="list">'+c.dons.map((d,i)=>'<div class="it"><div class="grow"><input placeholder="Nom (ex : Pourfendeur)" data-k="dons.'+i+'.nom" value="'+esc(d.nom)+'"><textarea placeholder="Effet" data-k="dons.'+i+'.desc" style="min-height:60px">'+esc(d.desc)+'</textarea></div><button class="del" data-rm="dons.'+i+'">✕</button></div>').join("")+
     '</div><button class="btn add" data-push="dons">+ Don / trait</button></div>';
 
   case "perso": return '<div class="card"><h3>Stats personnalisées</h3><div class="hint" style="margin:-4px 0 8px">Ajoute les stats propres à ta campagne : jauges (corruption, faveur divine…), compteurs, textes ou cases à cocher.</div><div class="list">'+
@@ -627,6 +628,7 @@ app.addEventListener("change",e=>{
   if(el.dataset.msgperm!==undefined){if(!estMJ()||!remote)return;const k=el.dataset.msgperm;const L=MSG_OK.filter(x=>x!==k);if(el.checked)L.push(k);MSG_OK=L;
     fs.setDoc(fs.doc(remote.db,"roles","messagerie"),{paires:L}).catch(()=>{toast("Autorisation non enregistrée");el.checked=!el.checked});return}
   if(!el.dataset.k||!c)return;
+  {const mk=el.dataset.k.match(/^classes\.(\d+)\.(niv|nom|sous)$/);if(mk)annonceNiveau(c,+mk[1])}
   if(el.tagName==="SELECT"||el.type==="checkbox"){if(el.dataset.rr!==undefined||el.dataset.k==="maitriseAuto"||el.dataset.k==="armure")rerenderPane()}
 });
 app.addEventListener("keydown",e=>{if(e.target&&e.target.id==="msgtxt"&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();envoyerMsg()}});
@@ -672,6 +674,7 @@ function act(a,c,d){
   if(a==="deckf"){state.deckF=d.f;rerenderPane();return}
   if(a==="defmode"&&c){c.defMode=d.v;schedule(c);rerenderPane();return}
   if((a==="famdmg"||a==="famheal"||a==="famdel"||a==="famgo")&&c){famAct(a,c,d);return}
+  if((a==="clskit"||a==="clsres")&&c){clsAct(a,c,d);return}
   if(a==="rcfg"){if(readOnly)return;rgEnsure();const raw=d.v,v=raw==="true"?true:raw==="false"?false:raw;G.regles.cfg=Object.assign({},G.regles.cfg,{[d.k]:v});save("groupe","regles");rerenderPane();return}
   if(msgAct(a,d))return;
   if(a==="mjtab"){state.mjTab=d.v;rerenderPane();window.scrollTo(0,0);return}
@@ -744,13 +747,70 @@ function pickBib(c,t){
     (t==="sort"?(mc.length?'<label class="row small" style="margin-bottom:6px"><input type="checkbox" class="tog" id="ponly" checked> Seulement les sorts de '+esc(mc.join(", "))+'</label>':'')+'<label class="row small" style="margin-bottom:8px"><input type="checkbox" class="tog" id="patk" checked> Créer l\'action d\'attaque si le sort fait des dégâts</label>':'')+
     '<div id="pl"></div><div class="acts"><button class="btn" data-x>Fermer</button></div>');
   const draw=()=>{const l=bibList(t,m.querySelector("#pq").value,"",only?mc:null).slice(0,60);
-    m.querySelector("#pl").innerHTML=l.length?l.map(b=>'<button class="bib" data-pick="'+b.id+'"><b>'+esc(b.nom)+'</b> <span class="tag">'+(t==="sort"?(num(b.niv)?"Niv "+num(b.niv):"Tour"):esc(b.rarete||""))+'</span>'+(b.dmg?' <span class="tag" style="color:var(--warn)">'+esc(b.dmg.type)+'</span>':'')+'<div class="small mute">'+esc(t==="sort"?[b.ecole,b.portee,b.classes].filter(Boolean).join(" · "):(b.desc||"").slice(0,90))+'</div></button>').join(""):'<p class="mute small">Rien ne correspond.</p>'};
+    m.querySelector("#pl").innerHTML=l.length?l.map(b=>{const bloc=t==="sort"?sortBloque(c,b):"";return '<button class="bib'+(bloc?" bloque":"")+'" data-pick="'+b.id+'"'+(bloc?' data-bloc="'+esc(bloc)+'"':'')+'><b>'+esc(b.nom)+'</b> <span class="tag">'+(t==="sort"?(num(b.niv)?"Niv "+num(b.niv):"Tour"):esc(b.rarete||""))+'</span>'+(bloc?' <span class="tag tag-bloc">🔒 '+esc(bloc)+'</span>':'')+(b.dmg?' <span class="tag" style="color:var(--warn)">'+esc(b.dmg.type)+'</span>':'')+'<div class="small mute">'+esc(t==="sort"?[b.ecole,b.portee,b.classes].filter(Boolean).join(" · "):(b.desc||"").slice(0,90))+'</div></button>'}).join(""):'<p class="mute small">Rien ne correspond.</p>'};
   draw();m.querySelector("#pq").oninput=draw;m.querySelector("[data-x]").onclick=()=>m.remove();
   const po=m.querySelector("#ponly");if(po)po.onchange=()=>{only=po.checked;draw()};
-  m.querySelector("#pl").onclick=e=>{const bt=e.target.closest("[data-pick]");if(!bt)return;const b=getBib(bt.dataset.pick);if(!b)return;
+  m.querySelector("#pl").onclick=e=>{const bt=e.target.closest("[data-pick]");if(!bt)return;if(bt.dataset.bloc){toast("🔒 "+bt.dataset.bloc);return}const b=getBib(bt.dataset.pick);if(!b)return;
     if(t==="sort"){const pa=m.querySelector("#patk");const atk=addSortToPerso(c,b,pa&&pa.checked);toast(b.nom+" ajouté"+(atk?" (et aux attaques)":""))}
     else{c.items.push({cat:"Sac",nom:b.nom,qty:1,note:(b.desc||"").slice(0,300)});schedule(c);toast(b.nom+" ajouté")}
     rerenderPane()};
+}
+// ---------- Classes D&D 2024 : capacités par niveau, kit de départ, ressources, sorts accessibles ----------
+const listeSorts=x=>/occulte|arcanique/i.test(x.sous||"")&&(x.nom==="Guerrier"||x.nom==="Roublard")?"Magicien":x.nom;
+function sortBloque(c,b){
+  const niv=num(b.niv);if(!niv)return "";
+  const cls=c.classes.filter(x=>CLASSES_2024[x.nom]);if(!cls.length)return "";
+  const lanceurs=cls.filter(x=>niveauSortMax(x.nom,x.niv,x.sous)>=0||CLASSES_2024[x.nom].lanceur);
+  if(!lanceurs.length)return "Ta classe ne lance pas de sorts";
+  const surListe=lanceurs.filter(x=>(b.classes||"").includes(listeSorts(x)));
+  const ref=surListe.length?surListe:lanceurs;
+  if(Math.max(...ref.map(x=>niveauSortMax(x.nom,x.niv,x.sous)))>=niv)return "";
+  for(const x of ref){for(let L=num(x.niv)+1;L<=20;L++)if(niveauSortMax(x.nom,L,x.sous)>=niv)return "Disponible au niveau "+L+" de "+x.nom}
+  return "Hors de portée de ta classe";
+}
+function compteursSorts(c){
+  const cls=c.classes.filter(x=>CLASSES_2024[x.nom]&&(nbTours(x.nom,x.niv)||nbPrepares(x.nom,x.niv)));if(!cls.length)return "";
+  const T=cls.reduce((t,x)=>t+nbTours(x.nom,x.niv),0),P=cls.reduce((t,x)=>t+nbPrepares(x.nom,x.niv),0);
+  const t=c.sorts.filter(x=>!num(x.niv)&&x.nom).length,p=c.sorts.filter(x=>num(x.niv)&&x.prep&&x.nom).length;
+  const B=(lbl,v,m)=>'<span class="cpt'+(v>m?" trop":v===m?" plein":"")+'">'+lbl+' <b>'+v+' / '+m+'</b></span>';
+  const mx=Math.max(...cls.map(x=>niveauSortMax(x.nom,x.niv,x.sous)));
+  return '<div class="cpt-sorts">'+(T?B("Tours de magie",t,T):"")+(P?B("Sorts préparés",p,P):"")+(mx>0?'<span class="cpt">Jusqu\'au niveau <b>'+mx+'</b></span>':"")+'</div>';
+}
+function resDiff(c,x){
+  const C=CLASSES_2024[x.nom];
+  if(C&&C.lanceur){const r=calcSlots(c);if(r.slots.some((v,k)=>num((c.slots[k]||{}).max)!==v)||c.slots.slice(r.slots.length).some(z=>num(z.max)))return true;
+    const lanc=c.classes.find(y=>CLASSES_2024[y.nom]&&CLASSES_2024[y.nom].lanceur);if(lanc===x&&c.sortCar!==C.car)return true}
+  return ressourcesClasse(x.nom,x.niv,c).some(r=>{const e=c.ressources.find(y=>y.nom===r.nom);return !e||num(e.max)!==r.max||e.reset!==r.reset})}
+function capacitesHTML(c){
+  return c.classes.map((x,i)=>{const C=CLASSES_2024[x.nom];if(!C||!num(x.niv))return "";
+    const {acquises,aVenir}=capacitesClasse(x.nom,x.niv,x.sous),R=ressourcesClasse(x.nom,x.niv,c);
+    const kitManque=kitClasse(x.nom).some(k=>!c.attaques.some(a=>a.nom===k.nom));
+    const note=num(x.niv)>=3&&!x.sous?'<div class="hint cap-hint">Niveau 3 atteint : choisis ta sous-classe dans l\'onglet 🪪 Identité.</div>'
+      :x.sous&&!sousLibre(x.nom,x.sous)?'<div class="hint cap-hint">Les capacités de « '+esc(x.sous)+' » ne sont pas encore dans l\'appli : ajoute-les dans Dons ci-dessous.</div>':"";
+    return '<div class="card capc"><h3>'+esc(x.nom)+' <span class="cniv-h">niv. '+num(x.niv)+'</span>'+(x.sous?' <span class="small mute">· '+esc(x.sous)+'</span>':'')+'</h3>'+note+
+      (R.length?'<div class="res-chips">'+R.map(r=>'<span class="res-chip" title="'+esc(r.note)+'">'+esc(r.nom)+' <b>'+r.max+'</b> <i>'+(r.reset==="Repos court"?"repos court":"repos long")+'</i></span>').join("")+'</div>':'')+
+      ((resDiff(c,x)||kitManque)&&canEdit(c)?'<div class="row cap-acts">'+(resDiff(c,x)?'<button class="btn pri sm" data-act="clsres" data-i="'+i+'">🔄 Mettre à jour pour le niveau '+num(x.niv)+'</button>':'')+(kitManque?'<button class="btn sm" data-act="clskit" data-i="'+i+'">⚔️ Ajouter le kit de départ</button>':'')+'</div>':'')+
+      '<div class="cap-list">'+acquises.map(f=>'<details class="capi"><summary><span class="cniv">'+f[0]+'</span>'+esc(f[1])+(f[3]?' <span class="tag">'+esc(f[3])+'</span>':'')+'</summary><p>'+esc(f[2])+'</p></details>').join("")+'</div>'+
+      (aVenir.length?'<div class="cap-next">'+aVenir.slice(0,3).map(f=>'<div>🔒 <b>Niv. '+f[0]+'</b> '+esc(f[1])+'</div>').join("")+'</div>':'')+'</div>';
+  }).join("");
+}
+function annonceNiveau(c,i){
+  const x=c.classes[i];if(!x||!CLASSES_2024[x.nom])return;const n=num(x.niv),vu=num(x.nivVu);
+  if(vu&&n>vu){const nv=capacitesClasse(x.nom,n,x.sous).acquises.filter(f=>f[0]>vu);if(nv.length)toast("✨ "+x.nom+" niv. "+n+" : "+nv.map(f=>f[1]).filter((v,k,A)=>A.indexOf(v)===k).join(", ")+" (voir ⭐ Dons)")}
+  x.nivVu=n;schedule(c);
+}
+function clsAct(a,c,d){
+  if(!canEdit(c))return;const x=c.classes[num(d.i)];if(!x)return;
+  if(a==="clskit"){let n=0;kitClasse(x.nom).forEach(k=>{if(!c.attaques.some(z=>z.nom===k.nom)){k.jetAttaque=RC().toucher!=="auto"&&k.kind!=="autre";c.attaques.push(k);n++}});schedule(c);rerenderPane();toast(n?"⚔️ "+n+" attaque(s) ajoutée(s) dans l'onglet Combat":"Kit déjà en place");return}
+  if(a==="clsres"){
+    // lanceur de sorts : bonne caractéristique d'incantation et emplacements selon le niveau
+    const C=CLASSES_2024[x.nom],lanc=c.classes.find(y=>CLASSES_2024[y.nom]&&CLASSES_2024[y.nom].lanceur);
+    if(C.lanceur&&lanc===x)c.sortCar=C.car;
+    if(C.lanceur)applySlots(c);
+    ressourcesClasse(x.nom,x.niv,c).forEach(r=>{const e=c.ressources.find(y=>y.nom===r.nom);
+      if(!e)c.ressources.push({nom:r.nom,act:r.max,max:r.max,reset:r.reset});
+      else{const plein=num(e.act)>=num(e.max);e.max=r.max;e.reset=r.reset;if(plein||num(e.act)>r.max)e.act=r.max}});
+    schedule(c);rerenderPane();toast("🔄 "+x.nom+" à jour : ressources"+(C.lanceur?", emplacements de sorts et caractéristique d'incantation":""));return}
 }
 // ---------- Plateau de dés 3D (chargé à la demande, www/des3d.js) ----------
 let des3dCharge=null;
@@ -893,9 +953,9 @@ function attackModal(c,step,i){
   }else{
     const a=c.attaques[i];const inp=state.atkIn[i]={};
     const ps=(a.sansPassifs?[]:(c.passifs||[])).filter(p=>passApplies(p,a)&&num(p.val));
-    box.innerHTML='<h2>'+esc(a.nom)+'</h2>'+(a.carac&&atkRoll(a)?'<div class="small">Jet d\'attaque : <b>1d20 '+sg(atkHit(c,a))+'</b></div>':'')+(a.degats?'<div class="small mute">'+esc(a.degats)+'</div>':'')+
+    box.innerHTML='<h2>'+esc(a.nom)+'</h2>'+(a.carac&&atkRoll(a)&&RC().toucher!=="auto"?'<div class="small">Jet d\'attaque : <b>1d20 '+sg(atkHit(c,a))+'</b></div>':'')+(a.degats?'<div class="small mute">'+esc(a.degats)+'</div>':'')+
       '<div class="catt">Résultat de tes dés</div>'+((a.des||[]).some(d=>desDe(d.n).length)?'<button class="btn roll3d" data-roll3d>🎲 Lancer les dés</button>':'')+'<div class="dice">'+(a.des||[]).map((d,j)=>'<label class="dl"><span>'+esc(d.n||"dé")+' '+esc(d.type||"")+'</span><input type="number" inputmode="numeric" placeholder="total" data-j="'+j+'" value="'+(inp[j]??"")+'"></label>').join("")+'</div>'+
-      '<label class="row small" style="margin-top:8px"><input type="checkbox" class="tog" id="acrit" '+(inp.crit?"checked":"")+'> Coup critique ('+({double:"tu lances 2× les dés",max:"lance les dés normalement, on ajoute leur maximum",x2:"lance normalement, le total est doublé"})[RC().crit]+')</label>'+
+      '<label class="row small" style="margin-top:8px"><input type="checkbox" class="tog" id="acrit" '+(inp.crit?"checked":"")+'> Coup critique ('+({double:"tu lances 2× les dés",max:"lance les dés normalement, on ajoute leur maximum",x2:"lance normalement, le total est doublé",explosif:"dés explosifs : un dé au max est relancé et ajouté, en chaîne"})[RC().crit]+')</label>'+
       (RC().intense?'<label class="row small" style="margin-top:6px"><input type="checkbox" class="tog" id="aint" '+(inp.intense?"checked":"")+'> 🎯 Lancer intense réussi (critique forcé)</label>':'')+
       (ps.length?'<div class="catt">Bonus ajoutés</div>'+ps.map((p,k)=>{const used=p.parTour&&state.eco["p_"+p.label];return '<label class="row small" style="margin:4px 0"><input type="checkbox" class="tog" data-pk="'+k+'" '+(used?"":"checked")+'> '+esc(p.label)+' +'+num(p.val)+(p.type?' '+esc(p.type):'')+(p.parTour?(used?' <span class="mute">(déjà utilisé ce tour)</span>':' <span class="mute">(1×/tour)</span>'):'')+'</label>'}).join(""):'')+
       '<div id="ares"></div><div class="acts"><button class="btn" data-back>‹ Actions</button><button class="btn pri" data-go>Calculer</button></div>';
@@ -905,9 +965,10 @@ function attackModal(c,step,i){
       const fois=inp.crit&&RC().crit==="double"?2:1,liste=[],grp=[];
       (a.des||[]).forEach((d,j)=>desDe(d.n,fois).forEach(t=>{liste.push(t);grp.push(j)}));
       if(!liste.length)return;
-      plateauDes({des:liste,titre:a.nom+(fois>1?" · critique":""),onResult:res=>{
+      plateauDes({des:liste,titre:a.nom+(fois>1?" · critique":""),explose:RC().crit==="explosif",onResult:res=>{
         const som={};res.forEach((r,k)=>{som[grp[k]]=(som[grp[k]]||0)+r.v});
         Object.entries(som).forEach(([j,v])=>{inp[j]=v;const e=box.querySelector('[data-j="'+j+'"]');if(e)e.value=v});
+        if(RC().crit==="explosif"&&res.some(r=>r.explo)){inp.crit=true;const cb=box.querySelector("#acrit");if(cb)cb.checked=true}
       }});
     }}
     box.querySelectorAll("[data-j]").forEach(e=>e.oninput=()=>{inp[e.dataset.j]=e.value});
@@ -1186,13 +1247,14 @@ function tiltBind(m){
   window.addEventListener("deviceorientation",ori);
 }
 // ===== Réglages de la table (règles maison qui changent l'appli) =====
-const RC_DEF={def:"perso",crit:"double",repos:"officiel",mort:"officiel",intervention:true,intense:false,pvCaches:true,arrondi:"bas",initGroupe:false,armMax:{}};
+const RC_DEF={def:"perso",toucher:"jet",crit:"double",repos:"officiel",mort:"officiel",intervention:true,intense:false,pvCaches:true,arrondi:"bas",initGroupe:false,armMax:{}};
 const RC=()=>Object.assign({},RC_DEF,(G.regles&&G.regles.cfg)||{});
 const armCap=n=>{const v=(RC().armMax||{})[n];return v!==undefined&&v!==""?num(v):(ARMORS[n]||100)};
 const roundD=x=>RC().arrondi==="haut"?Math.ceil(x):Math.floor(x);
 const REGLAGES=[
  ["def","🛡️ La défense","Comment on se protège des coups.",[["perso","Chaque perso choisit"],["ca","CA classique"],["pct","Armure en %"]],{perso:"Chaque joueur choisit sur sa fiche.",ca:"Officiel : pour te toucher, l'ennemi doit faire au moins ta CA avec son dé.",pct:"L'armure enlève un pourcentage des dégâts. Avec 35 %, 10 dégâts deviennent 6."}],
- ["crit","💥 Les coups critiques","Ce qui se passe quand on fait 20 au dé.",[["double","Doubler les dés"],["max","Dés au max + dés"],["x2","Tout ×2"]],{double:"Officiel : tu lances deux fois plus de dés de dégâts.",max:"Plus fort : on compte les dés au maximum, puis tu les lances en plus.",x2:"Simple : tu lances normalement et on double le total."}],
+ ["toucher","🎯 Le jet de toucher","Faut-il lancer un d20 pour toucher ?",[["jet","Jet de toucher"],["auto","Sans jet de toucher"]],{jet:"Officiel : on lance un d20 + bonus pour toucher la cible.",auto:"Maison : l'attaque touche toujours, on lance directement les dégâts (l'armure en % les réduit)."}],
+ ["crit","💥 Les coups critiques","Ce qui se passe quand on fait 20 au dé.",[["double","Doubler les dés"],["max","Dés au max + dés"],["x2","Tout ×2"],["explosif","Dés explosifs"]],{explosif:"Maison : un dé de dégâts qui fait son maximum, c'est un critique : on le relance et on ajoute, encore et encore tant qu'il refait son max. Le plateau de dés le fait tout seul.",double:"Officiel : tu lances deux fois plus de dés de dégâts.",max:"Plus fort : on compte les dés au maximum, puis tu les lances en plus.",x2:"Simple : tu lances normalement et on double le total."}],
  ["repos","🌙 Le repos long","Ce qu'on récupère après une nuit de sommeil.",[["officiel","Tout récupérer"],["maison","Niveau + Con"]],{officiel:"Officiel : tous les PV et toute la magie reviennent.",maison:"Plus dur : tu regagnes ton niveau + ton bonus de Constitution en PV (le double si tu dors bien au chaud). La magie revient."}],
  ["mort","💀 Tomber à 0 PV","Les jets pour survivre quand on est K.O.",[["officiel","3 réussites / 3 échecs"],["maison","Le DD monte"]],{officiel:"Officiel : à chaque tour, fais 10 ou plus. 3 réussites = sauvé, 3 échecs = mort.",maison:"Plus tendu : il faut 10, puis 11, puis 12… Et à chaque fois qu'on est sauvé, le DD de départ monte de 1 pour toujours."}],
  ["intervention","🤝 L'intervention","Se jeter devant un ami pour le protéger.",[[true,"Activée"],[false,"Désactivée"]],{true:"Une carte « Intervention » apparaît dans tes réactions : tu utilises la moitié de ton déplacement pour protéger un ami juste à côté.",false:"Pas de carte Intervention."}],
@@ -1553,7 +1615,7 @@ const MAISON=[
 ];
 const getBib=id=>id&&id.startsWith("srd-")?SRD.find(s=>s.id===id):id&&id.startsWith("mai-")?MAISON.find(s=>s.id===id):S.biblio.get(id);
 const CLASSES_SORTS=["Barde","Clerc","Druide","Ensorceleur","Magicien","Occultiste","Paladin","Rôdeur"];
-const myClasses=c=>c.classes.map(x=>x.nom).filter(n=>CLASSES_SORTS.includes(n));
+const myClasses=c=>c.classes.filter(x=>CLASSES_SORTS.includes(x.nom)||x.nom==="Artificier"||niveauSortMax(x.nom,x.niv,x.sous)>=0&&!CLASSES_2024[x.nom]?.lanceur&&/occulte|arcanique/i.test(x.sous||"")).map(x=>x.nom==="Guerrier"?"Magicien":x.nom==="Roublard"?"Magicien":x.nom);
 function bibList(t,Q,niv,cls){
   Q=(Q||"").toLowerCase();
   return [...(t==="sort"?SRD.concat(MAISON):[]),...S.biblio.values()].filter(b=>b.type===t&&(!Q||(b.nom+" "+(b.classes||"")+" "+(b.ecole||"")).toLowerCase().includes(Q))&&(t!=="sort"||niv===""||niv==null||String(num(b.niv))===String(niv))&&(!cls||!cls.length||cls.some(k=>(b.classes||"").includes(k))))
@@ -1909,7 +1971,7 @@ function calcSlots(c){
   casters.forEach(x=>{const n=num(x.niv);
     if(FULLC.includes(x.nom))lvl+=n;
     else if(x.nom==="Artificier")lvl+=Math.ceil(n/2);
-    else if(HALFC.includes(x.nom))lvl+=multi?Math.floor(n/2):(n>=2?Math.ceil(n/2):0);
+    else if(HALFC.includes(x.nom))lvl+=Math.ceil(n/2);
     else lvl+=multi?Math.floor(n/3):(n>=3?Math.ceil(n/3):0)});
   const slots=SLOTTBL[Math.min(20,lvl)]||[];
   const w=cls.find(x=>x.nom==="Occultiste");let pacte=null;
