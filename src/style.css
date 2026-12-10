@@ -1139,3 +1139,7 @@ body:not(.avec-des) #fab-des,body:has(.modal) #fab-des,body:has(.dz-ov:not([hidd
 .pchip{all:unset;cursor:pointer;padding:5px 11px;border-radius:16px;border:1px solid rgba(212,175,107,.3);font:600 13px var(--lettre);color:var(--mute);background:rgba(7,10,22,.45)}
 .pchip.on{border-color:var(--acc);color:#d8ffe0;background:rgba(80,180,110,.18)}
 .card4.nonprep{filter:grayscale(.85) brightness(.6);opacity:.75}
+/* import PDF */
+.pdf-box{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:10px 0;background:rgba(0,0,0,.15)}
+.pdf-l{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:2px 0}.pdf-l span{color:var(--mute)}.pdf-l b{text-align:right}
+.pdf-s{display:block;padding:8px 0;border-top:1px solid var(--line)}.pdf-s .small{margin:2px 0 0 28px}

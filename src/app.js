@@ -181,7 +181,7 @@ function render(){
       '<nav class="tabs"><div class="in">'+TABS.map(t=>'<button data-tab="'+t[0]+'" class="'+(state.tab===t[0]?"on"+(state._ptab!==state.tab?" pop":""):"")+'"><b>'+t[2]+'</b>'+t[1]+'</button>').join("")+'</div></nav>';
     derive();lockRO();state._ptab=state.tab;state._phome=state.home;return}
   const title={accueil:"<i class=kic></i> JDR Fable",persos:"<i class=kic></i> Persos",combat:"<i class=kic></i> Combat",mj:"<i class=\"kic kmj\"></i> Vue MJ",biblio:"<i class=\"kic kbib\"></i> Grimoire",cartes:"🗺️ Cartes",commun:"💰 Inventaire commun",planning:"<i class=\"kic kplan\"></i> Planning",journal:"📖 Journal",messages:"<i class=\"kic kmsg\"></i> Messages"}[state.home];
-  app.innerHTML='<div class="top"><div class="wrap"><h1>'+title+'</h1><span class="status" id="st">'+esc(saveStatus)+'</span>'+(state.home==="persos"?'<button class="ico" data-act="io" title="Importer / exporter">⇅</button><button class="ico" data-act="logout" title="Se déconnecter">⎋</button>':'')+'</div></div>'+
+  app.innerHTML='<div class="top"><div class="wrap"><h1>'+title+'</h1><span class="status" id="st">'+esc(saveStatus)+'</span>'+(state.home==="persos"?(estMJ()?'<button class="ico" data-act="io" title="Sauvegarde des fiches (MJ)">⇅</button>':'')+'<button class="ico" data-act="logout" title="Se déconnecter">⎋</button>':'')+'</div></div>'+
     '<div class="wrap">'+roBanner()+'<div id="hpane">'+homePane()+'</div></div>'+
     barHTML();
   lockRO();if(state.home==="combat")derive();
@@ -215,7 +215,7 @@ const MENU=[["combat","Combat","Lance un combat, gère les tours","img/menu/comb
 function accueilPane(){
   const an=state._phome!=="accueil"?" anim":"";return '<div class="acc-hero'+an+'"><img class="acc-logo" src="img/menu/titre-accueil.webp" alt="JDR Fable"><p class="acc-sub">Ton assistant de jeu de rôle</p><div class="orn"><i></i><b></b><i></i></div></div>'+
     '<div class="acc-menu'+(state._phome!=="accueil"||state.view!=="home"?" anim":"")+'">'+MENU.map(([k,t,st,img])=>'<button class="cart" data-htab="'+k+'"><span class="cart-ic"><img src="'+img+'" alt=""></span><span class="cart-tx"><b>'+t+'</b><small>'+st+'</small></span><span class="cart-ch">›</span></button>').join("")+'</div>'+
-    '<div class="acc-pied"><button class="btn sm" data-act="io">⇅ Importer / exporter</button>'+'<button class="btn sm" data-act="logout">⎋ Se déconnecter</button></div>';
+    '<div class="acc-pied">'+(estMJ()?'<button class="btn sm" data-act="io">⇅ Sauvegarde (MJ)</button>':'')+'<button class="btn sm" data-act="logout">⎋ Se déconnecter</button></div>';
 }
 // ---------- Temps réel : relance la connexion quand l'appli revient au premier plan ----------
 // Sur téléphone, Android coupe la connexion de l'appli en arrière-plan ; sans ça, les nouveautés
@@ -398,7 +398,7 @@ function homePane(){
       (list.length?((mine.length?'<div class="catt">Mes personnages</div><div class="chars">'+mine.map(card).join("")+'</div>':'')+
         (others.length?'<div class="catt">'+(mine.length?'Le reste du groupe':'Le groupe')+'</div><div class="chars">'+others.map(card).join("")+'</div>':''))
        :'<div class="empty"><div class="big1">🐉</div><h2>Aucun personnage ici</h2><p>Crée ta fiche, elle sera visible par tout le groupe.</p>'+(firstPersos&&!S.persos.size?'<button class="btn pri" data-act="seed" style="margin-top:10px">Importer les persos du tableur</button>':'')+'</div>')+
-      (readOnly?'':'<button class="btn pri" data-act="new" style="width:100%;margin-top:14px;padding:13px">+ Nouveau personnage</button>');}
+      (readOnly?'':'<button class="btn pri" data-act="new" style="width:100%;margin-top:14px;padding:13px">+ Nouveau personnage</button><button class="btn" data-act="pdfimp" style="width:100%;margin-top:8px">📄 Importer une fiche PDF</button>');}
 
   case "mj":{const list=persos().filter(c=>!c.retire);const mt=state.mjTab||"groupe";
     if(mt==="tuto")return mjTabs()+tutoPane();
@@ -671,7 +671,7 @@ function act(a,c,d){
   if(a==="carteview")return carteView(d.id);
   if(a==="cartedel"){const k=CARTES.get(d.id);return confirmBox("Supprimer la carte « "+((k&&k.nom)||"")+" » pour tout le groupe ?",()=>{CARTES.delete(d.id);if(remote)enqueue(keyOf("groupe",d.id),()=>fs.deleteDoc(ref("groupe",d.id)));document.querySelectorAll(".modal").forEach(m=>m.remove());rerenderPane()},"Supprimer")}
   if(a==="back"){state.view="home";render();window.scrollTo(0,0);return}
-  if(a==="io")return ioModal();
+  if(a==="io")return estMJ()?ioModal():toast("Réservé au MJ");
   if(a==="logout"){signOut(window.__auth).then(()=>location.reload());return}
   if(a==="seed"){act.seeding||(act.seeding=1,importSeed());return}
   if(a==="eco"||a==="ecoreset"||a==="sexp"||a==="cbperso"){combatAct(a,d);return}
@@ -697,6 +697,7 @@ function act(a,c,d){
   if(a==="togpast"){state.showPast=!state.showPast;rerenderPane();return}
   if(readOnly)return;
   if(combatAct(a,d))return;
+  if(a==="pdfimp")return importPdf();
   if(a==="new"){const n=blank();S.persos.set(n.id,n);save("persos",n.id,true);state.cur=n.id;state.view="sheet";state.tab="id";render();return}
   if(a==="newbib")return bibModal(null);
   if(a==="addcommun"){const id=uid();S.commun.set(id,{id,nom:"",qty:1,note:"",porteur:""});save("commun",id,true);rerenderPane();return}
@@ -763,6 +764,140 @@ function pickBib(c,t){
     if(t==="sort"){const pa=m.querySelector("#patk");const atk=addSortToPerso(c,b,pa&&pa.checked);toast(b.nom+" ajouté"+(atk?" (et aux attaques)":""))}
     else{c.items.push({cat:"Sac",nom:b.nom,qty:1,note:(b.desc||"").slice(0,300)});schedule(c);toast(b.nom+" ajouté")}
     rerenderPane()};
+}
+// ---------- Import d'une fiche PDF remplissable (fiche officielle D&D, D&D Beyond, fiches FR) ----------
+let pdfCharge=null;
+const PDF_K=k=>nrm(String(k)).replace(/[^a-z0-9]/g,"");
+const PDF_CLS={barbarian:"Barbare",bard:"Barde",cleric:"Clerc",druid:"Druide",fighter:"Guerrier",monk:"Moine",paladin:"Paladin",ranger:"Rôdeur",rogue:"Roublard",sorcerer:"Ensorceleur",warlock:"Occultiste",wizard:"Magicien",artificer:"Artificier",
+  barbare:"Barbare",barde:"Barde",clerc:"Clerc",druide:"Druide",guerrier:"Guerrier",moine:"Moine",rodeur:"Rôdeur",roublard:"Roublard",ensorceleur:"Ensorceleur",occultiste:"Occultiste",sorcier:"Occultiste",magicien:"Magicien",artificier:"Artificier"};
+const PDF_RACE={human:"Humain",elf:"Elfe","high elf":"Haut-elfe","wood elf":"Elfe des bois","dark elf":"Drow",drow:"Drow",dwarf:"Nain","hill dwarf":"Nain des collines","mountain dwarf":"Nain des montagnes",halfling:"Halfelin",gnome:"Gnome","half-elf":"Demi-elfe","half elf":"Demi-elfe","half-orc":"Demi-orque","half orc":"Demi-orque",tiefling:"Tieffelin",dragonborn:"Drakéide",orc:"Orc",aasimar:"Aasimar",goliath:"Goliath"};
+const PDF_DMG={slashing:"tranchant",piercing:"perforant",bludgeoning:"contondant",fire:"feu",cold:"froid",lightning:"foudre",thunder:"tonnerre",acid:"acide",poison:"poison",necrotic:"nécrotique",radiant:"radiant",psychic:"psychique",force:"force"};
+const PDF_ARME={longsword:"Épée longue",shortsword:"Épée courte",greatsword:"Épée à deux mains",rapier:"Rapière",scimitar:"Cimeterre",dagger:"Dague",handaxe:"Hachette",battleaxe:"Hache d'armes",greataxe:"Hache à deux mains",warhammer:"Marteau de guerre",maul:"Maillet d'armes",mace:"Masse d'armes",quarterstaff:"Bâton",club:"Gourdin",greatclub:"Massue",spear:"Lance",javelin:"Javeline",trident:"Trident",glaive:"Coutille",halberd:"Hallebarde",pike:"Pique",whip:"Fouet",flail:"Fléau",morningstar:"Morgenstern",sickle:"Serpe",lance:"Lance d'arçon","light hammer":"Marteau léger","war pick":"Pic de guerre",shortbow:"Arc court",longbow:"Arc long","light crossbow":"Arbalète légère","heavy crossbow":"Arbalète lourde","hand crossbow":"Arbalète de poing",sling:"Fronde",dart:"Fléchette",net:"Filet",unarmed:"Mains nues","unarmed strike":"Frappe à mains nues"};
+const PDF_SOUS={"path of the berserker":"Voie du Berserker","path of the world tree":"Voie de l'Arbre-monde","path of the wild heart":"Voie du Cœur sauvage","path of the zealot":"Voie du Fanatique",
+  "college of lore":"Collège du Savoir","college of dance":"Collège de la Danse","college of glamour":"Collège du Glamour","college of valor":"Collège de la Vaillance",
+  "life domain":"Domaine de la Vie","light domain":"Domaine de la Lumière","trickery domain":"Domaine de la Ruse","war domain":"Domaine de la Guerre",
+  "circle of the land":"Cercle de la Terre","circle of the moon":"Cercle de la Lune","circle of the sea":"Cercle de la Mer","circle of the stars":"Cercle des Étoiles",
+  "draconic sorcery":"Sorcellerie draconique","draconic bloodline":"Sorcellerie draconique","aberrant sorcery":"Sorcellerie aberrante","clockwork sorcery":"Sorcellerie mécanique","wild magic":"Magie sauvage",
+  "champion":"Champion","battle master":"Maître de guerre","eldritch knight":"Chevalier occulte","psi warrior":"Guerrier psi",
+  "evoker":"Évocateur","school of evocation":"Évocateur","abjurer":"Abjurateur","diviner":"Devin","illusionist":"Illusionniste",
+  "warrior of the open hand":"Voie de la Paume","way of the open hand":"Voie de la Paume","warrior of shadow":"Guerrier de l'Ombre","warrior of the elements":"Guerrier des Éléments","warrior of mercy":"Guerrier de la Miséricorde",
+  "fiend patron":"Fiélon","the fiend":"Fiélon","archfey patron":"Protecteur Archifée","celestial patron":"Protecteur Céleste","great old one patron":"Protecteur Grand Ancien",
+  "oath of devotion":"Serment de Dévotion","oath of glory":"Serment de Gloire","oath of the ancients":"Serment des Anciens","oath of vengeance":"Serment de Vengeance",
+  "hunter":"Chasseur","beast master":"Maître des bêtes","gloom stalker":"Traqueur des ténèbres","fey wanderer":"Vagabond féérique",
+  "thief":"Voleur","assassin":"Assassin","arcane trickster":"Escroc arcanique","soulknife":"Âme acérée",
+  "alchemist":"Alchimiste","armorer":"Armurier","artillerist":"Artilleur","battle smith":"Forgeron de guerre"};
+const PDF_OBJ={"leather armor":"Armure de cuir","studded leather armor":"Armure de cuir clouté","hide armor":"Armure de peaux","chain shirt":"Chemise de mailles","scale mail":"Armure d'écailles","breastplate":"Cuirasse","half plate":"Demi-plate","chain mail":"Cotte de mailles","splint armor":"Clibanion","plate armor":"Harnois",shield:"Bouclier",torch:"Torche",torches:"Torches",rations:"Rations",rope:"Corde","hempen rope":"Corde en chanvre",bedroll:"Sac de couchage",backpack:"Sac à dos",waterskin:"Outre","tinderbox":"Boîte d'allume-feu","herbalism kit":"Kit d'herboriste","thieves' tools":"Outils de voleur","healer's kit":"Trousse de soins","explorer's pack":"Paquetage d'explorateur","dungeoneer's pack":"Paquetage d'exploration souterraine","priest's pack":"Paquetage d'ecclésiastique","scholar's pack":"Paquetage d'érudit","component pouch":"Sacoche à composantes","spellbook":"Grimoire","holy symbol":"Symbole sacré","druidic focus":"Focaliseur druidique","arcane focus":"Focaliseur arcanique",arrows:"Flèches",bolts:"Carreaux","potion of healing":"Potion de soins",crowbar:"Pied-de-biche",lantern:"Lanterne"};
+const PDF_HIST={personalitytraits:"Traits de personnalité",ideals:"Idéaux",bonds:"Liens",flaws:"Défauts",backstory:"Histoire",allies:"Alliés"};
+const PDF_CAR={for:["str","strength","force","for"],dex:["dex","dexterity","dexterite"],con:["con","constitution"],int:["int","intelligence"],sag:["wis","wisdom","sagesse","sag"],cha:["cha","charisma","charisme"]};
+const pdfTrad=(t,D)=>{const k=nrm(String(t||"").trim());return D[k]||String(t||"").trim()};
+const pdfMetres=v=>{const n=parseFloat(String(v).replace(",","."));if(!n)return 0;return /ft|feet|pieds|'/i.test(v)||n>=20?Math.round(n*0.3*2)/2:n};
+// lit tous les champs et devine à quoi ils correspondent
+function pdfAnalyse(F){
+  const R={nom:"",joueur:"",race:"",historique:"",alignement:"",xp:0,classes:[],car:{},ca:0,vitesse:0,pvMax:0,pvAct:0,desVie:"",sortCar:"",monnaie:{},
+    attaques:{},objets:[],sorts:[],dons:[],histoire:[],notes:[],inconnus:[]};
+  const pris=new Set(),one=(keys,f)=>{for(const x of F){const k=PDF_K(x.nom);if(keys.includes(k)&&x.val!==""&&x.val!==false&&x.val!==true){f(String(x.val).trim(),x);pris.add(x.nom);return}}};
+  one(["charactername","nomdupersonnage","nompersonnage","personnage","nom","name"],v=>R.nom=v);
+  one(["playername","joueur","nomdujoueur"],v=>R.joueur=v);
+  one(["race","species","espece","peuple"],v=>R.race=pdfTrad(v,PDF_RACE));
+  one(["background","historique"],v=>R.historique=v);
+  one(["alignment","alignement"],v=>R.alignement=v);
+  one(["xp","experiencepoints","experience","pointsdexperience"],v=>R.xp=num(v));
+  one(["ac","armorclass","ca","classedarmure"],v=>R.ca=num(v));
+  one(["speed","vitesse"],v=>R.vitesse=pdfMetres(v));
+  one(["hpmax","maxhp","hitpointmaximum","hpmaximum","pvmax","pointsdeviemax","pointsdeviemaximum"],v=>R.pvMax=num(v));
+  one(["hpcurrent","currenthp","currenthitpoints","pvactuels","pv"],v=>R.pvAct=num(v));
+  one(["hd","hdtotal","hitdice","totalhitdice","desdevie"],v=>R.desVie=v);
+  one(["spellcastingability2","spellcastingability","caracteristiquedincantation"],v=>{const k=nrm(v).slice(0,3);for(const c in PDF_CAR)if(PDF_CAR[c].some(a=>a.startsWith(k)))R.sortCar=c});
+  for(const c in PDF_CAR)one(PDF_CAR[c],v=>{const n=num(v);if(n>=1&&n<=30)R.car[c]=n});
+  for(const [k,c] of [["cp","pc"],["sp","pa"],["ep","pe"],["gp","po"],["pp","pp"],["pc","pc"],["pa","pa"],["pe","pe"],["po","po"]])one([k],v=>R.monnaie[c]=num(v));
+  // classe(s) : « Fighter 5 / Rogue 2 », « Druide 3 (Cercle de la Lune) »
+  one(["classlevel","classandlevel","class","classe","classeetniveau","classeniveau"],v=>{
+    String(v).split(/[\/,;]|\bet\b|\band\b/).forEach(p=>{const m=nrm(p).match(/([a-z]+)\s*(\(([^)]*)\))?\s*(\d+)?/);if(!m)return;const cl=PDF_CLS[m[1]];if(!cl)return;
+      const sousL=sousClasses(cl),en=Object.keys(PDF_SOUS).find(k=>nrm(p).includes(k)),sous=sousL.find(x=>nrm(p).includes(nrm(x)))||(en&&sousL.includes(PDF_SOUS[en])?PDF_SOUS[en]:"");R.classes.push({nom:cl,sous,niv:Math.max(1,Math.min(20,num((p.match(/\d+/)||[1])[0])))})})});
+  one(["level","niveau"],v=>{if(R.classes.length===1&&!/\d/.test(String(F.find(x=>PDF_K(x.nom).startsWith("class"))?.val||"")))R.classes[0].niv=Math.max(1,Math.min(20,num(v)))});
+  for(const x of F){if(pris.has(x.nom)||x.val===""||x.val===false||x.val===true)continue;const k=PDF_K(x.nom),v=String(x.val).trim();if(!v)continue;let m;
+    // armes : Wpn Name / Wpn1 AtkBonus / Wpn1 Damage (fiche officielle et D&D Beyond)
+    if((m=k.match(/^(?:wpn|weapon|arme|attaque)(\d*)name(\d*)$/))||(m=k.match(/^(?:wpnname|weaponname|nomarme|nomattaque)(\d*)$/))){const i=num(m[1]||m[2])||1;(R.attaques[i]=R.attaques[i]||{}).nom=v}
+    else if(m=k.match(/^(?:wpn|weapon|arme|attaque)(\d+)(?:atkbonus|attackbonus|bonus|toucher|atk)$/)){(R.attaques[+m[1]]=R.attaques[+m[1]]||{}).bonus=v}
+    else if(m=k.match(/^(?:wpn|weapon|arme|attaque)(\d+)(?:damage|damagetype|degats|dmg)$/)){(R.attaques[+m[1]]=R.attaques[+m[1]]||{}).degats=v}
+    else if(/^(spells?\d+|spellname\d*|sorts?\d+|nomsort\d*|cantrips?\d*|tours?demagie\d*)$/.test(k)){R.sorts.push(v)}
+    else if(/^(equipment|equipement|eqname\d*|inventaire|inventory|treasure|tresor|objets?)$/.test(k)){v.split(/\n|;|,(?![^(]*\))/).map(t=>t.trim()).filter(Boolean).forEach(t=>R.objets.push(t))}
+    else if(/^(featuresandtraits|feattraits|features|traits|capacites|aptitudes|capacitesettraits|featuresandtraits\d*|additionalfeatures)$/.test(k)){R.dons.push(...pdfDons(v))}
+    else if(/^(personalitytraits|ideals|bonds|flaws|backstory|allies|traitsdepersonnalite|ideaux|liens|defauts|histoire)$/.test(k)){R.histoire.push((PDF_HIST[k]||x.nom.trim())+" : "+v)}
+    else if(/^(proficiencieslang|proficiencies|languages|langues|maitrisesetlangues|autresmaitrises)$/.test(k)){R.notes.push("Maîtrises et langues : "+v)}
+    else if(!/mod$|^st|check|^passive|^profbonus|^initiative|^hpt|^slots|^spellsavedc|^spellatk|image|symbol|^charactername\d|^\d+$/.test(k)&&v.length>1)R.inconnus.push(x.nom.trim()+" : "+v);
+  }
+  R.attaques=Object.values(R.attaques).filter(a=>a.nom);R.sorts=[...new Set(R.sorts)];
+  return R;
+}
+// « Second souffle. Tu regagnes… » → {nom, desc}
+function pdfObj(t){const q=t.match(/^(\d+)\s*x?\s+(.*)$|^(.*?)\s*[x×(]\s*(\d+)\)?$/i);return {cat:"Sac",nom:pdfTrad(q?(q[2]||q[3]).trim():t,PDF_OBJ),qty:q?num(q[1]||q[4])||1:1,note:""}}
+function pdfDons(t){const L=[];String(t).split(/\n\s*\n|\n(?=\s*[•*\-–]\s)|\n(?=[A-ZÀ-Ý][^\n.:]{2,40}[.:])/).forEach(b=>{b=b.replace(/^\s*[•*\-–]\s*/,"").trim();if(!b)return;
+  const m=b.match(/^([^.:\n]{2,45})[.:]\s*([\s\S]*)$/);L.push(m?{nom:m[1].trim(),desc:m[2].trim()}:{nom:b.slice(0,40),desc:b.length>40?b:""})});return L}
+function pdfSort(nom){const n=String(nom).trim(),slug="srd-"+n.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  return SRD.find(s=>s.id===slug)||SRD.find(s=>nrm(s.nom)===nrm(n))||MAISON.find(s=>nrm(s.nom)===nrm(n))||[...S.biblio.values()].find(s=>s.type==="sort"&&nrm(s.nom)===nrm(n))}
+function pdfAttaque(c,a){
+  const nom=pdfTrad(a.nom,PDF_ARME),dg=String(a.degats||""),bonus=num(String(a.bonus||"").replace("+",""));
+  const des=[];dg.replace(/(\d+d\d+)\s*([+-]\s*\d+)?\s*([a-zA-Zéè]+)?/g,(m,d,f,t)=>{des.push({n:d,type:pdfTrad(t||"",PDF_DMG)});return m});
+  const md=Math.max(mod(c.car.for),mod(c.car.dex)),car=bonus&&bonus===mod(c.car.dex)+prof(c)&&bonus!==mod(c.car.for)+prof(c)?"dex":bonus&&bonus===mod(c.car.for)+prof(c)?"for":mod(c.car.dex)>mod(c.car.for)&&/arc|arbal|fronde|dague|rapi|fl[eé]chette|courte|bow|dart|dagger|rapier|sling/i.test(a.nom)?"dex":"for";
+  const fx=(dg.match(/\d+d\d+\s*([+-]\s*\d+)/)||[])[1];
+  return {nom,kind:"arme",main:"",carac:car,bonusToucher:0,maitrise:true,modDegats:!fx||num(fx.replace(/\s/g,""))===mod(c.car[car]),jetAttaque:RC().toucher!=="auto",des:des.length?des:[],fixe:[],pct:[],cout:"",degats:dg?"Fiche PDF : "+(a.bonus?a.bonus+" pour toucher, ":"")+dg:""};
+}
+function importPdf(){
+  if(readOnly)return toast("Lecture seule");loadSRD();
+  const inp=document.createElement("input");inp.type="file";inp.accept="application/pdf,.pdf";
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;toast("📄 Lecture du PDF…");
+    try{
+      if(!pdfCharge)pdfCharge=new Promise((ok,ko)=>{const sc=document.createElement("script");sc.src="pdfimp.js";sc.onload=ok;sc.onerror=()=>{pdfCharge=null;ko()};document.head.appendChild(sc)});
+      await pdfCharge;const F=await window.JDRPdf.champs(await f.arrayBuffer());
+      if(!F.length)return modal('<h2>📄 PDF non remplissable</h2><p>Ce PDF n\'a pas de cases à remplir (c\'est un scan ou un PDF « à plat »). L\'appli ne peut lire que les fiches PDF remplissables, comme la fiche officielle D&D ou l\'export D&D Beyond.</p><div class="acts"><button class="btn" onclick="this.closest(\'.modal\').remove()">OK</button></div>');
+      if(!SRD.length)try{SRD=await (await fetch("sorts-srd.json")).json()}catch(e){}
+      pdfRevue(pdfAnalyse(F),f.name);
+    }catch(e){toast("Impossible de lire ce PDF")}
+  };inp.click();
+}
+function pdfRevue(R,fichier){
+  const mine=persos().filter(c=>canEdit(c));
+  const sOk=R.sorts.map(n=>({n,b:pdfSort(n)}));
+  const ligne=(l,v)=>v?'<div class="pdf-l"><span>'+l+'</span><b>'+esc(v)+'</b></div>':'';
+  const sec=(id,titre,n,det)=>n?'<label class="pdf-s"><input type="checkbox" class="tog" data-sec="'+id+'" checked> <b>'+titre+' ('+n+')</b><div class="small mute">'+esc(det)+'</div></label>':'';
+  const m=modal('<h2>📄 Fiche lue depuis le PDF</h2><div class="small mute" style="margin-bottom:8px">'+esc(fichier)+' · vérifie avant de créer.</div>'+
+    '<label class="f">Nom</label><input id="pn" value="'+esc(R.nom||"Perso importé")+'">'+
+    '<div class="pdf-box">'+ligne("Classe",R.classes.map(x=>x.nom+(x.sous?" ("+x.sous+")":"")+" "+x.niv).join(" / ")||"non reconnue")+ligne("Espèce",R.race)+ligne("Historique",R.historique)+ligne("Alignement",R.alignement)+
+      ligne("Caracs",Object.keys(R.car).length?["for","dex","con","int","sag","cha"].map(k=>k.toUpperCase()+" "+(R.car[k]||"?")).join(" · "):"")+ligne("CA",R.ca)+ligne("PV max",R.pvMax)+ligne("Vitesse",R.vitesse?String(R.vitesse).replace(".",",")+" m":"")+'</div>'+
+    sec("atk","⚔️ Attaques",R.attaques.length,R.attaques.map(a=>pdfTrad(a.nom,PDF_ARME)).join(", "))+
+    sec("sorts","✨ Sorts",R.sorts.length,sOk.map(x=>x.b?x.b.nom:x.n+" (?)").join(", ")+(sOk.some(x=>!x.b)?" · (?) = pas trouvé dans le Grimoire, ajouté tel quel":""))+
+    sec("obj","🎒 Objets",R.objets.length,R.objets.slice(0,12).map(t=>{const o=pdfObj(t);return (o.qty>1?o.qty+" × ":"")+o.nom}).join(", ")+(R.objets.length>12?"…":""))+
+    sec("dons","🌀 Capacités et traits",R.dons.length,R.dons.map(d=>d.nom).join(", "))+
+    sec("hist","📜 Personnalité et histoire",R.histoire.length,R.histoire.map(h=>h.split(" : ")[0]).join(", "))+
+    sec("inc","📝 Autres cases remplies (dans les notes)",R.inconnus.length+R.notes.length,R.notes.concat(R.inconnus).slice(0,6).join(" · ")+(R.inconnus.length>6?"…":""))+
+    '<label class="f" style="margin-top:10px">Où le mettre ?</label><select id="pcible"><option value="">✨ Nouvelle fiche</option>'+mine.map(c=>'<option value="'+c.id+'">Remplacer « '+esc(c.nom)+' »</option>').join("")+'</select>'+
+    '<div class="acts"><button class="btn" data-x>Annuler</button><button class="btn pri" data-ok>Créer la fiche</button></div>');
+  const cib=m.querySelector("#pcible"),ok=m.querySelector("[data-ok]");
+  cib.onchange=()=>{ok.textContent=cib.value?"Remplacer la fiche":"Créer la fiche"};
+  m.querySelector("[data-x]").onclick=()=>m.remove();
+  ok.onclick=()=>{const on=k=>{const e=m.querySelector('[data-sec="'+k+'"]');return e&&e.checked};
+    const go=()=>{
+      const old=cib.value&&S.persos.get(cib.value),c=blank();
+      if(old){c.id=old.id;c.ownerId=old.ownerId;c.couleur=old.couleur;c.avatar=old.avatar;c.familiers=old.familiers||[]}
+      c.nom=m.querySelector("#pn").value.trim()||"Perso importé";c.joueur=R.joueur;c.race=R.race;c.historique=R.historique;c.alignement=R.alignement;c.xp=R.xp;
+      if(R.classes.length)c.classes=R.classes;Object.assign(c.car,R.car);if(R.ca)c.ca=R.ca;if(R.vitesse)c.vitesse=R.vitesse;
+      if(R.pvMax){c.pv.max=R.pvMax;c.pv.act=R.pvAct&&R.pvAct<=R.pvMax?R.pvAct:R.pvMax}c.desVie=R.desVie;Object.assign(c.monnaie,R.monnaie);
+      // classes 2024 : caractéristique d'incantation, emplacements et ressources (rage, forme sauvage…)
+      const lanc=c.classes.find(x=>CLASSES_2024[x.nom]&&CLASSES_2024[x.nom].lanceur);c.sortCar=R.sortCar||(lanc&&CLASSES_2024[lanc.nom].car)||c.sortCar;
+      if(lanc)applySlots(c);
+      c.classes.forEach(x=>{x.nivVu=x.niv;if(CLASSES_2024[x.nom])ressourcesClasse(x.nom,x.niv,c).forEach(r=>{if(!c.ressources.some(y=>y.nom===r.nom))c.ressources.push({nom:r.nom,act:r.max,max:r.max,reset:r.reset})})});
+      if(on("atk"))c.attaques=R.attaques.map(a=>pdfAttaque(c,a));
+      if(on("sorts"))sOk.forEach(x=>{if(x.b)addSortToPerso(c,x.b,true);else c.sorts.push({niv:1,nom:x.n,prep:false,conc:false,note:"Importé du PDF (pas trouvé dans le Grimoire, vérifie le niveau)."})});
+      if(on("obj"))c.items=R.objets.map(pdfObj);
+      if(on("dons"))c.dons=R.dons;
+      if(on("hist"))c.histoire=R.histoire.join("\n\n");
+      if(on("inc"))c.notes=["Importé depuis « "+fichier+" »"].concat(R.notes,R.inconnus).join("\n");
+      S.persos.set(c.id,normPerso(c));save("persos",c.id,true);m.remove();state.cur=c.id;state.view="sheet";state.tab="id";render();
+      toast("📄 Fiche « "+c.nom+" » "+(old?"mise à jour":"créée")+" depuis le PDF");
+    };
+    if(cib.value)confirmBox("Remplacer toute la fiche « "+esc(S.persos.get(cib.value).nom)+" » par celle du PDF ?",go,"Remplacer");else go();
+  };
 }
 // ---------- Classes D&D 2024 : capacités par niveau, kit de départ, ressources, sorts accessibles ----------
 const listeSorts=x=>/occulte|arcanique/i.test(x.sous||"")&&(x.nom==="Guerrier"||x.nom==="Roublard")?"Magicien":x.nom;
