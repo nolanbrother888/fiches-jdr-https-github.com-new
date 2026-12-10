@@ -1979,14 +1979,14 @@ function cartesClasse(c){
 }
 // Formes sauvages en cartes : une par bête accessible, ou « Reprendre forme » une fois transformé
 function carteForme(b,R,c){const ok=!R||formeOk(b,R);
-  return {elem:"capa",medal:fpTxt(b.fp),flavor:b.traits||"",key:"forme:"+b.nom,type:"capacite",typeL:"Forme sauvage",nom:b.nom,icon:b.ico||"🐾",eco:"bonus",
+  return {grp:"forme",elem:"capa",medal:fpTxt(b.fp),flavor:b.traits||"",key:"forme:"+b.nom,type:"capacite",typeL:"Forme sauvage",nom:b.nom,icon:b.ico||"🐾",eco:"bonus",
     sub:"FP "+fpTxt(b.fp)+" · CA "+(c?caForme(c,b,R):b.ca)+" · "+b.vit,tags:[b.maison?"🏠 Règle maison : accord du MJ":"","FOR "+b.for+" · DEX "+b.dex+" · CON "+b.con].filter(Boolean),cost:c?"1 Forme sauvage":"",
     empty:c&&(!ress(c,"Forme sauvage")||num(ress(c,"Forme sauvage").act)<=0),
     desc:"Vitesse : "+b.vit+"\n"+(b.traits?b.traits+"\n":"")+"\n"+b.atk.map(a=>"• "+a.n+" : "+(a.d?a.d+" "+a.t:a.f?a.f+" "+a.t:"pas de dégâts")+(a.e?". "+a.e:"")).join("\n")+(R&&!ok?"\n\n🔒 Pas encore accessible à ton niveau.":""),
     play:!c?null:()=>{if(b.maison)return confirmBox("L'Ours-hibou est une règle maison : le MJ est d'accord ?",()=>transformer(c,b),"Oui, je me transforme");transformer(c,b)}}}
 function cartesFormes(c){
   if(clv(c,"Druide")<2)return [];const R=regleForme(c);
-  if(c.forme)return [{elem:"capa",medal:"↺",flavor:"",key:"forme:__fin",type:"capacite",typeL:"Forme sauvage",nom:"Reprendre forme",icon:"🌿",eco:"bonus",sub:"Tu es : "+c.forme.nom,tags:[],cost:"",desc:"Action bonus : tu quittes ta forme sauvage et retrouves tes caractéristiques, ta CA, ta vitesse et tes attaques.",play:()=>finForme(c)}];
+  if(c.forme)return [{grp:"forme",elem:"capa",medal:"↺",flavor:"",key:"forme:__fin",type:"capacite",typeL:"Forme sauvage",nom:"Reprendre forme",icon:"🌿",eco:"bonus",sub:"Tu es : "+c.forme.nom,tags:[],cost:"",desc:"Action bonus : tu quittes ta forme sauvage et retrouves tes caractéristiques, ta CA, ta vitesse et tes attaques.",play:()=>finForme(c)}];
   return BETES.filter(b=>formeOk(b,R)).map(b=>carteForme(b,R,c));
 }
 function deckCards(c){
@@ -2005,6 +2005,7 @@ function deckCards(c){
   c.dons.forEach((d,i)=>{const e=ecoOf(d.desc,"passif");const r=e!=="passif"?linkRes(c,d.nom):null;
     cards.push({elem:e==="passif"?"passif":"capa",medal:r?String(num(r.act)):(e==="passif"?"∞":"•"),flavor:(d.desc||"").slice(0,110),key:"cap:"+d.nom,type:"capacite",nom:d.nom,icon:e==="passif"?"🛡️":"🌀",eco:e,sub:r?r.nom+" : "+num(r.act)+"/"+num(r.max):(e==="passif"?"Effet permanent":""),
       tags:[],cost:r?"1 utilisation":"",empty:r&&num(r.act)<=0,desc:d.desc||"",play:e==="passif"?null:()=>{if(r){if(num(r.act)<=0){toast("Plus d'utilisation pour "+r.nom);return}r.act=num(r.act)-1;schedule(c)}toast(d.nom+" utilisé"+(r?" ("+r.act+" restant)":""));rerenderPane()}})});
+  if(c.forme)cards.forEach(k=>{if(k.key.startsWith("atk:"))k.grp="forme"});
   cards.push(...cartesClasse(c),...cartesFormes(c));
   if(RC().intervention!==false)cards.push({elem:"capa",medal:"↺",flavor:"",key:"cap:__intervention",type:"capacite",nom:"Intervention",icon:"🛡️",eco:"reac",sub:"Règle de la table",tags:[],cost:"",desc:"Réaction : quand une attaque (projectile, mêlée ou sort) cible un allié juste à côté de toi, tu utilises la moitié de ton déplacement encore disponible pour t'interposer. Le MJ décide du jet et des conséquences.",play:()=>{toast("Intervention : préviens le MJ, il décide du jet");rerenderPane()}});
   return cards;
@@ -2152,14 +2153,21 @@ function cardHtml(k,small,n,calm,attr){const fav=(state._favs||[]).includes(k.ke
     (fav?'<div class="favst">★</div>':'')+
     '<div class="parch"><div class="ptitle'+longW(k.nom)+'">'+esc(k.nom).replace(/\//g,"/<wbr>")+'</div><div class="psub">'+esc(k.sub||ECOL[k.eco])+'</div></div>'+
     '<div class="cfoot"><span>'+(k.typeL||TYPEL[k.type])+'</span><span>'+ECOL[k.eco]+'</span></div>'+(pl?'<div class="c3pl">Jouée</div>':'')+'</button>'}
+const nonPrep=(c,k)=>{if(!k.key.startsWith("sort:")||k.medal==="T")return false;const s=c.sorts.find(x=>x.nom===k.key.slice(5));return !(s&&s.prep)};
+const deckCombat=c=>deckCards(c).filter(k=>!nonPrep(c,k));
 function deckHtml(c){
-  const cards=deckCards(c);state._favs=c.favs||[];state._deck=cards;state._deckC=c.id;
+  const cards=deckCombat(c);state._favs=c.favs||[];state._deck=cards;state._deckC=c.id;
   const favs=cards.filter(k=>state._favs.includes(k.key));
-  const F=state.deckF;const list=cards.filter(k=>F==="tout"||k.type===F||(F==="dispo"&&k.eco!=="passif"&&!state.played[k.key]&&!k.empty));
-  const cnt=t=>cards.filter(k=>k.type===t).length;
+  // onglets : les formes sauvages ont le leur, les capacités de classe le leur, les sorts = préparés seulement
+  const g=k=>k.grp||k.type,trans=!!c.forme;
+  if(state.deckF==="forme"&&!cards.some(k=>k.grp==="forme"))state.deckF="tout";
+  const F=state.deckF;const list=cards.filter(k=>F==="tout"?(g(k)!=="forme"||trans):F==="dispo"?(k.eco!=="passif"&&!state.played[k.key]&&!k.empty&&(g(k)!=="forme"||trans)):g(k)===F);
+  const cnt=t=>cards.filter(k=>g(k)===t).length,nbNP=c.sorts.filter(s=>num(s.niv)&&!s.prep).length;
   state._dealt=state._dealt||{};const dk=c.id+":"+F;const deal=state._dealt[dk]?"":" deal";state._dealt[dk]=1;
   return '<div class="catt">🃏 Ma main (favoris)</div>'+(favs.length?'<div class="hand'+deal+'">'+favs.map((k,i)=>cardHtml(k,false,i)).join("")+'</div>':'<div class="small mute">Touche une carte puis ☆ pour l\'épingler ici : tu la retrouveras tout de suite au round 1.</div>')+
-    '<div class="catt">Mon deck</div>'+fxBtn()+'<div class="seg deckseg">'+[["tout","Tout ("+cards.length+")"],["attaque","<i class=kic></i> "+cnt("attaque")],["sort","✨ "+cnt("sort")],["capacite","🌀 "+cnt("capacite")],["dispo","Dispo"]].map(([k,l])=>'<button data-act="deckf" data-f="'+k+'" class="'+(F===k?"on":"")+'">'+l+'</button>').join("")+'</div>'+
+    '<div class="catt">Mon deck</div>'+fxBtn()+'<div class="seg deckseg">'+[["tout","Tout"],["attaque","<i class=kic></i> "+cnt("attaque")],["sort","✨ "+cnt("sort")],["capacite","🌀 "+cnt("capacite")]].concat(cnt("forme")?[["forme",(trans?"🐾 Forme":"🐾 Formes")+" "+cnt("forme")]]:[]).concat([["dispo","Dispo"]]).map(([k,l])=>'<button data-act="deckf" data-f="'+k+'" class="'+(F===k?"on":"")+'">'+l+'</button>').join("")+'</div>'+
+    (trans&&F!=="forme"&&F!=="tout"?'<div class="hint">🐾 Tu es en forme sauvage ('+esc(c.forme.nom)+') : tes attaques de bête sont dans l\'onglet 🐾 Forme.</div>':'')+
+    ((F==="sort"||F==="tout")&&nbNP?'<div class="hint">'+nbNP+' sort'+(nbNP>1?"s":"")+' non préparé'+(nbNP>1?"s":"")+' caché'+(nbNP>1?"s":"")+' : prépare-les dans l\'onglet ✨ Sorts de ta fiche pour les avoir en combat.</div>':'')+
     '<div class="deck'+deal+'">'+list.map((k,i)=>cardHtml(k,true,i)).join("")+'</div>';
 }
 // Fluidité : les animations des cartes se mettent en pause pendant le défilement, et peuvent être coupées
@@ -2276,7 +2284,7 @@ function combatPane(){
   if(!mine.length)h+='<div class="card"><p class="small mute" style="margin:0">Ouvre ta fiche et touche « C\'est mon perso » pour avoir ton panneau de combat ici.</p></div>';
   else{const c=S.persos.get(state.cbPerso);state.cur=c.id;
     if(mine.length>1)h+='<div class="seg">'+mine.map(m=>'<button data-act="cbperso" data-id="'+m.id+'" class="'+(m.id===c.id?"on":"")+'">'+esc(m.nom)+'</button>').join("")+'</div>';
-    if(cb.actif&&state.cbFoe){const rc=deckCards(c).filter(canReact);state._deck=state._deck||deckCards(c);
+    if(cb.actif&&state.cbFoe){const rc=deckCombat(c).filter(canReact);state._deck=state._deck||deckCards(c);
       h+='<div class="card reacbox'+(state.eco.reac?' used':'')+'"><div class="row"><h3 style="flex:1;margin:0">↺ '+(state.eco.reac?'Réaction utilisée':'Réaction disponible')+'</h3><span class="small mute">Tour de '+esc(state.cbFoeNom||"l'ennemi")+'</span></div>'+
         (state.eco.reac?'<p class="small mute" style="margin:6px 0 0">Elle revient au début de ton prochain tour.</p>':'<div class="deck" style="margin-top:8px">'+rc.map((k,i)=>cardHtml(k,true,i,true)).join("")+'</div>')+'</div>'}
     h+=combatSheet(c)}
