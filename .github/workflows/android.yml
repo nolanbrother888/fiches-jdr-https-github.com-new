@@ -4,9 +4,16 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      num:
+        description: "Numéro de version à garder (ex. 82). Vide = nouveau numéro"
+        required: false
 
 permissions:
   contents: write
+
+env:
+  APP_NUM: ${{ github.event.inputs.num || github.run_number }}
 
 jobs:
   build:
@@ -48,10 +55,11 @@ jobs:
       - name: Publier la version
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ github.run_number }}
-          name: JDR Fable v1.${{ github.run_number }}
+          tag_name: v${{ env.APP_NUM }}
+          name: JDR Fable v1.${{ env.APP_NUM }}
           body: "Télécharge **fiches-jdr.apk** ci-dessous et installe-le sur ton téléphone Android."
           files: fiches-jdr.apk
+          overwrite_files: true
           make_latest: true
 
   web:

@@ -1,3 +1,4 @@
+import { SOUS_PLUS } from "./sous2024.js";
 // Données de classes D&D 2024 (niveaux 1 à 20) pour JDR Fable.
 // Résumés rédigés pour l'appli (pas de recopie des livres). Une sous-classe détaillée par classe
 // (celle du document libre SRD 5.2), les autres sont listées par leur nom.
@@ -445,6 +446,10 @@ export const CLASSES_2024 = {
     kit: [ATK("Arbalète légère", "dex", "1d8", "perforant"), ATK("Marteau léger", "for", "1d4", "contondant")]
   }
 };
+
+// Sous-classes hors SRD : on ajoute leurs capacités (résumés maison)
+for (const [cl, L] of Object.entries(SOUS_PLUS)) { const C = CLASSES_2024[cl]; if (!C) continue;
+  for (const [nom, f] of Object.entries(L)) { C.sous[nom] = f; C.autres = (C.autres || []).filter(x => x !== nom); } }
 
 // Niveau de sort maximum qu'une classe peut lancer à son niveau (pour limiter le Grimoire)
 const SLOT_MAX = [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 9, 9];

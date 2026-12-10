@@ -188,7 +188,7 @@ function render(){
   state._ptab=state.tab;state._phome=state.home;majBadges();
   const ml=document.getElementById("msglist");if(ml)ml.scrollTop=ml.scrollHeight;
 }
-function lockRO(){if(state.view==="sheet"&&!canEdit(cur())){app.querySelectorAll("#pane input,#pane select,#pane textarea,#pane button:not([data-tab])").forEach(e=>e.disabled=true);return}if(!readOnly)return;app.querySelectorAll("#pane input,#pane select,#pane textarea,#hpane input,#hpane select,#hpane textarea").forEach(e=>{if(e.id!=="bibq"&&e.id!=="bibniv")e.disabled=true})}
+function lockRO(){if(state.view==="sheet"&&!canEdit(cur())){app.querySelectorAll("#pane input,#pane select,#pane textarea,#pane button:not([data-tab])").forEach(e=>e.disabled=true);return}if(!readOnly)return;app.querySelectorAll("#pane input,#pane select,#pane textarea,#hpane input,#hpane select,#hpane textarea").forEach(e=>{if(!["bibq","bibniv","bibcls","capcl","capsous","capniv"].includes(e.id))e.disabled=true})}
 
 function nextAllDate(){const pl=G.planning.joueurs.filter(Boolean);if(!pl.length)return null;
   return [...S.sessions.values()].filter(s=>s.date&&s.date>=today()&&pl.every(p=>(s.dispo||{})[p]==="oui")).sort((a,b)=>a.date.localeCompare(b.date))[0]||null}
@@ -415,8 +415,9 @@ function homePane(){
         '</div>'}).join("");}
 
   case "biblio":{const t=state.bibType;loadSRD();
+    if(t==="cap")return bibSeg(t)+bibCapPane();
     const all=bibList(t,state.bibQ,state.bibNiv,state.bibCls?[state.bibCls]:null);const bv=bibView();const list=all.slice(0,bv==="cartes"?48:80);
-    return '<div class="seg"><button data-bt="sort" class="'+(t==="sort"?"on":"")+'">✨ Sorts</button><button data-bt="objet" class="'+(t==="objet"?"on":"")+'">🗡️ Objets</button></div>'+
+    return bibSeg(t)+
       '<div class="seg">'+[["cartes","🃏 Cartes"],["liste","📋 Liste"]].map(([k,l])=>'<button data-act="bibview" data-v="'+k+'" class="'+(bv===k?"on":"")+'">'+l+'</button>').join("")+'</div>'+
       '<div class="row" style="margin-bottom:8px"><input id="bibq" placeholder="Rechercher…" value="'+esc(state.bibQ)+'" style="flex:1">'+(t==="sort"?'<select id="bibniv" style="width:100px"><option value="">Tous niv.</option>'+[0,1,2,3,4,5,6,7,8,9].map(n=>'<option value="'+n+'" '+(state.bibNiv===String(n)?"selected":"")+'>'+(n?"Niv "+n:"Tours")+'</option>').join("")+'</select>':'')+'</div>'+
       (t==="sort"?'<select id="bibcls" style="margin-bottom:10px"><option value="">Toutes les classes</option>'+CLASSES_SORTS.map(k=>'<option'+(state.bibCls===k?" selected":"")+'>'+k+'</option>').join("")+'</select><div class="small mute" style="margin-bottom:8px">'+all.length+' sort(s)'+(SRD.length?' · '+SRD.length+' sorts officiels du SRD + ceux du groupe':' · chargement des sorts officiels…')+'</div>':'')+
@@ -517,7 +518,7 @@ function pane0(c){
     '</div><button class="btn add" data-push="ressources">+ Ressource</button><button class="btn" data-act="short" style="width:100%;margin-top:8px">☕ Repos court</button></div>'+
     '<div class="card"><h3>Sorts connus / préparés</h3>'+compteursSorts(c)+sortViewSeg()+(sortView()==="cartes"?sortCards(c):'<div class="list">'+
     [...c.sorts.map((s,i)=>[s,i])].sort((a,b)=>num(a[0].niv)-num(b[0].niv)).map(([s,i])=>'<div class="it"><div class="grow"><div class="row"><input type="number" min="0" max="9" style="width:56px" data-k="sorts.'+i+'.niv" data-t="n" value="'+s.niv+'" title="Niveau (0 = tour de magie)"><input placeholder="Nom du sort" data-k="sorts.'+i+'.nom" value="'+esc(s.nom)+'"></div>'+
-      '<div class="row small"><label class="row"><input type="checkbox" class="tog" data-k="sorts.'+i+'.prep" '+(s.prep?"checked":"")+'> Préparé</label><label class="row"><input type="checkbox" class="tog" data-k="sorts.'+i+'.conc" '+(s.conc?"checked":"")+'> Concentration</label></div>'+
+      '<div class="row small"><label class="row"><input type="checkbox" class="tog" data-k="sorts.'+i+'.prep" data-rr '+(s.prep?"checked":"")+'> '+(num(s.niv)?(s.prep?'<b style="color:var(--acc)">✓ Préparé</b>':'Préparé'):'Tour de magie (toujours prêt)')+'</label><label class="row"><input type="checkbox" class="tog" data-k="sorts.'+i+'.conc" '+(s.conc?"checked":"")+'> Concentration</label></div>'+
       '<input placeholder="Notes (portée, dégâts, durée…)" data-k="sorts.'+i+'.note" value="'+esc(s.note)+'"></div><button class="del" data-rm="sorts.'+i+'">✕</button></div>').join("")+
     '</div><button class="btn add" data-act="pickbib" data-bt="sort">📚 Depuis la bibliothèque</button><button class="btn add" data-push="sorts">+ Sort à la main</button><div class="hint">Niveau 0 = tour de magie.</div>')+'</div>';
 
@@ -605,6 +606,9 @@ app.addEventListener("input",e=>{
   const el=e.target;
   if(el.id==="bibq"){state.bibQ=el.value;clearTimeout(rerenderPane.q);rerenderPane.q=setTimeout(()=>{rerenderPane();const i=document.getElementById("bibq");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250);return}
   if(el.id==="bibniv"){state.bibNiv=el.value;rerenderPane();return}
+  if(el.id==="capcl"){state.capCl=el.value;state.capSous="";rerenderPane();return}
+  if(el.id==="capsous"){state.capSous=el.value;rerenderPane();return}
+  if(el.id==="capniv"){state.capNiv=el.value;rerenderPane();return}
   if(el.id==="bibcls"){state.bibCls=el.value;rerenderPane();return}
   if(readOnly)return;
   if(el.dataset.cinit||el.dataset.cpv||el.dataset.cpvmax){const id=el.dataset.cinit||el.dataset.cpv||el.dataset.cpvmax;const f=el.dataset.cinit?"init":el.dataset.cpv?"pv":"pvmax";const l=(G.combat.lignes||{})[id];if(!l)return;
@@ -640,6 +644,7 @@ app.addEventListener("click",e=>{
   if(d.tab){state.tab=d.tab;render();window.scrollTo(0,0);return}
   if(d.pf){state.persoFilter=d.pf;rerenderPane();return}
   if(d.bt&&!d.act){state.bibType=d.bt;state.bibNiv="";rerenderPane();return}
+  if(d.capk!==undefined&&!d.act){const k=(state._capList||[])[+d.capk];if(k)featModal(k);return}
   if(d.bib){const b=getBib(d.bib);return b&&(b.srd||b.maison)?srdModal(b):bibModal(b)}
   if(d.act)return act(d.act,c,d);
   if(readOnly)return;
@@ -676,6 +681,7 @@ function act(a,c,d){
   if((a==="famdmg"||a==="famheal"||a==="famdel"||a==="famgo")&&c){famAct(a,c,d);return}
   if((a==="clskit"||a==="clsres")&&c){clsAct(a,c,d);return}
   if(a==="cla"&&c){claAct(c,d.v);return}
+  if(a==="sprep"&&c){if(!canEdit(c))return;const sp=c.sorts[num(d.i)];if(!sp)return;sp.prep=!sp.prep;schedule(c);rerenderPane();toast(sp.prep?"✓ "+sp.nom+" préparé":sp.nom+" n'est plus préparé");return}
   if((a==="repinit"||a==="repapply"||a==="repmeth"||a==="repoff")&&c){repAct(a,c,d);return}
   if(a==="rcfg"){if(readOnly)return;rgEnsure();const raw=d.v,v=raw==="true"?true:raw==="false"?false:raw;G.regles.cfg=Object.assign({},G.regles.cfg,{[d.k]:v});save("groupe","regles");rerenderPane();return}
   if(msgAct(a,d))return;
@@ -868,25 +874,25 @@ const soigne=(c,v)=>{c.pv.act=Math.min(num(c.pv.max),num(c.pv.act)+v)};
 const rageBonus=lv=>lv>=16?4:lv>=9?3:2;
 const deMoine=lv=>lv>=17?"1d12":lv>=11?"1d10":lv>=5?"1d8":"1d6";
 const deBarde=lv=>lv>=15?"d12":lv>=10?"d10":lv>=5?"d8":"d6";
-// Bêtes pour la Forme sauvage (profils 2024 simplifiés : CA, vitesse, FOR/DEX/CON, attaques)
+// Bêtes pour la Forme sauvage (profils 2024 simplifiés). Attaques : {n:nom,c:carac,d:dés,t:type,f:dégâts fixes,e:effet}
 const BETES=[
-  {nom:"Chat",fp:0,ca:12,vit:"12 m, escalade 12 m",for:3,dex:15,con:10,atk:[["Griffes","dex","",0,"tranchant",1]]},
-  {nom:"Chouette",fp:0,vol:1,ca:11,vit:"1,50 m, vol 18 m",for:3,dex:13,con:8,atk:[["Serres","dex","",0,"tranchant",1]]},
-  {nom:"Loup",fp:.25,ca:12,vit:"12 m",for:14,dex:15,con:12,atk:[["Morsure","for","1d6","perforant"]]},
-  {nom:"Panthère",fp:.25,ca:13,vit:"15 m, escalade 12 m",for:14,dex:16,con:10,atk:[["Lacération","dex","1d6","tranchant"]]},
-  {nom:"Sanglier",fp:.25,ca:11,vit:"12 m",for:13,dex:11,con:12,atk:[["Défenses","for","1d6","perforant"]]},
-  {nom:"Cheval de selle",fp:.25,ca:11,vit:"18 m",for:16,dex:13,con:12,atk:[["Sabots","for","1d8","contondant"]]},
-  {nom:"Serpent constricteur",fp:.25,ca:13,vit:"9 m, nage 9 m",for:15,dex:14,con:12,atk:[["Morsure","for","1d6","perforant"],["Constriction","for","1d8","contondant"]]},
-  {nom:"Crocodile",fp:.5,ca:12,vit:"6 m, nage 9 m",for:15,dex:10,con:13,atk:[["Morsure","for","1d8","perforant"]]},
-  {nom:"Singe",fp:.5,ca:12,vit:"9 m, escalade 9 m",for:16,dex:14,con:14,atk:[["Poing (×2)","for","1d4","contondant"]]},
-  {nom:"Ours noir",fp:.5,ca:11,vit:"12 m, escalade 9 m",for:15,dex:12,con:14,atk:[["Lacération (×2)","for","1d6","tranchant"]]},
-  {nom:"Loup sanguinaire",fp:1,ca:14,vit:"15 m",for:17,dex:15,con:15,atk:[["Morsure","for","1d10","perforant"]]},
-  {nom:"Ours brun",fp:1,ca:11,vit:"12 m, escalade 9 m",for:17,dex:12,con:15,atk:[["Morsure","for","1d8","perforant"],["Griffes","for","1d4","tranchant"]]},
-  {nom:"Tigre",fp:1,ca:13,vit:"12 m",for:17,dex:15,con:14,atk:[["Morsure","for","1d10","perforant"],["Griffes","for","1d8","tranchant"]]},
-  {nom:"Araignée géante",fp:1,ca:14,vit:"9 m, escalade 9 m",for:14,dex:16,con:12,atk:[["Morsure (+2d6 poison)","dex","1d8","perforant"]]},
-  {nom:"Aigle géant",fp:1,vol:1,ca:13,vit:"3 m, vol 24 m",for:16,dex:17,con:13,atk:[["Serres","dex","2d6","tranchant"]]},
+  {nom:"Chat",ico:"🐈",fp:0,ca:12,vit:"12 m, escalade 12 m",for:3,dex:15,con:10,traits:"Odorat aiguisé. Saut sans élan.",atk:[{n:"Griffes",c:"dex",t:"tranchant",f:1,e:"Petit coup de griffe : 1 dégât."}]},
+  {nom:"Chouette",ico:"🦉",fp:0,vol:1,ca:11,vit:"1,50 m, vol 18 m",for:3,dex:13,con:8,traits:"Survol : s'éloigner en volant ne provoque pas d'attaque d'opportunité. Vision dans le noir 36 m, avantage en Perception à l'ouïe et à la vue.",atk:[{n:"Serres",c:"dex",t:"tranchant",f:1,e:"1 dégât."}]},
+  {nom:"Loup",ico:"🐺",fp:.25,ca:12,vit:"12 m",for:14,dex:15,con:12,traits:"Tactique de groupe : avantage à l'attaque si un allié est à 1,50 m de la cible. Odorat aiguisé.",atk:[{n:"Morsure",c:"for",d:"1d6",t:"perforant",e:"Si la cible est de taille Moyenne ou plus petite, elle tombe À terre."}]},
+  {nom:"Panthère",ico:"🐆",fp:.25,ca:13,vit:"15 m, escalade 12 m",for:14,dex:16,con:10,traits:"Bond : si elle court 6 m en ligne droite puis touche, la cible fait une sauvegarde de Force DD 12 ou tombe À terre. Discrète (avantage en Discrétion).",atk:[{n:"Lacération",c:"dex",d:"1d6",t:"tranchant",e:"Après un Bond réussi, morsure gratuite en action bonus contre la cible à terre."}]},
+  {nom:"Sanglier",ico:"🐗",fp:.25,ca:11,vit:"12 m",for:13,dex:11,con:12,traits:"Acharné : une fois par repos, tombé à 0 PV sans être tué, il reste à 1 PV.",atk:[{n:"Défenses",c:"for",d:"1d6",t:"perforant",e:"Charge : après 6 m en ligne droite, +1d6 perforant et la cible fait une sauvegarde de Force DD 11 ou tombe À terre."}]},
+  {nom:"Cheval de selle",ico:"🐎",fp:.25,ca:11,vit:"18 m",for:16,dex:13,con:12,traits:"Très rapide (18 m). Porte de lourdes charges.",atk:[{n:"Sabots",c:"for",d:"1d8",t:"contondant",e:"Coup de sabot puissant."}]},
+  {nom:"Serpent constricteur",ico:"🐍",fp:.25,ca:13,vit:"9 m, nage 9 m",for:15,dex:14,con:12,traits:"Nage aussi vite qu'il rampe.",atk:[{n:"Morsure",c:"for",d:"1d6",t:"perforant",e:""},{n:"Constriction",c:"for",d:"1d8",t:"contondant",e:"La cible est Agrippée (évasion DD 12) et Entravée tant qu'elle l'est. Une seule cible à la fois."}]},
+  {nom:"Crocodile",ico:"🐊",fp:.5,ca:12,vit:"6 m, nage 9 m",for:15,dex:10,con:13,traits:"Retient son souffle 1 heure.",atk:[{n:"Morsure",c:"for",d:"1d8",t:"perforant",e:"La cible est Agrippée (évasion DD 12). Tant qu'elle l'est, il ne peut mordre qu'elle."}]},
+  {nom:"Singe",ico:"🦍",fp:.5,ca:12,vit:"9 m, escalade 9 m",for:16,dex:14,con:14,traits:"Attaque multiple : deux coups de poing par action. Peut lancer un rocher (1d6, 7,50 m).",atk:[{n:"Poing (×2)",c:"for",d:"1d4",t:"contondant",e:"Deux frappes par action."},{n:"Rocher lancé",c:"for",d:"1d6",t:"contondant",e:"Portée 7,50 m / 15 m."}]},
+  {nom:"Ours noir",ico:"🐻",fp:.5,ca:11,vit:"12 m, escalade 9 m",for:15,dex:12,con:14,traits:"Attaque multiple : deux lacérations. Odorat aiguisé.",atk:[{n:"Lacération (×2)",c:"for",d:"1d6",t:"tranchant",e:"Deux frappes par action."}]},
+  {nom:"Loup sanguinaire",ico:"🐺",fp:1,ca:14,vit:"15 m",for:17,dex:15,con:15,traits:"Tactique de groupe : avantage si un allié est à 1,50 m de la cible. Odorat aiguisé.",atk:[{n:"Morsure",c:"for",d:"1d10",t:"perforant",e:"Si la cible est de taille Grande ou plus petite, elle tombe À terre."}]},
+  {nom:"Ours brun",ico:"🐻",fp:1,ca:11,vit:"12 m, escalade 9 m",for:17,dex:12,con:15,traits:"Attaque multiple : une morsure et des griffes. Odorat aiguisé.",atk:[{n:"Morsure",c:"for",d:"1d8",t:"perforant",e:""},{n:"Griffes",c:"for",d:"1d4",t:"tranchant",e:"Si la cible est de taille Grande ou plus petite, elle tombe À terre."}]},
+  {nom:"Tigre",ico:"🐅",fp:1,ca:13,vit:"12 m",for:17,dex:15,con:14,traits:"Bond : après 6 m en ligne droite, une cible touchée par les griffes fait une sauvegarde de Force DD 13 ou tombe À terre, puis morsure en action bonus. Vision dans le noir 18 m.",atk:[{n:"Griffes",c:"for",d:"1d8",t:"tranchant",e:"Avec Bond : cible À terre si sauvegarde de Force DD 13 ratée."},{n:"Morsure",c:"for",d:"1d10",t:"perforant",e:"En action bonus contre une cible À terre."}]},
+  {nom:"Araignée géante",ico:"🕷️",fp:1,ca:14,vit:"9 m, escalade 9 m",for:14,dex:16,con:12,traits:"Pattes d'araignée : marche aux murs et plafonds. Sens de la toile : sait où sont les créatures prises dans sa toile.",atk:[{n:"Morsure",c:"dex",d:"1d8",t:"perforant",e:"+2d6 poison. Une cible à 0 PV est stable mais Empoisonnée et Paralysée 1 heure."},{n:"Toile (recharge 5-6)",c:"dex",d:"",t:"",e:"Portée 9 m / 18 m. La cible est Entravée (évasion DD 12, ou casser la toile)."}]},
+  {nom:"Aigle géant",ico:"🦅",fp:1,vol:1,ca:13,vit:"3 m, vol 24 m",for:16,dex:17,con:13,traits:"Survol : s'éloigner en volant ne provoque pas d'attaque d'opportunité. Vue perçante.",atk:[{n:"Serres",c:"dex",d:"2d6",t:"tranchant",e:"Une cible de taille Moyenne ou plus petite peut être Agrippée (évasion DD 13) et emportée en vol."}]},
   // règle maison : monstruosité, pas une bête, donc avec l'accord du MJ seulement
-  {nom:"Ours-hibou",fp:3,maison:1,ca:13,vit:"12 m, escalade 12 m",for:20,dex:12,con:17,atk:[["Lacération (×2)","for","2d8","tranchant"]]}
+  {nom:"Ours-hibou",ico:"🦉",fp:3,maison:1,ca:13,vit:"12 m, escalade 12 m",for:20,dex:12,con:17,traits:"Attaque multiple : deux lacérations. Vision dans le noir 18 m, odorat et vue aiguisés.",atk:[{n:"Lacération (×2)",c:"for",d:"2d8",t:"tranchant",e:"Deux frappes par action. Une cible de taille Grande ou plus petite touchée deux fois est Agrippée (évasion DD 14)."}]}
 ];
 const fpTxt=f=>f===.25?"1/4":f===.5?"1/2":String(f);
 function regleForme(c){
@@ -897,19 +903,25 @@ function regleForme(c){
 function formeSauvage(c){
   const R=regleForme(c),r=ress(c,"Forme sauvage");
   const m=modal('<h2>🐺 Forme sauvage</h2><div class="hint" style="margin-bottom:10px">Bêtes jusqu\'au FP '+fpTxt(R.fp)+(R.vol?'':', sans vol')+' · '+(r?num(r.act)+' utilisation(s) restante(s)':'pas de ressource : touche « Mettre à jour » dans ⭐ Dons')+'. Tu gardes tes PV et gagnes '+R.tmp+' PV temporaires, pendant '+R.heures+' h.</div>'+
-    '<div class="betes">'+BETES.map((b,k)=>{const ok=b.fp<=R.fp&&(!b.vol||R.vol);return '<button class="bete'+(ok?"":" bloque")+'" data-b="'+k+'"'+(ok?"":" disabled")+'><b>'+b.nom+'</b><span>FP '+fpTxt(b.fp)+' · CA '+(R.lune?Math.max(b.ca,13+mod(c.car.sag)):b.ca)+' · '+b.vit+'</span><small>FOR '+b.for+' · DEX '+b.dex+' · CON '+b.con+' · '+b.atk.map(a=>a[0]+(a[2]?" "+a[2]:"")).join(", ")+'</small>'+(b.maison?'<i class="maison">🏠 Règle maison : avec l\'accord du MJ'+(ok?'':' · Cercle de la Lune niveau 9')+'</i>':ok?"":'<i>🔒 '+(b.vol&&!R.vol?"vol au niveau 8":"niveau plus élevé")+'</i>')+'</button>'}).join("")+'</div>'+
+    '<div class="betes">'+BETES.map((b,k)=>{const ok=formeOk(b,R);return '<button class="bete'+(ok?"":" bloque")+'" data-b="'+k+'"'+(ok?"":" disabled")+'><b>'+b.nom+'</b><span>FP '+fpTxt(b.fp)+' · CA '+(R.lune?Math.max(b.ca,13+mod(c.car.sag)):b.ca)+' · '+b.vit+'</span><small>FOR '+b.for+' · DEX '+b.dex+' · CON '+b.con+' · '+b.atk.map(a=>a.n+(a.d?" "+a.d:"")).join(", ")+'</small>'+(b.maison?'<i class="maison">🏠 Règle maison : avec l\'accord du MJ'+(ok?'':' · Cercle de la Lune niveau 9')+'</i>':ok?"":'<i>🔒 '+(b.vol&&!R.vol?"vol au niveau 8":"niveau plus élevé")+'</i>')+'</button>'}).join("")+'</div>'+
     '<div class="acts"><button class="btn" data-x>Annuler</button></div>');
   m.querySelector("[data-x]").onclick=()=>m.remove();
   m.querySelectorAll("[data-b]").forEach(bt=>bt.onclick=()=>{
     const b=BETES[+bt.dataset.b];
     if(b.maison&&!bt.dataset.ok){bt.dataset.ok=1;bt.querySelector("i").textContent="🏠 Le MJ est d'accord ? Touche encore pour te transformer";return}
-    if(!depense(c,"Forme sauvage"))return;
-    c.forme={nom:b.nom,depuis:Date.now(),heures:R.heures,sauve:{car:{for:c.car.for,dex:c.car.dex,con:c.car.con},ca:c.ca,vitesse:c.vitesse,attaques:c.attaques}};
-    c.car.for=b.for;c.car.dex=b.dex;c.car.con=b.con;c.ca=R.lune?Math.max(b.ca,13+mod(c.car.sag)):b.ca;c.vitesse=b.vit;
-    c.attaques=b.atk.map(a=>({nom:a[0],kind:"arme",main:"",carac:a[1],bonusToucher:0,maitrise:true,modDegats:!a[5],jetAttaque:RC().toucher!=="auto",des:a[2]?[{n:a[2],type:a[4]}]:[],fixe:a[5]?[{label:"Dégâts",val:a[5],type:a[4]}]:[],pct:[],cout:""}));
-    c.pv.temp=Math.max(num(c.pv.temp),R.tmp);
-    schedule(c);m.remove();rerenderPane();toast("🐺 Tu es un "+b.nom+" ! +"+R.tmp+" PV temporaires");
+    m.remove();transformer(c,b);
   });
+}
+const caForme=(c,b,R)=>R.lune?Math.max(b.ca,13+mod(c.car.sag)):b.ca;
+const formeOk=(b,R)=>b.fp<=R.fp&&(!b.vol||R.vol);
+function atkBete(a){return {nom:a.n,kind:"arme",main:"",carac:a.c,bonusToucher:0,maitrise:true,modDegats:!a.f&&!!a.d,jetAttaque:RC().toucher!=="auto",des:a.d?[{n:a.d,type:a.t}]:[],fixe:a.f?[{label:"Dégâts",val:a.f,type:a.t}]:[],pct:[],cout:"",degats:a.e||""}}
+function transformer(c,b){
+  const R=regleForme(c);if(!depense(c,"Forme sauvage"))return;
+  c.forme={nom:b.nom,depuis:Date.now(),heures:R.heures,traits:b.traits||"",sauve:{car:{for:c.car.for,dex:c.car.dex,con:c.car.con},ca:c.ca,vitesse:c.vitesse,attaques:c.attaques}};
+  c.car.for=b.for;c.car.dex=b.dex;c.car.con=b.con;c.ca=caForme(c,b,R);c.vitesse=b.vit;
+  c.attaques=b.atk.map(atkBete);
+  c.pv.temp=Math.max(num(c.pv.temp),R.tmp);
+  schedule(c);rerenderPane();toast((b.ico||"🐺")+" Tu es un "+b.nom+" ! +"+R.tmp+" PV temporaires");
 }
 function finForme(c){const f=c.forme;if(!f)return;const S=f.sauve||{};
   if(S.car)Object.assign(c.car,S.car);if(S.ca!==undefined)c.ca=S.ca;if(S.vitesse!==undefined)c.vitesse=S.vitesse;if(S.attaques)c.attaques=S.attaques;
@@ -926,7 +938,7 @@ function actionsClasseHTML(c){
   if((lv=clv(c,"Rôdeur")))B.push(E.marque?btn("marque","🎯 Marque du chasseur active","on"):btn("marque","🎯 Marque du chasseur"+nb("Ennemi juré (Marque du chasseur)")));
   if((lv=clv(c,"Moine"))>=2){B.push(btn("deluge","👊 Déluge de coups"+nb("Points de discipline")));B.push(btn("patience","🛡️ Défense patiente"));B.push(btn("pasvent","💨 Pas du vent"))}
   if((lv=clv(c,"Druide"))>=2&&!c.forme)B.push(btn("forme","🐺 Forme sauvage"+nb("Forme sauvage")));
-  const bandeaux=(c.forme?'<div class="etat etat-forme">🐺 <b>Forme sauvage : '+esc(c.forme.nom)+'</b><span>CA '+num(c.ca)+' · '+esc(String(c.vitesse))+' · pas de sorts · '+(c.forme.heures||1)+' h max</span><button class="btn sm" data-act="cla" data-v="finforme">Reprendre forme</button></div>':'')+
+  const bandeaux=(c.forme?'<div class="etat etat-forme">🐺 <b>Forme sauvage : '+esc(c.forme.nom)+'</b><span>CA '+num(c.ca)+' · '+esc(String(c.vitesse))+' · pas de sorts · '+(c.forme.heures||1)+' h max'+(c.forme.traits?'<br>'+esc(c.forme.traits):'')+'</span><button class="btn sm" data-act="cla" data-v="finforme">Reprendre forme</button></div>':'')+
     (E.rage?'<div class="etat etat-rage">🔥 <b>En rage</b><span>+'+rageBonus(clv(c,"Barbare"))+' dégâts aux attaques de Force · résistance contondant, perforant, tranchant</span></div>':'')+
     (E.marque?'<div class="etat etat-marque">🎯 <b>Marque du chasseur</b><span>+1d6 force contre la cible marquée (case dans l\'attaque)</span></div>':'');
   if(!B.length&&!bandeaux)return "";
@@ -1902,6 +1914,81 @@ function ecoOf(txt,def){const t=nrm(txt);
   if(/(^|[^a-z])(1 action|une action|pour une action|action :|action d'attaque|\(action\))/.test(t))return "action";
   return def||"passif"}
 function linkRes(c,nom){const n=nrm(nom);return c.ressources.find(r=>{const rn=nrm(r.nom);return rn&&(rn.includes(n)||n.includes(rn.split(" (")[0])||rn.split(/[^a-z]+/).filter(w=>w.length>5).some(w=>n.includes(w)))})}
+// ---------- Grimoire : compétences innées, rangées par classe (à part des sorts) ----------
+const bibSeg=t=>'<div class="seg"><button data-bt="sort" class="'+(t==="sort"?"on":"")+'">✨ Sorts</button><button data-bt="cap" class="'+(t==="cap"?"on":"")+'">🌀 Compétences</button><button data-bt="objet" class="'+(t==="objet"?"on":"")+'">🗡️ Objets</button></div>';
+function bibCapPane(){
+  const CL=Object.keys(CLASSES_2024);
+  if(!state.capCl){const mine=[...S.persos.values()].find(p=>p.ownerId===myId);const x=mine&&(mine.classes||[]).find(y=>CLASSES_2024[y.nom]);state.capCl=x?x.nom:CL[0];if(x&&x.sous)state.capSous=x.sous}
+  const cl=state.capCl,C=CLASSES_2024[cl],sousL=Object.keys(C.sous),SS=state.capSous||"",nmax=num(state.capNiv)||20,q=nrm(state.bibQ),bv=bibView();
+  const keep=f=>f[0]<=nmax&&(!q||nrm(f[1]+" "+f[2]).includes(q));
+  const base=[],par={};C.cap.forEach(f=>{if(!CAP_SKIP.test(nrm(f[1]))&&keep(f))par[f[1]]=[f[0],f[1],f[2],""]});base.push(...Object.values(par));
+  const groupes=[["Capacités de "+cl,base]].concat(SS==="__base"?[]:sousL.filter(n=>!SS||n===SS).map(n=>[n,C.sous[n].filter(f=>!CAP_SKIP.test(nrm(f[1]))&&keep(f)).map(f=>[f[0],f[1],f[2],n])]));
+  const L=state._capList=[];
+  const sect=(titre,ks)=>ks.length?'<div class="catt">'+esc(titre)+' <span class="prep-cpt">· '+ks.length+'</span></div>'+(bv==="cartes"?'<div class="deck bibdeck">'+ks.map(k=>{L.push(k);return cardHtml(k,true,L.length-1,true,'data-capk="'+(L.length-1)+'"')}).join("")+'</div>'
+      :ks.map(k=>{L.push(k);return '<button class="bib" data-capk="'+(L.length-1)+'"><div class="row"><b style="flex:1">'+esc(k.nom)+'</b><span class="tag">'+esc(k.medal==="↺"?"":(k.typeL==="Forme sauvage"?"FP ":"Niv ")+k.medal)+'</span><span class="tag">'+ECOL[k.eco]+'</span></div><div class="small mute">'+esc(k.desc.split("\n")[0].slice(0,140))+'</div></button>'}).join("")):"";
+  let html=groupes.map(([t,fs])=>sect(t,fs.sort((a,b)=>a[0]-b[0]).map(f=>capCarte(cl,f,null)))).join("");
+  if(cl==="Druide"&&SS!=="__base"){html+=sect("Formes sauvages (bêtes)",BETES.filter(b=>!q||nrm(b.nom+" "+b.traits).includes(q)).map(b=>{const k=carteForme(b,null,null);k.desc=k.desc.replace(/\n\n🔒.*$/,"");return k}))}
+  return '<div class="seg">'+[["cartes","🃏 Cartes"],["liste","📋 Liste"]].map(([k,l])=>'<button data-act="bibview" data-v="'+k+'" class="'+(bv===k?"on":"")+'">'+l+'</button>').join("")+'</div>'+
+    '<div class="row" style="margin-bottom:8px;gap:6px"><select id="capcl" style="flex:1">'+CL.map(k=>'<option value="'+esc(k)+'"'+(k===cl?" selected":"")+'>'+(CLA_ICO[k]||"")+" "+esc(k)+'</option>').join("")+'</select>'+
+      '<select id="capniv" style="width:110px"><option value="">Tous niv.</option>'+Array.from({length:20},(_,i)=>'<option value="'+(i+1)+'"'+(num(state.capNiv)===i+1?" selected":"")+'>Jusqu\'au '+(i+1)+'</option>').join("")+'</select></div>'+
+    '<select id="capsous" style="margin-bottom:8px"><option value="">Classe + toutes les sous-classes</option><option value="__base"'+(SS==="__base"?" selected":"")+'>Classe seule</option>'+sousL.map(n=>'<option'+(SS===n?" selected":"")+'>'+esc(n)+'</option>').join("")+'</select>'+
+    '<input id="bibq" placeholder="Rechercher une capacité…" value="'+esc(state.bibQ)+'" style="width:100%;margin-bottom:8px">'+
+    '<div class="small mute" style="margin-bottom:8px">Capacités innées de la classe, à part des sorts. Elles apparaissent automatiquement en cartes dans le deck de combat des persos de cette classe, selon leur niveau.</div>'+
+    (html||'<div class="empty"><div class="big1">🌀</div><p>Rien ne correspond.</p></div>');
+}
+function featModal(k){
+  const m=modal('<div class="card4 bigc t-'+k.type+'">'+artHtml(k)+'<div class="ribbon"><div class="medal">'+esc(k.medal)+'</div><div class="ecoic e-'+k.eco+'">'+ECOI[k.eco]+'</div></div>'+
+    '<div class="parch"><div class="ptitle'+longW(k.nom)+'">'+esc(k.nom)+'</div><div class="psub">'+esc(k.sub||"")+'</div>'+
+    (k.tags.length?'<div class="ptags">'+k.tags.map(t=>'<span>'+esc(t)+'</span>').join("")+'</div>':'')+
+    '<div class="pdesc">'+esc(k.desc).replace(/\n/g,"<br>")+'</div></div><div class="cfoot"><span>'+(k.typeL||TYPEL[k.type])+'</span><span>'+ECOL[k.eco]+'</span></div><i class="glare"></i></div>'+
+    '<div class="acts"><button class="btn" data-x>Fermer</button></div>');
+  m.classList.add("cardm");tiltBind(m);m.querySelector("[data-x]").onclick=()=>m.remove();
+}
+// ---------- Cartes de capacités de classe (propres à chaque classe et sous-classe) ----------
+// Les choix de création (sous-classe, amélioration…) et les listes de sorts ne font pas de carte
+const CAP_SKIP=/^(sous-classe|amelioration de caracteristique|don epique|incantation|magie de pacte|style de combat|expertise$|maitrises? supplementaires?|maitrise d'arme|ordre (divin|primitif)|sorts (du|de|des|psioniques|psychiques)\b|druidique|jargon des voleurs|eleve de la guerre|outils d'|entrainement martial|infusions)/;
+const CLA_ICO={Barbare:"🪓",Barde:"🎵",Clerc:"☀️",Druide:"🌿",Ensorceleur:"🔮",Guerrier:"⚔️",Magicien:"📜",Moine:"👊",Occultiste:"👁️",Paladin:"🛡️",Rôdeur:"🏹",Roublard:"🗡️",Artificier:"⚙️"};
+// action de combat associée à une capacité (même code que les boutons « Capacités de classe »)
+function capPlayV(cl,nom){const n=nrm(nom);
+  if(n==="rage")return "rage";if(n==="second souffle")return "souffle";if(n==="fougue")return "fougue";if(n==="imposition des mains")return "mains";
+  if(n==="conduit divin"&&cl==="Clerc")return "etincelle";if(n==="inspiration bardique")return "inspi";if(n==="ennemi jure")return "marque";
+  if(n==="discipline du moine")return "moine";if(n==="forme sauvage")return "forme";
+  if(/attaque sournoise|chatiment du paladin|frappe etourdissante|frappes? (benies|radiantes)|fureur elementaire/.test(n))return "atk";return ""}
+function capCarte(cl,f,c){
+  const [niv,nom,txt,sous]=f,v=c?capPlayV(cl,nom):"";
+  let eco=ecoOf(txt,v&&v!=="atk"?"bonus":"passif");if(v==="rage"||v==="forme"||v==="souffle")eco="bonus";if(v==="fougue")eco="libre";
+  const actif=eco!=="passif";
+  const resN=c&&actif&&ressourcesClasse(cl,20,c).map(r=>r.nom).find(r=>nrm(nom).includes(nrm(r.split(" (")[0]))||nrm(txt).includes(nrm(r.split(" (")[0])));
+  const r=resN&&ress(c,resN);
+  return {elem:actif?"capa":"passif",medal:r?String(num(r.act)):String(niv),flavor:txt.slice(0,110),key:"cls:"+cl+":"+nom,type:"capacite",typeL:sous?"Sous-classe":"Classe",nom,icon:CLA_ICO[cl]||"🌀",eco,
+    sub:cl+(sous?" · "+sous:"")+" · niv. "+niv,tags:[r?r.nom+" : "+num(r.act)+"/"+num(r.max):""].filter(Boolean),cost:"",empty:!!(r&&num(r.act)<=0&&v!=="atk"),desc:txt,
+    play:!c||!actif?null:()=>{
+      if(v==="atk")return attackModal(c,"list");
+      if(v==="moine"){const m=modal('<h2>👊 Discipline du moine</h2><div class="cla-btns" style="margin-top:10px"><button class="btn" data-v="deluge">Déluge de coups</button><button class="btn" data-v="patience">Défense patiente</button><button class="btn" data-v="pasvent">Pas du vent</button></div><div class="acts"><button class="btn" data-x>Annuler</button></div>');
+        m.querySelector("[data-x]").onclick=()=>m.remove();m.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{m.remove();claAct(c,b.dataset.v)});return}
+      if(v)return claAct(c,v);
+      if(r){if(!depense(c,r.nom))return;schedule(c)}
+      toast((CLA_ICO[cl]||"🌀")+" "+nom+(r?" · "+r.nom+" : "+r.act+" restant":""));rerenderPane()}};
+}
+function cartesClasse(c){
+  const L=[],vu=new Set((c.dons||[]).map(d=>nrm(d.nom)));
+  (c.classes||[]).forEach(x=>{if(!CLASSES_2024[x.nom]||!num(x.niv))return;const par={};
+    capacitesClasse(x.nom,x.niv,x.sous).acquises.forEach(f=>{if(!CAP_SKIP.test(nrm(f[1]))&&!vu.has(nrm(f[1])))par[f[1]]=f});
+    Object.values(par).forEach(f=>L.push(capCarte(x.nom,f,c)))});
+  return L;
+}
+// Formes sauvages en cartes : une par bête accessible, ou « Reprendre forme » une fois transformé
+function carteForme(b,R,c){const ok=!R||formeOk(b,R);
+  return {elem:"capa",medal:fpTxt(b.fp),flavor:b.traits||"",key:"forme:"+b.nom,type:"capacite",typeL:"Forme sauvage",nom:b.nom,icon:b.ico||"🐾",eco:"bonus",
+    sub:"FP "+fpTxt(b.fp)+" · CA "+(c?caForme(c,b,R):b.ca)+" · "+b.vit,tags:[b.maison?"🏠 Règle maison : accord du MJ":"","FOR "+b.for+" · DEX "+b.dex+" · CON "+b.con].filter(Boolean),cost:c?"1 Forme sauvage":"",
+    empty:c&&(!ress(c,"Forme sauvage")||num(ress(c,"Forme sauvage").act)<=0),
+    desc:"Vitesse : "+b.vit+"\n"+(b.traits?b.traits+"\n":"")+"\n"+b.atk.map(a=>"• "+a.n+" : "+(a.d?a.d+" "+a.t:a.f?a.f+" "+a.t:"pas de dégâts")+(a.e?". "+a.e:"")).join("\n")+(R&&!ok?"\n\n🔒 Pas encore accessible à ton niveau.":""),
+    play:!c?null:()=>{if(b.maison)return confirmBox("L'Ours-hibou est une règle maison : le MJ est d'accord ?",()=>transformer(c,b),"Oui, je me transforme");transformer(c,b)}}}
+function cartesFormes(c){
+  if(clv(c,"Druide")<2)return [];const R=regleForme(c);
+  if(c.forme)return [{elem:"capa",medal:"↺",flavor:"",key:"forme:__fin",type:"capacite",typeL:"Forme sauvage",nom:"Reprendre forme",icon:"🌿",eco:"bonus",sub:"Tu es : "+c.forme.nom,tags:[],cost:"",desc:"Action bonus : tu quittes ta forme sauvage et retrouves tes caractéristiques, ta CA, ta vitesse et tes attaques.",play:()=>finForme(c)}];
+  return BETES.filter(b=>formeOk(b,R)).map(b=>carteForme(b,R,c));
+}
 function deckCards(c){
   const cards=[];const used=new Set();
   c.sorts.forEach((s,i)=>{
@@ -1918,6 +2005,7 @@ function deckCards(c){
   c.dons.forEach((d,i)=>{const e=ecoOf(d.desc,"passif");const r=e!=="passif"?linkRes(c,d.nom):null;
     cards.push({elem:e==="passif"?"passif":"capa",medal:r?String(num(r.act)):(e==="passif"?"∞":"•"),flavor:(d.desc||"").slice(0,110),key:"cap:"+d.nom,type:"capacite",nom:d.nom,icon:e==="passif"?"🛡️":"🌀",eco:e,sub:r?r.nom+" : "+num(r.act)+"/"+num(r.max):(e==="passif"?"Effet permanent":""),
       tags:[],cost:r?"1 utilisation":"",empty:r&&num(r.act)<=0,desc:d.desc||"",play:e==="passif"?null:()=>{if(r){if(num(r.act)<=0){toast("Plus d'utilisation pour "+r.nom);return}r.act=num(r.act)-1;schedule(c)}toast(d.nom+" utilisé"+(r?" ("+r.act+" restant)":""));rerenderPane()}})});
+  cards.push(...cartesClasse(c),...cartesFormes(c));
   if(RC().intervention!==false)cards.push({elem:"capa",medal:"↺",flavor:"",key:"cap:__intervention",type:"capacite",nom:"Intervention",icon:"🛡️",eco:"reac",sub:"Règle de la table",tags:[],cost:"",desc:"Réaction : quand une attaque (projectile, mêlée ou sort) cible un allié juste à côté de toi, tu utilises la moitié de ton déplacement encore disponible pour t'interposer. Le MJ décide du jet et des conséquences.",play:()=>{toast("Intervention : préviens le MJ, il décide du jet");rerenderPane()}});
   return cards;
 }
@@ -2099,8 +2187,13 @@ function sortCards(c){
   if(!sorts.length)return '<div class="small mute">Aucun sort pour l\'instant. Passe en liste pour en ajouter.</div>';
   const niv=k=>k.medal==="T"?0:num(k.medal);const levels=[...new Set(sorts.map(niv))].sort((a,b)=>a-b);
   state._dealt=state._dealt||{};const dk="sv:"+c.id;const deal=state._dealt[dk]?"":" deal";state._dealt[dk]=1;let n=0;
-  return fxBtn()+levels.map(L=>'<div class="catt">'+(L?"Niveau "+L:"Tours de magie")+'</div><div class="deck'+deal+'">'+sorts.filter(k=>niv(k)===L).map(k=>cardHtml(k,true,n++,true)).join("")+'</div>').join("")+
-    '<div class="hint" style="margin-top:10px">Touche une carte pour l\'ouvrir, la lancer ou l\'épingler dans ta main. Pour ajouter ou modifier un sort, passe en liste.</div>';
+  // sorts préparés : barre de choix par niveau, cartes non préparées en retrait (les tours de magie sont toujours prêts)
+  const sIdx=k=>c.sorts.findIndex(x=>x.nom===k.key.slice(5)),si=k=>c.sorts[sIdx(k)]||{};
+  return fxBtn()+levels.map(L=>{const ks=sorts.filter(k=>niv(k)===L),np=ks.filter(k=>si(k).prep).length;
+    return '<div class="catt">'+(L?"Niveau "+L+' <span class="prep-cpt">· '+np+' préparé'+(np>1?"s":"")+' sur '+ks.length+'</span>':"Tours de magie <span class=\"prep-cpt\">· toujours prêts</span>")+'</div>'+
+      (L&&canEdit(c)?'<div class="prep-bar">'+ks.map(k=>{const i=sIdx(k),on=!!si(k).prep;return '<button class="pchip'+(on?" on":"")+'" data-act="sprep" data-i="'+i+'">'+(on?"✓ ":"○ ")+esc(si(k).nom||k.nom)+'</button>'}).join("")+'</div>':'')+
+      '<div class="deck'+deal+'">'+ks.map(k=>{const h=cardHtml(k,true,n++,true);return L&&!si(k).prep?h.replace('class="card4 ','class="card4 nonprep '):h}).join("")+'</div>'}).join("")+
+    '<div class="hint" style="margin-top:10px">✓ = sort préparé pour aujourd\'hui : touche son nom pour le préparer ou non (les cartes non préparées sont grisées). Touche une carte pour l\'ouvrir, la lancer ou l\'épingler. Pour ajouter un sort, passe en liste.</div>';
 }
 const canReact=k=>k.eco==="reac"||/reaction/.test(nrm(k.desc));
 function cardModal(c,key){
@@ -2109,12 +2202,12 @@ function cardModal(c,key){
     '<div class="parch"><div class="ptitle'+longW(k.nom)+'">'+esc(k.nom).replace(/\//g,"/<wbr>")+'</div><div class="psub">'+esc(k.sub||"")+'</div>'+
     (k.tags.length||k.cost?'<div class="ptags">'+k.tags.concat(k.cost?["Coût : "+k.cost]:[]).map(t=>'<span>'+esc(t)+'</span>').join("")+'</div>':'')+
     '<div class="pdesc">'+(esc(k.desc)||'<i>Pas de description.</i>').replace(/\n/g,"<br>")+'</div></div>'+
-    '<div class="cfoot"><span>'+TYPEL[k.type]+'</span><span>'+ECOL[k.eco]+'</span></div><i class="glare"></i></div>'+
+    '<div class="cfoot"><span>'+(k.typeL||TYPEL[k.type])+'</span><span>'+ECOL[k.eco]+'</span></div><i class="glare"></i></div>'+
     '<div class="acts"><button class="btn" data-fav>'+(fav?"★ Retirer de ma main":"☆ Mettre dans ma main")+'</button><button class="btn" data-x>Fermer</button>'+(k.play&&!readOnly?'<button class="btn pri" data-play'+(k.empty?" disabled":"")+'>'+(k.empty?"Épuisée":"Jouer")+'</button>':'')+'</div>');
   m.querySelector(".acts").insertAdjacentHTML("beforebegin",'<div class="sndline"><span>🔊 '+esc(sndLabel(soundOf(c,k)))+'</span><button class="btn sm" data-sndp>▶</button>'+(canEdit(c)?'<button class="btn sm" data-sndc>🎙️ Changer le son</button>':'')+'</div>');
   m.querySelector("[data-sndp]").onclick=()=>playSnd(soundOf(c,k),true);
   const sc=m.querySelector("[data-sndc]");if(sc)sc.onclick=()=>{m.remove();soundPicker(c,k)};
-  const rmOk=canEdit(c)&&!readOnly&&key!=="cap:__intervention";
+  const rmOk=canEdit(c)&&!readOnly&&key!=="cap:__intervention"&&!/^(cls|forme):/.test(key);
   if(rmOk)m.querySelector(".acts").insertAdjacentHTML("afterend",'<button class="btn bad" data-rmcard style="width:100%;margin-top:8px">🗑️ Retirer cette carte de la fiche</button>');
   const rc=m.querySelector("[data-rmcard]");if(rc)rc.onclick=()=>{m.remove();confirmBox("Retirer « "+k.nom+" » de la fiche de "+c.nom+" ?",()=>{
     const nm=key.slice(key.indexOf(":")+1);

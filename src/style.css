@@ -1132,3 +1132,10 @@ body:not(.avec-des) #fab-des,body:has(.modal) #fab-des,body:has(.dz-ov:not([hidd
 .rcpt input{flex:1;min-width:0;width:100%;text-align:center;padding:6px 2px!important}
 .rep-dons .rcpt{width:130px}
 .rt{font:700 17px var(--titre);color:var(--or-clair);text-align:center}.rt small{font:600 11px var(--lettre);color:var(--mute);display:block}.rt.trop{color:var(--bad)}
+
+/* ===== Sorts préparés ===== */
+.prep-cpt{font:600 13px var(--lettre);color:var(--mute);text-transform:none;letter-spacing:0}
+.prep-bar{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.pchip{all:unset;cursor:pointer;padding:5px 11px;border-radius:16px;border:1px solid rgba(212,175,107,.3);font:600 13px var(--lettre);color:var(--mute);background:rgba(7,10,22,.45)}
+.pchip.on{border-color:var(--acc);color:#d8ffe0;background:rgba(80,180,110,.18)}
+.card4.nonprep{filter:grayscale(.85) brightness(.6);opacity:.75}
