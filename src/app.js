@@ -1280,6 +1280,8 @@ function atkCalc(c){
   c.attaques.filter(a=>!isStruct(a)).map(a=>'<div class="atk"><b>'+esc(a.nom||"Attaque")+'</b><span>'+esc(a.bonus||"")+'</span><span class="mute">'+esc(a.degats||"")+'</span></div>').join("");
 }
 function passApplies(p,a){const ap=p.applique||"arme";return ap==="tout"||(ap==="arme"&&atkKind(a)==="arme")||(ap==="attaque"&&atkRoll(a))}
+const CRITS={explosif:"💥 Explosifs",double:"🎲 Doubler",max:"⬆️ Max + dés",x2:"✖️ Tout ×2"};
+const critDe=c=>CRITS[c&&c.critPerso]?c.critPerso:(G.regles&&G.regles.cfg&&CRITS[G.regles.cfg.crit]?G.regles.cfg.crit:"explosif");
 function attackModal(c,step,i){
   const m=document.querySelector(".modal.atkm")||(()=>{const x=modal("");x.classList.add("atkm");return x})();
   const box=m.querySelector(".box");
@@ -1292,12 +1294,14 @@ function attackModal(c,step,i){
       '<div class="acts"><button class="btn" data-x>Fermer</button></div>';
     box.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>attackModal(c,"dice",+b.dataset.pick));
   }else{
-    const a=c.attaques[i];const inp=state.atkIn[i]={};
+    const a=c.attaques[i];const inp=state.atkIn[i]=(state._keepIn&&state.atkIn[i])||{};state._keepIn=false;
     const ps=(a.sansPassifs?[]:(c.passifs||[])).filter(p=>passApplies(p,a)&&num(p.val));
     box.innerHTML='<h2>'+esc(a.nom)+'</h2>'+(a.carac&&atkRoll(a)&&RC().toucher!=="auto"?'<div class="small">Jet d\'attaque : <b>1d20 '+sg(atkHit(c,a))+'</b></div>':'')+(a.degats?'<div class="small mute">'+esc(a.degats)+'</div>':'')+
       '<div class="catt">Résultat de tes dés</div>'+((a.des||[]).some(d=>desDe(d.n).length)?'<button class="btn roll3d" data-roll3d>🎲 Lancer les dés</button>':'')+'<div class="dice">'+(a.des||[]).map((d,j)=>'<div class="dl"><span>'+esc(d.n||"dé")+' '+esc(d.type||"")+'</span><input type="number" inputmode="numeric" placeholder="total" data-j="'+j+'" value="'+(inp[j]??"")+'"></div>').join("")+'</div>'+
       (a.des||[]).map((d,j)=>desDe(d.n).length?'<div class="dchips" data-dg="d'+j+'" data-expr="'+esc(d.n)+'"></div>':'').join("")+
-      '<label class="row small" style="margin-top:8px"><input type="checkbox" class="tog" id="acrit" '+(inp.crit?"checked":"")+'> Coup critique ('+({double:"tu lances 2× les dés",max:"lance les dés normalement, on ajoute leur maximum",x2:"lance normalement, le total est doublé",explosif:"dés explosifs : un dé au max est relancé et ajouté, en chaîne"})[RC().crit]+')</label>'+
+      '<div class="critseg"><span class="small mute">Ta règle des critiques</span><div class="seg">'+Object.entries(CRITS).map(([k,l])=>'<button data-critp="'+k+'" class="'+(critDe(c)===k?"on":"")+'">'+l+'</button>').join("")+'</div></div>'+
+      (critDe(c)==="explosif"?'<div class="hint" id="critinfo" style="margin-top:6px">💥 Critique automatique : un dé qui fait son max explose (relancé et ajouté, en chaîne).'+(inp.crit?' <b>Critique !</b>':'')+'</div>':'')+
+      '<label class="row small" style="margin-top:8px'+(critDe(c)==="explosif"?';display:none':'')+'"><input type="checkbox" class="tog" id="acrit" '+(inp.crit?"checked":"")+'> Coup critique : 20 au jet ('+({double:"tu lances 2× les dés",max:"lance les dés normalement, on ajoute leur maximum",x2:"lance normalement, le total est doublé",explosif:""})[critDe(c)]+')</label>'+
       (()=>{const X=extrasAtk(c,a);if(!X.length)return "";inp.xs=inp.xs||{};X.forEach(x=>{if(inp.xs[x.k]===undefined)inp.xs[x.k]=!!x.def&&!(x.tour&&state.eco["x_"+x.k])});
         return '<div class="catt">Capacités de classe</div>'+X.map(x=>{const used=x.tour&&state.eco["x_"+x.k];const co=x.chat?chatOptions(c):null;if(x.chat&&!inp.chatNiv&&co.length)inp.chatNiv=co[0][0];
           return '<div class="xrow"><label class="row small"><input type="checkbox" class="tog" data-xk="'+x.k+'"'+(inp.xs[x.k]?" checked":"")+(used||(x.chat&&!co.length)?" disabled":"")+'> '+esc(x.label)+(x.n?' <b class="xn" data-xn="'+x.k+'">+'+(x.chat?chatDes(inp.chatNiv):x.n)+'</b> '+(x.types?"":esc(x.type||"")):"")+(x.fixe!==undefined?' <b>+'+x.fixe+'</b> '+esc(x.type||""):"")+(used?' <span class="mute">(déjà utilisé ce tour)</span>':'')+(x.chat&&!co.length?' <span class="mute">(plus d\'emplacement)</span>':'')+'</label>'+
@@ -1311,27 +1315,27 @@ function attackModal(c,step,i){
     box.querySelector("[data-back]").onclick=()=>attackModal(c,"list");
     {const rb=box.querySelector("[data-roll3d]");if(rb)rb.onclick=()=>{
       // critique « tu lances 2× les dés » : on double le nombre de dés
-      const fois=inp.crit&&RC().crit==="double"?2:1,liste=[],grp=[];
+      const fois=inp.crit&&critDe(c)==="double"?2:1,liste=[],grp=[];
       (a.des||[]).forEach((d,j)=>desDe(d.n,fois).forEach(t=>{liste.push(t);grp.push(j)}));
       extrasAtk(c,a).forEach(x=>{if(inp.xs&&inp.xs[x.k]&&x.n)desDe(x.chat?chatDes(inp.chatNiv):x.n,fois).forEach(t=>{liste.push(t);grp.push("x"+x.k)})});
       if(!liste.length)return;
-      plateauDes({des:liste,titre:a.nom+(fois>1?" · critique":""),explose:RC().crit==="explosif",onResult:res=>{
+      plateauDes({des:liste,titre:a.nom+(fois>1?" · critique":""),explose:critDe(c)==="explosif",onResult:res=>{
         const som={},det={};res.forEach((r,k)=>{som[grp[k]]=(som[grp[k]]||0)+r.v;const g=String(grp[k])[0]==="x"?String(grp[k]):"d"+grp[k];(det[g]=det[g]||[]).push((r.suite||[r.v]).slice())});
         Object.assign(inp.det,det);
         Object.entries(som).forEach(([j,v])=>{if(j[0]==="x"){const k=j.slice(1);inp["x_"+k]=v;const e=box.querySelector('[data-xj="'+k+'"]');if(e)e.value=v;return}inp[j]=v;const e=box.querySelector('[data-j="'+j+'"]');if(e)e.value=v});
-        if(RC().crit==="explosif"&&res.some(r=>r.explo)){inp.crit=true;const cb=box.querySelector("#acrit");if(cb)cb.checked=true}
-        peindreTout();
+        if(critDe(c)==="explosif"&&res.some(r=>r.explo)){inp.crit=true;const cb=box.querySelector("#acrit");if(cb)cb.checked=true}
+        peindreTout();majCrit();
       }});
     }}
     // ---- cases par dé : chaque dé a sa case ; un dé au max ouvre une case d'explosion (règle des dés explosifs), le total se fait tout seul ----
     inp.det=inp.det||{};
-    const explo=()=>RC().crit==="explosif",fDes=()=>inp.crit&&RC().crit==="double"?2:1;
+    const explo=()=>critDe(c)==="explosif",fDes=()=>inp.crit&&critDe(c)==="double"?2:1;
     const totEl=g=>g[0]==="d"?box.querySelector('[data-j="'+g.slice(1)+'"]'):box.querySelector('[data-xj="'+g.slice(1)+'"]');
     const setTot=(g,v)=>{if(g[0]==="d")inp[g.slice(1)]=v;else{inp["x_"+g.slice(1)]=v;if(v!==""){inp.xs[g.slice(1)]=true;const cb=box.querySelector('[data-xk="'+g.slice(1)+'"]');if(cb)cb.checked=true}}const e=totEl(g);if(e)e.value=v};
     const peindre=(el,focus)=>{const g=el.dataset.dg,faces=desDe(el.dataset.expr,fDes()),ch=inp.det[g]=(inp.det[g]||[]).slice(0,faces.length);
       el.innerHTML=faces.map((f,i)=>{const c=ch[i]=ch[i]||[""];let h='';
         c.forEach((v,s)=>{const max=explo()&&num(v)===f;h+=(s?'<span class="dboom">💥</span>':'')+'<input type="number" inputmode="numeric" min="1" max="'+f+'" class="'+(max?"dmax":"")+'" data-dd="'+g+'|'+i+'|'+s+'" placeholder="d'+f+'" value="'+(v===""?"":v)+'">'});
-        if(explo()&&c.length&&num(c[c.length-1])===f){h+='<span class="dboom">💥</span><input type="number" inputmode="numeric" min="1" max="'+f+'" data-dd="'+g+'|'+i+'|'+c.length+'" placeholder="relance">'}
+        if(explo()&&c.length&&num(c[c.length-1])===f){h+='<span class="dboom">💥</span><input type="number" inputmode="numeric" min="1" max="'+f+'" data-dd="'+g+'|'+i+'|'+c.length+'" placeholder="d'+f+'" class="drel">'}
         return '<span class="dch">'+h+'</span>'}).join("");
       el.querySelectorAll("[data-dd]").forEach(e=>e.oninput=()=>{const [gg,i,st]=e.dataset.dd.split("|"),f=faces[+i],c=inp.det[gg][+i];let v=e.value===""?"":Math.max(1,Math.min(f,num(e.value)));
         c[+st]=v;if(!(explo()&&v===f))c.length=+st+1;// plus de max : la chaîne s'arrête là
@@ -1341,12 +1345,15 @@ function attackModal(c,step,i){
         const nxt=v===f&&explo()?gg+"|"+i+"|"+(+st+1):gg+"|"+(+i+1)+"|0";peindre(el,v===""?null:nxt)});
       if(focus){const n=el.querySelector('[data-dd="'+focus+'"]');if(n)n.focus()}};
     const peindreTout=()=>box.querySelectorAll(".dchips").forEach(el=>peindre(el));peindreTout();
+    const majCrit=()=>{const ci=box.querySelector("#critinfo");if(ci){const b=ci.querySelector("b");if(inp.crit&&!b)ci.insertAdjacentHTML("beforeend",' <b>Critique !</b>');if(!inp.crit&&b)b.remove()}};
+    box.addEventListener("input",()=>setTimeout(majCrit,0));
+    box.querySelectorAll("[data-critp]").forEach(bt=>bt.onclick=()=>{if(!canEdit(c))return toast("Lecture seule");c.critPerso=bt.dataset.critp;schedule(c);inp.det={};inp.crit=false;inp.critAuto=false;state._keepIn=true;attackModal(c,"dice",i);toast("Règle des critiques de "+c.nom+" : "+CRITS[c.critPerso])});
     box.querySelectorAll("[data-j]").forEach(e=>e.oninput=()=>{inp[e.dataset.j]=e.value});
     box.querySelectorAll("[data-xj]").forEach(e=>e.oninput=()=>{inp["x_"+e.dataset.xj]=e.value;if(e.value!==""){inp.xs[e.dataset.xj]=true;const cb=box.querySelector('[data-xk="'+e.dataset.xj+'"]');if(cb)cb.checked=true}});
     box.querySelectorAll("[data-xk]").forEach(e=>e.onchange=()=>{inp.xs[e.dataset.xk]=e.checked});
     box.querySelectorAll("[data-xt]").forEach(e=>e.onchange=()=>{inp["xt_"+e.dataset.xt]=e.value});
     {const sc=box.querySelector("[data-chat]");if(sc)sc.onchange=()=>{inp.chatNiv=sc.value;const b=box.querySelector('[data-xn="chat"]');if(b)b.textContent="+"+chatDes(sc.value)}}
-    box.querySelector("#acrit").onchange=e=>{inp.crit=e.target.checked;if(RC().crit==="double")peindreTout()};
+    box.querySelector("#acrit").onchange=e=>{inp.crit=e.target.checked;if(critDe(c)==="double")peindreTout()};
     {const ai=box.querySelector("#aint");if(ai)ai.onchange=e=>{inp.intense=e.target.checked;if(inp.intense){inp.crit=true;box.querySelector("#acrit").checked=true}}}
     let entry=null;
     box.querySelector("[data-go]").onclick=()=>{
@@ -1368,7 +1375,7 @@ function computeAtk(c,i,ps,spend){
   const a=c.attaques[i];const inp=state.atkIn[i]||{};const lines=[];const byType={};const notes=[];
   const mainType=(a.des&&a.des[0]&&a.des[0].type)||"";
   const add=(label,v,type)=>{if(!v)return;lines.push([label,v,type||""]);const t=type||"(arme)";byType[t]=(byType[t]||0)+v};
-  const cm=RC().crit;(a.des||[]).forEach((d,j)=>{add("Dés "+(d.n||"")+(inp.crit&&cm==="double"?" (critique)":""),num(inp[j]),d.type||mainType);
+  const cm=critDe(c);(a.des||[]).forEach((d,j)=>{add("Dés "+(d.n||"")+(inp.crit&&cm==="double"?" (critique)":""),num(inp[j]),d.type||mainType);
     if(inp.crit&&cm==="max"){const mx=String(d.n||"").replace(/\s/g,"").split("+").reduce((s,t)=>{const m=t.match(/^(\d*)d(\d+)$/i);return s+(m?(num(m[1])||1)*num(m[2]):0)},0);add("Critique : "+(d.n||"dés")+" au max",mx,d.type||mainType)}});
   if(inp.intense)notes.push("🎯 Lancer intense : réussite critique, sans modificateur au jet.");
   extrasAtk(c,a).forEach(x=>{if(!(inp.xs&&inp.xs[x.k]))return;const xty=inp["xt_"+x.k]||x.type||mainType;if(x.n)add(x.label.replace(/ \(.*\)$/,"")+(x.chat?" ("+chatDes(inp.chatNiv)+")":""),num(inp["x_"+x.k]),xty);if(x.fixe)add(x.label.replace(/ ·.*$/,""),x.fixe,xty);if(x.note)notes.push(x.note);
@@ -2529,7 +2536,7 @@ function combatSheet(c){
     '<div class="catt">Emplacements de sorts</div>'+(slotRows||'<div class="small mute">Aucun emplacement renseigné.</div>')+
     (canCalc&&(noSlots||state.showCalc)?'<button class="btn add" data-act="slotcalc">✨ Calculer mes emplacements (règles D&D) : '+esc(slotText(r))+'</button>':'')+
     '<div class="catt">États</div><div class="chips">'+ETATS.map(e=>'<button class="chip '+(c.etats.includes(e)?"on":"")+'" data-etat="'+e+'">'+e+'</button>').join("")+'</div>'+
-    '<details class="don rules"><summary>📜 Règles de la table</summary><div class="small">'+REGLAGES.map(([k,t,sub,opts,ex])=>'<div style="margin:6px 0"><b>'+t+'</b> : '+(ex[String(RC()[k])]||"")+'</div>').join("")+Object.values((G.regles&&G.regles.items)||{}).sort((a,b)=>num(a.ord)-num(b.ord)).map(r=>'<div style="margin:6px 0"><b>'+esc(r.titre)+'</b> : '+esc(r.texte).replace(/\n/g,"<br>")+'</div>').join("")+'</div></details>'+
+    '<details class="don rules"><summary>📜 Règles de la table</summary><div class="small">'+REGLAGES.map(([k,t,sub,opts,ex])=>'<div style="margin:6px 0"><b>'+t+'</b> : '+(k==="crit"?"chaque joueur choisit sa règle dans la fenêtre d'attaque. "+esc(c.nom)+" : "+CRITS[critDe(c)]+".":ex[String(RC()[k])]||"")+'</div>').join("")+Object.values((G.regles&&G.regles.items)||{}).sort((a,b)=>num(a.ord)-num(b.ord)).map(r=>'<div style="margin:6px 0"><b>'+esc(r.titre)+'</b> : '+esc(r.texte).replace(/\n/g,"<br>")+'</div>').join("")+'</div></details>'+
     '<button class="btn" data-act="short" style="width:100%;margin-top:14px">☕ Repos court</button></div>';
 }
 function castSpell(c,i,after){

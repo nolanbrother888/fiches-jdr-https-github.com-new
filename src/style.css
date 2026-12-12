@@ -1154,3 +1154,8 @@ body:not(.avec-des) #fab-des,body:has(.modal) #fab-des,body:has(.dz-ov:not([hidd
 .dchips input.dmax{border-color:var(--or,#d4af6b);color:var(--or-clair,#f1d58a);box-shadow:0 0 6px rgba(241,213,138,.45)}
 .dchips .dboom{font-size:12px}
 .xrow .dchips{flex-basis:100%}
+.critseg{margin-top:10px}.critseg .seg{margin-top:4px}.critseg .seg button{font-size:12px;padding:6px 4px}
+.dchips input.drel{border-style:dashed;border-color:var(--or-clair,#f1d58a)}
+/* Règles de la table sur fond parchemin : texte foncé lisible */
+body.bgparch details.rules .small,body.bgparch details.rules .small div,body.bgparch details.rules .small b{color:#2c1d0d!important}
+body.bgparch details.rules .small b{color:#1d3f73!important}
