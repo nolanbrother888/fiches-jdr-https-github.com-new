@@ -306,3 +306,14 @@ body.neo.at-home .nhero-btn,body.neo.at-home .nvide{display:block;margin-top:22v
 .nh-top.noimg .nh-id p,.nh-top.noimg .nh-xp span{color:var(--ink2)}
 .nh-top.noimg .xbar{background:rgba(90,60,30,.18);border-color:#6b4a24}
 .nh-top.noimg .nh-ini{background:radial-gradient(circle at 40% 30%,#fbf3df,#e2cfa4);color:var(--brun);border-color:#6b4a24;box-shadow:0 0 0 3px rgba(240,226,196,.8),0 0 0 4px rgba(107,74,36,.4)}
+
+/* ---- Icônes d'objets (Game-icons.net) gravées à l'encre brune ---- */
+.gico{display:block;width:100%;height:100%;color:#4a3018}
+.gico path{fill:currentColor}
+.nr-img .gico{width:32px;height:32px}
+body.neo .pp-ico{filter:none;display:grid;place-items:center}
+body.neo .pp-ico .gico{width:34px;height:34px;color:#5a3a1a}
+body.neo .pp-ico.vide .gico{color:rgba(90,58,26,.42)}
+body.neo .modal h2 .gico{display:inline-block;width:26px;height:26px;vertical-align:-5px}
+body.neo .modal .bib .gico{width:30px;height:30px}
+.nd-cred{display:block;margin-top:8px;font:600 11px var(--lettre);color:var(--mute);opacity:.85}

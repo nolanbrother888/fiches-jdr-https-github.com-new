@@ -61,3 +61,22 @@ export const gem = col => '<svg class="ngem" viewBox="0 0 24 28" aria-hidden="tr
 // barre du bas de la fiche (le reste est dans le menu latéral)
 export const NEO_BAR = ["id", "inv", "comp", "sorts", "notes"];
 export const NEO_TAB_LAB = { id: "Résumé", inv: "Équipement", comp: "Compétences", notes: "Journal", car: "Caractéristiques" };
+
+// ---- Icônes d'objets façon jeu de rôle médiéval (Game-icons.net, CC BY 3.0) ----
+import { GI, GI_TYPE, GI_NOM } from "./neo-icones.js";
+const sansAccent = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const giSvg = n => '<svg class="gico" viewBox="0 0 512 512" aria-hidden="true">' + (GI[n] || GI.swap_bag || "") + "</svg>";
+// l'icône vient d'abord du nom (katana, sablier…), sinon du type d'objet
+// les matières (pierre, cristal…) ne priment pas sur un type porté précis : « Anneau de pierre » reste un anneau
+const MATIERE = new Set(["cut-diamond", "crystal-cluster", "rune-stone"]);
+const trouve = (t, type) => { for (const [re, ic] of GI_NOM) if (new RegExp("\\b(" + re + ")s?\\b").test(t) && !(MATIERE.has(ic) && type && type !== "divers")) return ic; return null; };
+export function objIco(x, type) {
+  // 1) le nom de l'objet (Sablier Astral, Lance de Narzhul…)
+  let ic = trouve(sansAccent(x && x.nom), type);
+  // 2) pour une arme ou un objet sans type précis, sa description (« katana », « épée »…)
+  if (!ic && (type === "arme" || type === "divers")) ic = trouve(sansAccent(x && (x.note || "")).slice(0, 160), type);
+  return giSvg(ic || GI_TYPE[type] || GI_TYPE.divers);
+}
+const SLOT_ICO = { md: "broadsword", mg: "round-shield", anneau1: "diamond-ring", anneau2: "diamond-ring" };
+export const slotIco = s => giSvg(SLOT_ICO[s[0]] || GI_TYPE[s[3][0]] || GI_TYPE.divers);
+export const GI_CREDIT = "Icônes d'objets : Game-icons.net (Lorc, Delapouite et contributeurs), CC BY 3.0";
