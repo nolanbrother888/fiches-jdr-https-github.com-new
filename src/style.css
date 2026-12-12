@@ -1147,3 +1147,10 @@ body:not(.avec-des) #fab-des,body:has(.modal) #fab-des,body:has(.dz-ov:not([hidd
 .t-objet{--cc:#4fc3a1;--cb1:#163a32;--cb2:#0c1d19;--rib:#2a8a6e;--rib2:#14503f}
 .it-img{width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:none;cursor:pointer}
 .it-note{width:100%;min-height:34px;resize:vertical;font-size:13px;line-height:1.35}
+/* cases par dé (dés explosifs) */
+.dchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;width:100%}
+.dchips .dch{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:9px;background:rgba(0,0,0,.18)}
+.dchips input{width:46px;text-align:center;padding:5px 2px;font-size:15px;font-weight:700}
+.dchips input.dmax{border-color:var(--or,#d4af6b);color:var(--or-clair,#f1d58a);box-shadow:0 0 6px rgba(241,213,138,.45)}
+.dchips .dboom{font-size:12px}
+.xrow .dchips{flex-basis:100%}
