@@ -659,6 +659,8 @@ app.addEventListener("change",e=>{
   if(el.dataset.msgperm!==undefined){if(!estMJ()||!remote)return;const k=el.dataset.msgperm;const L=MSG_OK.filter(x=>x!==k);if(el.checked)L.push(k);MSG_OK=L;
     fs.setDoc(fs.doc(remote.db,"roles","messagerie"),{paires:L}).catch(()=>{toast("Autorisation non enregistrée");el.checked=!el.checked});return}
   if(!el.dataset.k||!c)return;
+  if(/\.bonus\.\d+\.v$/.test(el.dataset.k)){rerenderPane();derive();return}
+  {const mb=el.dataset.k.match(/^(.*\.bonus\.\d+)\.k$/);if(mb){const b=getP(c,mb[1]);if(b){b.v=STAT_OUI.includes(b.k)?1:(STAT_TXT.includes(b.k)||STAT_DE(b.k))?"":0;schedule(c)}rerenderPane();derive();return}}
   {const mk=el.dataset.k.match(/^classes\.(\d+)\.(niv|nom|sous)$/);if(mk)annonceNiveau(c,+mk[1])}
   if(el.tagName==="SELECT"||el.type==="checkbox"){if(el.dataset.rr!==undefined||el.dataset.k==="maitriseAuto"||el.dataset.k==="armure")rerenderPane()}
 });
@@ -2286,7 +2288,7 @@ function particuHTML(c){const ed=canEdit(c)&&!readOnly,L=c.particu||[],res=bonus
     (ed?'<button class="btn add" data-act="addpart">+ Particularité</button>':'')+'</div>'}
 function statsEdit(base,L,ed,addAttr){const grp=[...new Set(BONUS_STATS.map(x=>x[2]))];
   return '<div class="pstats">'+(L||[]).map((b,j)=>'<span class="pstat"><select data-k="'+base+'.bonus.'+j+'.k" data-rr>'+grp.map(g=>'<optgroup label="'+g+'">'+BONUS_STATS.filter(x=>x[2]===g).map(([k,l])=>'<option value="'+k+'"'+(b.k===k?" selected":"")+'>'+l+'</option>').join("")+'</optgroup>').join("")+'</select>'+
-    (STAT_OUI.includes(b.k)?'<span class="small mute">actif</span>':STAT_TXT.includes(b.k)||STAT_DE(b.k)?'<input type="text" data-k="'+base+'.bonus.'+j+'.v" data-rr value="'+esc(String(b.v??""))+'" placeholder="'+(b.k==="autre"?"ex : vision dans le noir":"ex : 2 ou 1d6")+'" style="width:'+(b.k==="autre"?"150px":"70px")+'">':'<input type="number" data-k="'+base+'.bonus.'+j+'.v" data-t="n" data-rr value="'+num(b.v)+'">')+
+    (STAT_OUI.includes(b.k)?'<span class="small mute">actif</span>':STAT_TXT.includes(b.k)||STAT_DE(b.k)?'<input type="text" data-k="'+base+'.bonus.'+j+'.v" value="'+esc(String(b.v??""))+'" placeholder="'+(b.k==="autre"?"ex : vision dans le noir":"ex : 2 ou 1d6")+'" style="width:'+(b.k==="autre"?"150px":"70px")+'">':'<input type="number" inputmode="numeric" data-k="'+base+'.bonus.'+j+'.v" data-t="n" value="'+num(b.v)+'">')+
     '<button class="del" data-rm="'+base+'.bonus.'+j+'">✕</button></span>').join("")+(ed?'<button class="btn sm" '+addAttr+'>+ Stat</button>':'')+'</div>'}
 function cartesParticu(c){return (c.particu||[]).filter(p=>p.nom).map(p=>{const act=p.passif===false,bl=(p.bonus||[]).map(bonusLigne).filter(Boolean);
   return {elem:act?"capa":"passif",medal:act?"⚡":"✦",flavor:p.desc||"",key:"part:"+p.nom,type:"capacite",typeL:"Particularité",nom:p.nom,icon:"✦",eco:act?ecoOf(p.desc||"","action"):"passif",
@@ -2303,6 +2305,7 @@ function formeAjoutHTML(b){const L=persos().filter(c=>canEdit(c)&&clv(c,"Druide"
     L.map(c=>{const deja=(c.formesPerso||[]).some(x=>nrm(x.nom)===nrm(b.nom));return '<button class="btn" data-addforme="'+c.id+'" style="width:100%;margin-bottom:6px">'+(deja?"✓ Déjà dans les formes de ":"🐾 Ajouter à ")+esc(c.nom)+'</button>'}).join("")}
 function objActsHTML(i){const c=cur();if(!c)return "";const x=c.items[i];if(!x)return "";const sl=slotDe(c,x),ed=canEdit(c)&&!readOnly;if(!ed)return sl?'<div class="small mute" style="margin-top:8px">🧍 Porté : '+SLOTS.find(z=>z[0]===sl)[1]+'</div>':"";
   return '<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">'+(sl?'<button class="btn" data-ouneq="'+sl+'" style="flex:1">Retirer ('+SLOTS.find(z=>z[0]===sl)[1]+')</button>':('<button class="btn pri" data-oeq="'+i+'" style="flex:1">🧍 Équiper</button>'))+
+    '<button class="btn" data-ostats="'+i+'" style="flex:1">✏️ Stats et détails</button>'+
     '<select data-otype="'+i+'" style="flex:1" title="Type d\'objet">'+TYPES_OBJ.map(t=>'<option value="'+t[0]+'"'+(typeObj(x)===t[0]?" selected":"")+'>'+t[2]+' '+t[1]+'</option>').join("")+'</select></div>'}
 function featModal(k){
   const m=modal('<div class="card4 bigc t-'+k.type+'">'+artHtml(k)+'<div class="ribbon"><div class="medal">'+esc(k.medal)+'</div><div class="ecoic e-'+k.eco+'">'+ECOI[k.eco]+'</div></div>'+
@@ -2311,6 +2314,9 @@ function featModal(k){
     '<div class="pdesc">'+esc(k.desc).replace(/\n/g,"<br>")+'</div></div><div class="cfoot"><span>'+(k.typeL||TYPEL[k.type])+'</span><span>'+ECOL[k.eco]+'</span></div><i class="glare"></i></div>'+
     (k.bete&&!readOnly?formeAjoutHTML(k.bete):'')+(k.idx!==undefined?objActsHTML(k.idx):'')+
     '<div class="acts">'+(k.carte?'<button class="btn" data-orig>🖼️ Carte originale</button>':'')+'<button class="btn" data-x>Fermer</button></div>');
+  m.querySelectorAll("[data-ostats]").forEach(b=>b.onclick=()=>{const c=cur(),i=+b.dataset.ostats,x=c&&c.items[i];if(!x)return;m.remove();
+    state.invTab=(INV_TABS.find(t=>t[2]&&t[2].includes(typeObj(x)))||["tout"])[0];state.invView="liste";rerenderPane();
+    setTimeout(()=>{const r=document.querySelector('[data-k="items.'+i+'.nom"]');if(r){const it=r.closest(".it");it.scrollIntoView({block:"center"});it.classList.add("flash")}},60)});
   m.querySelectorAll("[data-oeq]").forEach(b=>b.onclick=()=>{const c=cur();m.remove();choixEquip(c,+b.dataset.oeq)});
   m.querySelectorAll("[data-ouneq]").forEach(b=>b.onclick=()=>{const c=cur();m.remove();desequiper(c,b.dataset.ouneq)});
   m.querySelectorAll("[data-otype]").forEach(sel=>sel.onchange=()=>{const c=cur(),x=c&&c.items[+sel.dataset.otype];if(!x)return;x.type=sel.value;const sl=slotDe(c,x);if(sl&&!SLOTS.find(z=>z[0]===sl)[3].includes(x.type)){c.equip=Object.assign({},c.equip);delete c.equip[sl]}schedule(c);rerenderPane();toast("Type : "+typeL(x.type)[1])});
