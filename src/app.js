@@ -66,7 +66,14 @@ function violettePreset(c){
   E("de Feu","feu");E("d'Air","foudre");E("d'Eau","froid");E("de Terre","contondant");
   c.vioV=VIO_V;
 }
-function normPerso(c){const b=blank();for(const k in b){if(c[k]===undefined)c[k]=b[k]}if(!Array.isArray(c.slots)||c.slots.length<9)c.slots=b.slots;
+function nettoieBete(p){if(p.forme||!Array.isArray(p.attaques))return p;
+  const sig=new Set(betesDe(p).flatMap(b=>b.atk.filter(a=>a.e).map(a=>nrm(a.n)+"|"+nrm(a.e))));
+  const L=p.attaques.filter(a=>!(a&&a.kind==="arme"&&sig.has(nrm(a.nom||"")+"|"+nrm(a.degats||""))));
+  if(L.length!==p.attaques.length)p.attaques=L;
+  // un perso sans aucune attaque reçoit les attaques de base de sa classe (ex. druide : Bâton)
+  if(!p.attaques.length&&Array.isArray(p.classes))p.classes.forEach(x=>{if(CLASSES_2024[x.nom]&&num(x.niv))kitClasse(x.nom).forEach(k=>{if(!p.attaques.some(z=>z.nom===k.nom)){k.jetAttaque=RC().toucher!=="auto"&&k.kind!=="autre";p.attaques.push(k)}})});
+  return p}
+function normPerso(c){const b=blank();for(const k in b){if(c[k]===undefined)c[k]=b[k]}nettoieBete(c);if(!Array.isArray(c.slots)||c.slots.length<9)c.slots=b.slots;
   // Kuroi Ventus : le pouvoir d'arrêt du temps s'appelle Tokidome
   const OLDKV="Kuroi Ventus (katana ancestral)",NEWKV="Kuroi Ventus (Tokidome)";
   if(Array.isArray(c.dons))c.dons.forEach(d=>{if(d&&d.nom===OLDKV)d.nom=NEWKV});
@@ -1079,7 +1086,9 @@ const betesDe=c=>(c.formesPerso||[]).map(b=>Object.assign({},b,{perso:1})).conca
 function atkBete(a){return {nom:a.n,kind:"arme",main:"",carac:a.c,bonusToucher:0,maitrise:true,modDegats:!a.f&&!!a.d,jetAttaque:RC().toucher!=="auto",des:a.d?[{n:a.d,type:a.t}]:[],fixe:a.f?[{label:"Dégâts",val:a.f,type:a.t}]:[],pct:[],cout:"",degats:a.e||""}}
 function transformer(c,b){
   const R=regleForme(c);if(!depense(c,"Forme sauvage"))return;
-  c.forme={nom:b.nom,depuis:Date.now(),heures:R.heures,traits:b.traits||"",sauve:{car:{for:c.car.for,dex:c.car.dex,con:c.car.con},ca:c.ca,vitesse:c.vitesse,attaques:c.attaques,res:{physique:(c.res||{}).physique,magique:(c.res||{}).magique},temp:num(c.pv.temp)},pvForme:!!b.pvNiv};
+  // déjà transformé : on garde la sauvegarde de la vraie forme, sinon les attaques de la bête remplaceraient celles du perso
+  const dej=c.forme&&c.forme.sauve;
+  c.forme={nom:b.nom,depuis:Date.now(),heures:R.heures,traits:b.traits||"",sauve:dej||{car:{for:c.car.for,dex:c.car.dex,con:c.car.con},ca:c.ca,vitesse:c.vitesse,attaques:c.attaques,res:{physique:(c.res||{}).physique,magique:(c.res||{}).magique},temp:num(c.pv.temp)},pvForme:!!b.pvNiv};
   c.car.for=b.for;c.car.dex=b.dex;c.car.con=b.con;c.ca=caForme(c,b,R);c.vitesse=parseFloat(String(b.vit).replace(",","."))||c.vitesse;
   if(b.res){c.res=c.res||{};if(b.res.physique!==undefined)c.res.physique=b.res.physique;if(b.res.magique!==undefined)c.res.magique=b.res.magique}
   c.attaques=b.atk.map(atkBete);
