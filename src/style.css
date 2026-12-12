@@ -1187,3 +1187,9 @@ body.bgparch details.rules .small b{color:#1d3f73!important}
 .pp-tete,.pp-torse,.pp-ceinture,.pp-jambes,.pp-pieds{background:rgba(10,14,28,.12)}
 .pp-sil{color:rgba(212,175,107,.38);z-index:0;height:92%}
 @media (min-width:700px){.poupee{max-width:520px;margin-left:auto;margin-right:auto}}
+/* particularités physiques */
+.pbonus{padding:8px 10px;border-radius:10px;background:rgba(212,175,107,.12);border:1px solid rgba(212,175,107,.35);margin-bottom:8px;font-size:13px}
+.pstats{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.pstat{display:inline-flex;gap:4px;align-items:center;background:rgba(0,0,0,.2);border-radius:9px;padding:3px}
+.pstat select{max-width:150px;font-size:12px;padding:4px}.pstat input{width:56px;text-align:center;padding:4px}
+.pbon{color:#f1d58a;text-align:center;margin-top:3px}

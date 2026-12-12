@@ -84,8 +84,8 @@ function normPerso(c){const b=blank();for(const k in b){if(c[k]===undefined)c[k]
   return c}
 const level=c=>Math.max(1,c.classes.reduce((a,x)=>a+num(x.niv),0));
 const prof=c=>c.maitriseAuto?2+Math.floor((level(c)-1)/4):num(c.maitrise);
-const skillTot=(c,k,a)=>mod(c.car[a])+prof(c)*num(c.comp[k]||0)+num(c.compBonus[k]||0);
-const saveTot=(c,a)=>mod(c.car[a])+(c.sauv[a]?prof(c):0);
+const skillTot=(c,k,a)=>mod(carE(c,a))+prof(c)*num(c.comp[k]||0)+num(c.compBonus[k]||0);
+const saveTot=(c,a)=>mod(carE(c,a))+(c.sauv[a]?prof(c):0);
 const classLine=c=>c.classes.filter(x=>x.nom).map(x=>x.nom+" "+x.niv).join(" / ")||"Sans classe";
 
 // ---------- Stockage partagé (Firebase) ----------
@@ -417,7 +417,7 @@ function homePane(){
       const sl=c.slots.map((s,i)=>num(s.max)?'<span class="sl">'+(i+1)+' : '+Math.max(0,num(s.max)-num(s.used))+'/'+num(s.max)+'</span>':'').join("")+(num(c.pacte.max)?'<span class="sl">Pacte : '+Math.max(0,num(c.pacte.max)-num(c.pacte.used))+'/'+num(c.pacte.max)+'</span>':'');
       return '<div class="card mjc" style="border-left:5px solid '+c.couleur+'"><div class="row" style="gap:10px">'+avatar(c,44)+'<div style="flex:1;min-width:0"><button class="lnk" data-open="'+c.id+'">'+esc(c.nom)+'</button><div class="small mute">'+esc(classLine(c))+(c.joueur?' · '+esc(c.joueur):'')+'</div></div></div>'+
         '<div class="bar" style="margin-top:10px;height:20px"><i style="width:'+(p*100)+'%;background:'+barColor(p)+'"></i><div class="t">'+c.pv.act+' / '+c.pv.max+(num(c.pv.temp)?' (+'+c.pv.temp+')':'')+'</div></div>'+
-        '<div class="stats4">'+defCell(c)+'<div><small>Init</small><b>'+sg(mod(c.car.dex)+num(c.initBonus))+'</b></div><div><small>Perc. pass.</small><b>'+(10+skillTot(c,"perception","sag"))+'</b></div><div><small>DD sorts</small><b>'+(8+prof(c)+mod(c.car[c.sortCar]))+'</b></div></div>'+
+        '<div class="stats4">'+defCell(c)+'<div><small>Init</small><b>'+sg(mod(carE(c,"dex"))+num(c.initBonus))+'</b></div><div><small>Perc. pass.</small><b>'+(10+skillTot(c,"perception","sag"))+'</b></div><div><small>DD sorts</small><b>'+(8+prof(c)+mod(carE(c,c.sortCar)))+'</b></div></div>'+
         (c.etats.length||c.epuisement?'<div class="chips" style="margin-top:8px">'+c.etats.map(e=>'<span class="chip on">'+esc(e)+'</span>').join("")+(c.epuisement?'<span class="chip on" style="background:var(--bad);border-color:var(--bad)">Épuisement '+c.epuisement+'</span>':'')+'</div>':'')+
         (sl?'<div class="small" style="margin-top:8px">✨ '+sl+'</div>':'')+
         (c.inspiration?'<div class="small" style="margin-top:4px">⭐ Inspiration : '+c.inspiration+'</div>':'')+
@@ -483,7 +483,7 @@ function pane0(c){
 
   case "car": return '<div class="card"><h3>Caractéristiques</h3><div class="ab">'+ABS.map(([k,n])=>
     '<div class="abil"><div class="nm">'+n+'</div><div class="md" data-d="mod:'+k+'"></div><div class="ring"><i data-d="ring:'+k+'"></i></div>'+
-    '<div class="step"><button data-inc="car.'+k+'" data-v="-1">−</button><input type="number" data-k="car.'+k+'" data-t="n" value="'+c.car[k]+'"><button data-inc="car.'+k+'" data-v="1">+</button></div>'+
+    '<div class="step"><button data-inc="car.'+k+'" data-v="-1">−</button><input type="number" data-k="car.'+k+'" data-t="n" value="'+c.car[k]+'"><button data-inc="car.'+k+'" data-v="1">+</button></div>'+(bonusP(c,"car."+k)?'<div class="small pbon">'+(bonusP(c,"car."+k)>0?"+":"")+bonusP(c,"car."+k)+' particularité = '+carE(c,k)+'</div>':'')+
     '<label class="sv"><input type="checkbox" class="tog" data-k="sauv.'+k+'" '+(c.sauv[k]?"checked":"")+'> JS <b data-d="save:'+k+'"></b></label></div>').join("")+'</div>'+
     '<div class="hint">Total des caracs : <b data-d="sum"></b> · Le rond vert sous chaque carac = maîtrise du jet de sauvegarde.</div></div>'+repartitionHTML(c)+
     '<div class="card"><h3>Bonus de maîtrise</h3><div class="row"><div class="big" style="grid-template-columns:1fr;flex:0 0 90px"><div><div class="v" data-d="prof"></div></div></div>'+
@@ -502,7 +502,7 @@ function pane0(c){
     (dm==="pct"?'<div class="big" style="grid-template-columns:1fr 1fr"><div><div class="small mute">Armure physique %</div><input type="number" min="0" max="'+cap+'" data-k="res.physique" data-t="n" value="'+resPct(c,"physique")+'"></div><div><div class="small mute">Armure magique %</div><input type="number" min="0" max="100" data-k="res.magique" data-t="n" value="'+resPct(c,"magique")+'"></div></div>'+
       '<div class="hint" data-d="defhint" style="margin-top:8px">'+defHint(c)+'</div>'+
       '<label class="f" style="margin-top:10px">Type d\'armure</label><select data-k="armure" data-rr>'+Object.keys(ARMORS).map(a=>'<option '+(c.armure===a?"selected":"")+'>'+a+'</option>').join("")+'</select><div class="hint">Armure physique maximum avec ce type : '+cap+' %.</div>'
-     :'<div class="big" style="grid-template-columns:1fr"><div><div class="small mute">Classe d\'armure (CA)</div><input type="number" data-k="ca" data-t="n" value="'+c.ca+'"></div></div><div class="hint" style="margin-top:8px">Défense classique : une attaque touche si son jet atteint la CA. Les dégâts sont pris en entier.</div>')+'</div>'+
+     :'<div class="big" style="grid-template-columns:1fr"><div><div class="small mute">Classe d\'armure (CA)</div><input type="number" data-k="ca" data-t="n" value="'+c.ca+'">'+(bonusP(c,"ca")?'<div class="small pbon">+'+bonusP(c,"ca")+' particularité = '+(num(c.ca)+bonusP(c,"ca"))+'</div>':'')+'</div></div><div class="hint" style="margin-top:8px">Défense classique : une attaque touche si son jet atteint la CA. Les dégâts sont pris en entier.</div>')+'</div>'+
     '<div class="card"><div class="big" style="grid-template-columns:repeat('+(dm==="pct"?3:2)+',1fr)">'+(dm==="pct"?'<div><div class="small mute">CA</div><input type="number" data-k="ca" data-t="n" value="'+c.ca+'"></div>':'')+'<div><div class="small mute">Initiative</div><div class="v" data-d="init"></div></div><div><div class="small mute">Vitesse (m)</div><input type="number" data-k="vitesse" data-t="n" value="'+c.vitesse+'"></div></div>'+
     '<div class="grid g2" style="margin-top:10px">'+F("Bonus d'initiative","initBonus",c,"number",'data-t="n"')+F("Dés de vie","desVie",c,"text",'placeholder="ex : 3d10 + 8d8"')+'</div></div>'+
     '<div class="card"><h3>Jets contre la mort</h3>'+(RC().mort==="maison"?'<div class="hint" style="margin:-4px 0 8px">DD du prochain jet : <b style="font-size:18px">'+(10+num(c.tombe0)+num(c.dsSucc)+num(c.dsEch))+'</b> (10, +1 par jet déjà fait, +1 par fois où tu es déjà tombé à 0 PV)</div>':'')+'<div class="row" style="justify-content:space-between"><span class="small">Succès</span><div class="pips">'+[1,2,3].map(i=>'<button class="pip '+(c.dsSucc>=i?"on":"")+'" data-pip="dsSucc" data-v="'+i+'"></button>').join("")+'</div>'+
@@ -542,7 +542,7 @@ function pane0(c){
     '<button class="btn add" data-push="monnaieCustom">+ Autre monnaie</button></div>'+
     '<div class="card"><h3>Objets</h3><div class="row small"><span style="flex:1">Objets magiques équipés : <b style="color:'+(mag>c.maxMagEquip?"var(--bad)":"var(--acc)")+'">'+mag+' / '+c.maxMagEquip+'</b></span><span class="mute">max</span><input type="number" class="qty" data-k="maxMagEquip" data-t="n" data-rr value="'+c.maxMagEquip+'"></div>'+
     '<div class="seg invtabs" style="margin-top:8px">'+INV_TABS.map(([k,l,ty])=>{const n=k==="equipe"?Object.keys(equipDe(c)).filter(z=>objSlot(c,z)).length:k==="tout"?c.items.length:c.items.filter(x=>ty.includes(typeObj(x))).length;return '<button data-act="invtab" data-v="'+k+'" class="'+((state.invTab||"equipe")===k?"on":"")+'">'+l+(k==="equipe"?"":" "+n)+'</button>'}).join("")+'</div>'+
-    ((state.invTab||"equipe")==="equipe"?poupeeHTML(c):
+    ((state.invTab||"equipe")==="equipe"?poupeeHTML(c)+'</div>'+particuHTML(c)+'<div class="card" style="display:none">':
     '<div class="seg" style="margin-top:8px">'+[["cartes","🃏 Cartes"],["liste","📋 Liste"]].map(([k,l])=>'<button data-act="invview" data-v="'+k+'" class="'+((state.invView||"cartes")===k?"on":"")+'">'+l+'</button>').join("")+'</div>'+
     (()=>{const ty=(INV_TABS.find(t=>t[0]===(state.invTab||"equipe"))||[])[2];const its=c.items.map((x,i)=>[x,i]).filter(([x])=>!ty||ty.includes(typeObj(x)));
       if(!its.length)return '<div class="empty"><div class="big1">🎒</div><p>Rien ici pour l\'instant.</p></div>';
@@ -550,7 +550,7 @@ function pane0(c){
       return grp.map(([cat,L])=>(cat?'<div class="catt">'+cat+' ('+L.length+')</div>':'')+((state.invView||"cartes")==="cartes"?'<div class="deck bibdeck">'+L.map(([x,i],n)=>cardHtml(itemCarte(x,i),true,n,true,'data-itemk="'+i+'"')).join("")+'</div>':
         '<div class="list">'+L.map(([x,i])=>{const sl=slotDe(c,x);return '<div class="it">'+(x.img?'<img class="it-img" src="'+x.img+'" alt="" data-itemk="'+i+'">':'')+'<input type="number" class="qty" data-k="items.'+i+'.qty" data-t="n" value="'+x.qty+'"><div class="grow"><input placeholder="Objet" data-k="items.'+i+'.nom" value="'+esc(x.nom)+'">'+(x.rarete?'<div class="small mute">'+esc(x.rarete)+'</div>':'')+'<textarea class="it-note" placeholder="Effet / note" data-k="items.'+i+'.note" rows="'+Math.min(8,Math.max(1,Math.ceil(String(x.note||"").length/38)+String(x.note||"").split("\n").length-1))+'">'+esc(x.note)+'</textarea>'+
           '<div class="row" style="gap:6px"><select data-k="items.'+i+'.cat" data-rr style="flex:1">'+CATS.map(k=>'<option '+(k===x.cat?"selected":"")+'>'+k+'</option>').join("")+'</select><select data-k="items.'+i+'.type" data-rr style="flex:1">'+TYPES_OBJ.map(t=>'<option value="'+t[0]+'"'+(typeObj(x)===t[0]?" selected":"")+'>'+t[2]+' '+t[1]+'</option>').join("")+'</select></div>'+
-          (slotsPour(x).length?(sl?'<button class="btn sm" data-ppun="'+sl+'">🧍 Porté : '+SLOTS.find(z=>z[0]===sl)[1]+' · Retirer</button>':'<button class="btn sm pri" data-ppeq="'+i+'">🧍 Équiper</button>'):'')+'</div><button class="del" data-rm="items.'+i+'">✕</button></div>'}).join("")+'</div>')).join("")})())+
+          (true?(sl?'<button class="btn sm" data-ppun="'+sl+'">🧍 Porté : '+SLOTS.find(z=>z[0]===sl)[1]+' · Retirer</button>':'<button class="btn sm pri" data-ppeq="'+i+'">🧍 Équiper</button>'):'')+'</div><button class="del" data-rm="items.'+i+'">✕</button></div>'}).join("")+'</div>')).join("")})())+
     '<div class="row" style="margin-top:12px"><select id="newcat" style="flex:1">'+CATS.map(k=>'<option>'+k+'</option>').join("")+'</select><button class="btn pri" data-act="additem">+ Objet</button><button class="btn" data-act="pickbib" data-bt="objet" title="Depuis la bibliothèque">📚</button></div></div>';}
 
   case "dons": return capacitesHTML(c)+'<div class="card"><h3>Dons, traits & capacités</h3><div class="list">'+c.dons.map((d,i)=>'<div class="it"><div class="grow"><input placeholder="Nom (ex : Pourfendeur)" data-k="dons.'+i+'.nom" value="'+esc(d.nom)+'"><textarea placeholder="Effet" data-k="dons.'+i+'.desc" style="min-height:60px">'+esc(d.desc)+'</textarea></div><button class="del" data-rm="dons.'+i+'">✕</button></div>').join("")+
@@ -581,7 +581,7 @@ function derive(){
     switch(k){
       case "title":el.textContent=c.nom;break;
       case "lvl":el.textContent=level(c);break;
-      case "mod":el.textContent=sg(mod(c.car[a]));break;
+      case "mod":el.textContent=sg(mod(carE(c,a)));break;
       case "ring":{const v=num(c.car[a]);el.style.width=clamp(v/30*100,0,100)+"%";el.style.background=abColor(v);break}
       case "save":el.textContent=sg(saveTot(c,a));break;
       case "sum":el.textContent=ABS.reduce((s,[x])=>s+num(c.car[x]),0);break;
@@ -590,14 +590,14 @@ function derive(){
       case "pp":el.textContent=10+skillTot(c,"perception","sag");break;
       case "pi":el.textContent=10+skillTot(c,"intuition","sag");break;
       case "pinv":el.textContent=10+skillTot(c,"investigation","int");break;
-      case "init":el.textContent=sg(mod(c.car.dex)+num(c.initBonus));break;
+      case "init":el.textContent=sg(mod(carE(c,"dex"))+num(c.initBonus));break;
       case "defhint":el.textContent=defHint(c);break;
       case "pvbar":{const p=c.pv.max?clamp(c.pv.act/c.pv.max,0,1):0;el.style.width=p*100+"%";el.style.background=barColor(p);break}
       case "tmpbar":{const t=c.pv.max?clamp(num(c.pv.temp)/c.pv.max,0,1):0;const p=c.pv.max?clamp(c.pv.act/c.pv.max,0,1):0;el.style.left=Math.min(p,1-t)*100+"%";el.style.width=t*100+"%";break}
       case "pvtxt":el.textContent=c.pv.act+" / "+c.pv.max+(num(c.pv.temp)?"  (+"+c.pv.temp+" temp)":"");break;
       case "res":el.textContent=num(c.res[a]||0)+"%";break;
-      case "dd":el.textContent=8+prof(c)+mod(c.car[c.sortCar]);break;
-      case "satk":el.textContent=sg(prof(c)+mod(c.car[c.sortCar]));break;
+      case "dd":el.textContent=8+prof(c)+mod(carE(c,c.sortCar));break;
+      case "satk":el.textContent=sg(prof(c)+mod(carE(c,c.sortCar)));break;
       case "gold":{const m=c.monnaie;el.textContent=+(num(m.pp)*10+num(m.po)+num(m.pe)*.5+num(m.pa)*.1+num(m.pc)*.01).toFixed(2);break}
     }
   });
@@ -607,7 +607,7 @@ function derive(){
 function rerenderPane(){const y=window.scrollY;if(state.view==="sheet"){const c=cur();const p=document.getElementById("pane");if(!p||!c)return;p.innerHTML=pane(c);derive()}else{const p=document.getElementById("hpane");if(p)p.innerHTML=homePane();if(state.home==="combat")derive()}lockRO();window.scrollTo(0,y)}
 function schedule(c){save("persos",c.id)}
 // Règle maison : l'armure retire un pourcentage des dégâts reçus (35 % d'armure physique = dégâts × 0,65)
-const resPct=(c,t)=>{if(!t||t==="brut")return 0;if((c.immun||{})[t])return 100;const v=num((c.res||{})[t]||0);return Math.max(0,Math.min(t==="physique"?(armCap(c.armure)):100,v))};
+const resPct=(c,t)=>{if(!t||t==="brut")return 0;if((c.immun||{})[t])return 100;const v=num((c.res||{})[t]||0)+bonusP(c,"res."+t);return Math.max(0,Math.min(t==="physique"?(armCap(c.armure)):100,v))};
 // Deux systèmes de défense au choix par perso : CA classique, ou armure en pourcentage
 const defMode=c=>RC().def!=="perso"?RC().def:c.defMode==="ca"||c.defMode==="pct"?c.defMode:((resPct(c,"physique")>0||resPct(c,"magique")>0)?"pct":"ca");
 const defTxt=c=>defMode(c)==="pct"?"Armure "+resPct(c,"physique")+" / "+resPct(c,"magique")+" %":"CA "+c.ca;
@@ -667,6 +667,8 @@ app.addEventListener("click",e=>{
   if(d.pf){state.persoFilter=d.pf;rerenderPane();return}
   if(d.bt&&!d.act){state.bibType=d.bt;state.bibNiv="";rerenderPane();return}
   if(d.immun){const c=cur();if(!c||!canEdit(c))return;c.immun=c.immun||{};c.immun[d.immun]=!c.immun[d.immun];if(!c.immun[d.immun])delete c.immun[d.immun];schedule(c);rerenderPane();toast(c.immun[d.immun]?"🛡️ Immunité ajoutée":"Immunité retirée");return}
+  if(d.ptog!==undefined){const c=cur();if(!c||!canEdit(c))return;const p=(c.particu||[])[+d.ptog];if(!p)return;p.passif=d.v==="1";schedule(c);rerenderPane();derive();return}
+  if(d.pbonus!==undefined){const c=cur();if(!c||!canEdit(c))return;const p=(c.particu||[])[+d.pbonus];if(!p)return;(p.bonus=p.bonus||[]).push({k:"car.con",v:1});schedule(c);rerenderPane();derive();return}
   if(d.ppslot&&d.itemk===undefined){const c=cur();if(c&&canEdit(c))choixSlot(c,d.ppslot);return}
   if(d.ppeq!==undefined){const c=cur();if(c)choixEquip(c,+d.ppeq);return}
   if(d.ppun){const c=cur();if(c)desequiper(c,d.ppun);return}
@@ -727,6 +729,7 @@ function act(a,c,d){
   if(a==="pdfimp")return importPdf();
   if(a==="invview"){state.invView=d.v;rerenderPane();return}
   if(a==="invtab"){state.invTab=d.v;rerenderPane();return}
+  if(a==="addpart"){(c.particu=c.particu||[]).push({nom:"",zone:"Bras droit",passif:true,desc:"",bonus:[]});schedule(c);rerenderPane();return}
   if(a==="autoequip"){c.equip=Object.assign({},c.equip||{});let n=0;c.items.forEach(x=>{if(!/^equipe/.test(nrm(x.cat||"")))return;const s2=slotsPour(x).find(s=>!c.equip[s[0]]);if(s2){if(!x.id)x.id=uid();c.equip[s2[0]]=x.id;n++}});schedule(c);rerenderPane();toast("🧍 "+n+" objet"+(n>1?"s":"")+" placé"+(n>1?"s":""));return}
   if(a==="new"){const n=blank();S.persos.set(n.id,n);save("persos",n.id,true);state.cur=n.id;state.view="sheet";state.tab="id";render();return}
   if(a==="newbib")return bibModal(null);
@@ -754,7 +757,7 @@ function act(a,c,d){
   if(a==="dmg"||a==="heal"){const v=Math.abs(num(document.getElementById("dmg").value));if(!v)return;sfx(a==="dmg"?"coup":"soin");
     if(a==="dmg"){const t=defMode(c)==="pct"?dmgTypeOf(c):"brut",p=resPct(c,t),fin=roundD(v*(100-p)/100);applyHP(c,fin,false);if((c.immun||{})[t])toast("Immunité : aucun dégât subi");else if(p)toast(v+" × "+mulTxt(p)+" = "+fin+" dégâts subis (armure "+p+" %)")}else applyHP(c,v,true);
     schedule(c);rerenderPane();return}
-  if(a==="rest"){if(RC().repos==="maison"){const g=Math.max(1,level(c)+mod(c.car.con));const m=modal('<h2>🌙 Repos long</h2><p>Tu regagnes <b>'+g+' PV</b> (niveau '+level(c)+' + Constitution '+sg(mod(c.car.con))+'), et toute ta magie revient.</p><label class="row" style="gap:8px"><input type="checkbox" id="rbc" style="width:auto"> Bonnes conditions (lit, chaleur, repas) : PV ×2</label><div class="acts"><button class="btn" data-x>Annuler</button><button class="btn pri" data-ok>Se reposer</button></div>');
+  if(a==="rest"){if(RC().repos==="maison"){const g=Math.max(1,level(c)+mod(carE(c,"con")));const m=modal('<h2>🌙 Repos long</h2><p>Tu regagnes <b>'+g+' PV</b> (niveau '+level(c)+' + Constitution '+sg(mod(carE(c,"con")))+'), et toute ta magie revient.</p><label class="row" style="gap:8px"><input type="checkbox" id="rbc" style="width:auto"> Bonnes conditions (lit, chaleur, repas) : PV ×2</label><div class="acts"><button class="btn" data-x>Annuler</button><button class="btn pri" data-ok>Se reposer</button></div>');
       m.querySelector("[data-x]").onclick=()=>m.remove();m.querySelector("[data-ok]").onclick=()=>{const pv=c.pv.act,gain=g*(m.querySelector("#rbc").checked?2:1);longRest(c);c.pv.act=Math.min(c.pv.max,Math.max(0,pv)+gain);schedule(c);m.remove();rerenderPane();toast("Repos long : +"+(c.pv.act-Math.max(0,pv))+" PV, magie récupérée")};return}
     longRest(c);schedule(c);rerenderPane();toast("Repos long terminé");return}
   if(a==="short"){c.pacte.used=0;c.ressources.forEach(r=>{if(r.reset==="Repos court")r.act=r.max;else if(UN_AU_REPOS_COURT.includes(r.nom))r.act=Math.min(num(r.max),num(r.act)+1)});schedule(c);rerenderPane();toast("Repos court : pacte et ressources récupérés");return}
@@ -869,9 +872,9 @@ function pdfSort(nom){const n=String(nom).trim(),slug="srd-"+n.toLowerCase().nor
 function pdfAttaque(c,a){
   const nom=pdfTrad(a.nom,PDF_ARME),dg=String(a.degats||""),bonus=num(String(a.bonus||"").replace("+",""));
   const des=[];dg.replace(/(\d+d\d+)\s*([+-]\s*\d+)?\s*([a-zA-Zéè]+)?/g,(m,d,f,t)=>{des.push({n:d,type:pdfTrad(t||"",PDF_DMG)});return m});
-  const md=Math.max(mod(c.car.for),mod(c.car.dex)),car=bonus&&bonus===mod(c.car.dex)+prof(c)&&bonus!==mod(c.car.for)+prof(c)?"dex":bonus&&bonus===mod(c.car.for)+prof(c)?"for":mod(c.car.dex)>mod(c.car.for)&&/arc|arbal|fronde|dague|rapi|fl[eé]chette|courte|bow|dart|dagger|rapier|sling/i.test(a.nom)?"dex":"for";
+  const md=Math.max(mod(carE(c,"for")),mod(carE(c,"dex"))),car=bonus&&bonus===mod(carE(c,"dex"))+prof(c)&&bonus!==mod(carE(c,"for"))+prof(c)?"dex":bonus&&bonus===mod(carE(c,"for"))+prof(c)?"for":mod(carE(c,"dex"))>mod(carE(c,"for"))&&/arc|arbal|fronde|dague|rapi|fl[eé]chette|courte|bow|dart|dagger|rapier|sling/i.test(a.nom)?"dex":"for";
   const fx=(dg.match(/\d+d\d+\s*([+-]\s*\d+)/)||[])[1];
-  return {nom,kind:"arme",main:"",carac:car,bonusToucher:0,maitrise:true,modDegats:!fx||num(fx.replace(/\s/g,""))===mod(c.car[car]),jetAttaque:RC().toucher!=="auto",des:des.length?des:[],fixe:[],pct:[],cout:"",degats:dg?"Fiche PDF : "+(a.bonus?a.bonus+" pour toucher, ":"")+dg:""};
+  return {nom,kind:"arme",main:"",carac:car,bonusToucher:0,maitrise:true,modDegats:!fx||num(fx.replace(/\s/g,""))===mod(carE(c,car)),jetAttaque:RC().toucher!=="auto",des:des.length?des:[],fixe:[],pct:[],cout:"",degats:dg?"Fiche PDF : "+(a.bonus?a.bonus+" pour toucher, ":"")+dg:""};
 }
 function importPdf(){
   if(readOnly)return toast("Lecture seule");loadSRD();
@@ -1098,7 +1101,7 @@ function formeSauvage(c){
     m.remove();transformer(c,b);
   });
 }
-const caForme=(c,b,R)=>R.lune?Math.max(b.ca,13+mod(c.car.sag)):b.ca;
+const caForme=(c,b,R)=>R.lune?Math.max(b.ca,13+mod(carE(c,"sag"))):b.ca;
 const formeOk=(b,R)=>!!b.perso||b.fp<=R.fp&&(!b.vol||R.vol);
 // bêtes accessibles : la liste commune + les formes propres au perso (règles de la table)
 const betesDe=c=>(c.formesPerso||[]).map(b=>Object.assign({},b,{perso:1})).concat(BETES);
@@ -1149,7 +1152,7 @@ function claAct(c,v){
     const m=modal('<h2>🙌 Imposition des mains</h2><div class="hint">Réserve : <b>'+num(r.act)+'</b> PV. 5 PV soignent aussi un empoisonnement.</div><input type="number" id="imv" min="1" max="'+num(r.act)+'" placeholder="PV à donner" style="width:100%;margin-top:10px"><div class="acts"><button class="btn" data-x>Annuler</button><button class="btn" data-ally>Sur un allié</button><button class="btn pri" data-self>Sur moi</button></div>');
     const go=self=>{const n=Math.min(num(r.act),Math.max(0,num(m.querySelector("#imv").value)));if(!n)return;r.act=num(r.act)-n;if(self)soigne(c,n);m.remove();fin("🙌 "+n+" PV "+(self?"récupérés":"donnés")+" · reste "+r.act)};
     m.querySelector("[data-x]").onclick=()=>m.remove();m.querySelector("[data-self]").onclick=()=>go(true);m.querySelector("[data-ally]").onclick=()=>go(false);setTimeout(()=>m.querySelector("#imv").focus(),50);return}
-  if(v==="etincelle"){if(!depense(c,"Conduit divin"))return;const lv=clv(c,"Clerc"),n=lv>=18?4:lv>=13?3:lv>=7?2:1,ms=mod(c.car.sag);schedule(c);
+  if(v==="etincelle"){if(!depense(c,"Conduit divin"))return;const lv=clv(c,"Clerc"),n=lv>=18?4:lv>=13?3:lv>=7?2:1,ms=mod(carE(c,"sag"));schedule(c);
     return plateauDes({des:Array(n).fill(8),titre:"Étincelle divine",onResult:(res,t)=>fin("✨ Étincelle divine : "+(t+ms)+" (soin ou dégâts radiants/nécrotiques, sauvegarde de Con pour la moitié)")})}
   if(v==="inspi"){if(!depense(c,"Inspiration bardique"))return;return fin("🎵 Inspiration donnée : un allié ajoute 1"+deBarde(clv(c,"Barde"))+" à un jet raté dans l'heure")}
   if(v==="marque"){if(E.marque){E.marque=false;return fin("Marque levée")}if(!depense(c,"Ennemi juré (Marque du chasseur)"))return;E.marque=true;return fin("🎯 Cible marquée : +1d6 force à tes attaques contre elle")}
@@ -1174,7 +1177,7 @@ function extrasAtk(c,a){
   if(arme&&((lv=clv(c,"Druide"))>=7&&!c.forme||/frappe primordiale|frappe primitive/.test(furT)&&(!c.forme||/bestiale/.test(furT))))
     L.push({k:"fprim",label:(/frappe primordiale/.test(furT)?"Frappe primordiale":"Frappe primitive")+" (1×/tour)"+(mP?" · "+mP.src:""),n:mP&&mP.n||(lv>=15?"2d8":"1d8"),type:"feu",types:["feu","foudre","froid","tonnerre"].concat(mP&&mP.types||[]),tour:1});
   if(a.kind==="sort"&&/incantation puissante/.test(furT)){const sp=(c.sorts||[]).find(x=>a.nom&&a.nom.startsWith(x.nom)),mineur=!sp||!num(sp.niv);
-    if(mineur||mI)L.push({k:"incp",label:"Incantation puissante"+(mI&&!mineur?" · "+mI.src:""),fixe:Math.max(0,mod(c.car.sag)),type:mt,def:true})}
+    if(mineur||mI)L.push({k:"incp",label:"Incantation puissante"+(mI&&!mineur?" · "+mI.src:""),fixe:Math.max(0,mod(carE(c,"sag"))),type:mt,def:true})}
   if((lv=clv(c,"Moine"))>=5)L.push({k:"etou",label:"Frappe étourdissante (1 point)",n:"",note:"La cible fait une sauvegarde de Constitution ou est étourdie jusqu'à ton prochain tour."});
   return L;
 }
@@ -1267,7 +1270,7 @@ const KINDS={arme:"Attaque d'arme",sort:"Sort",autre:"Autre (capacité, invocati
 const APPL={arme:"Attaques d'arme",attaque:"Tout jet d'attaque (arme ou sort)",tout:"Toutes les actions"};
 const atkKind=a=>a.kind||"arme";
 const atkRoll=a=>a.jetAttaque!==undefined?a.jetAttaque:atkKind(a)==="arme";
-const atkHit=(c,a)=>(a.carac?mod(c.car[a.carac]):0)+(a.maitrise!==false&&a.carac?prof(c):0)+num(a.bonusToucher);
+const atkHit=(c,a)=>(a.carac?mod(carE(c,a.carac)):0)+(a.maitrise!==false&&a.carac?prof(c):0)+num(a.bonusToucher);
 const isStruct=a=>Array.isArray(a.des);
 function typeSel(path,val){return '<select data-k="'+path+'" class="tsel"><option value=""'+(val?"":" selected")+'>(type)</option>'+TYPES.map(t=>'<option'+(t===val?" selected":"")+'>'+t+'</option>').join("")+(val&&!TYPES.includes(val)?'<option selected>'+esc(val)+'</option>':'')+'</select>'}
 const sel=(path,val,opts,extra)=>'<select data-k="'+path+'" '+(extra||"")+'>'+Object.entries(opts).map(([k,l])=>'<option value="'+k+'"'+(k===(val||"")?" selected":"")+'>'+l+'</option>').join("")+'</select>';
@@ -1412,7 +1415,7 @@ function computeAtk(c,i,ps,spend){
       if(x.chat){if(inp.chatNiv==="g"){const r=ress(c,"Châtiment gratuit");if(r)r.act=Math.max(0,num(r.act)-1)}else{const sl=c.slots[num(inp.chatNiv)-1];if(sl)sl.used=Math.min(num(sl.max),num(sl.used)+1)}}
       schedule(c)}});
   if(c.claEtat&&c.claEtat.rage&&a.carac==="for"&&clv(c,"Barbare"))add("Rage",rageBonus(clv(c,"Barbare")),mainType);
-  if(a.carac&&a.modDegats!==false)add(ABN[a.carac],mod(c.car[a.carac]),mainType);
+  if(a.carac&&a.modDegats!==false)add(ABN[a.carac],mod(carE(c,a.carac)),mainType);
   (a.fixe||[]).forEach(f=>add(f.label||"Bonus",num(f.val),f.type||mainType));
   ps.forEach(p=>{if(p.siType&&!byType[p.siType])return;add(p.label,num(p.val),p.type||mainType);if(p.parTour)state.eco["p_"+p.label]=true});
   (a.pct||[]).forEach(p=>{const t=p.type||mainType;const base=byType[t]||0;const b=Math.floor(base*num(p.val)/100);if(b){lines.push([p.label+" +"+num(p.val)+" %",b,t]);byType[t]=base+b}});
@@ -1457,8 +1460,8 @@ function applyPreset(c){
   const R=(nom,max,reset)=>{const o=c.ressources.find(r=>r.nom===nom);if(o){o.max=max;o.reset=reset}else c.ressources.push({nom,act:max,max,reset})};
   c.ressources=c.ressources.filter(r=>!/Charges de la Lance/.test(r.nom));
   const old=c.ressources.find(r=>/^Charges de Ruine/.test(r.nom));if(old)old.nom="Charges de Ruine";
-  R("Charges de Ruine",5,"Autre");R("Libération incarnée",Math.max(1,mod(c.car.con)),"Repos long");R("Fougue (action en plus)",1,"Repos court");
-  R("Kuroi Ventus : arrêt du temps",Math.max(1,mod(c.car.sag)),"Repos long");R("Vol élémentaire (9 m, 10 min)",prof(c),"Repos long");R("Répit en bouteille",1,"Repos long");R("Charges de la Lance (si équipée)",4,"Autre");
+  R("Charges de Ruine",5,"Autre");R("Libération incarnée",Math.max(1,mod(carE(c,"con"))),"Repos long");R("Fougue (action en plus)",1,"Repos court");
+  R("Kuroi Ventus : arrêt du temps",Math.max(1,mod(carE(c,"sag"))),"Repos long");R("Vol élémentaire (9 m, 10 min)",prof(c),"Repos long");R("Répit en bouteille",1,"Repos long");R("Charges de la Lance (si équipée)",4,"Autre");
   const D=(nom,desc)=>{if(!c.dons.some(d=>d.nom===nom))c.dons.push({nom,desc})};
   D("Combattant accompli","Immunisé contre la peur et le charme.");
   D("Attaques précises","Tu peux relancer une fois un dé de toucher qui fait 2 ou 3.");
@@ -2046,7 +2049,7 @@ function sortDice(c,b,niv){
 function sortToAttack(c,b){
   const n=(num(c.pacte.max)&&num(c.pacte.niv)>num(b.niv)&&num(b.niv)>0)?num(c.pacte.niv):num(b.niv);
   const dice=sortDice(c,b,n);if(!dice)return null;
-  const dd=8+prof(c)+mod(c.car[c.sortCar]);
+  const dd=8+prof(c)+mod(carE(c,c.sortCar));
   return {nom:b.nom+(num(b.niv)&&n!==num(b.niv)?" (niv "+n+")":""),kind:"sort",main:"",carac:b.attaque?c.sortCar:"",maitrise:true,modDegats:false,jetAttaque:!!b.attaque,bonusToucher:0,
     des:[{n:dice,type:b.dmg.type||""}],fixe:[],pct:[],degats:(b.jds?"JdS "+b.jds+" DD "+dd+". ":"")+(b.portee?b.portee+". ":"")+(b.dmg.perso?"Dés selon ton niveau.":"")};
 }
@@ -2176,9 +2179,10 @@ const ICO_CAT={"Équipé magique":"✨","Équipé non magique":"🛡️","Sac":"
 const TYPES_OBJ=[["arme","Arme","⚔️"],["bouclier","Bouclier","🛡️"],["tete","Casque","🪖"],["cou","Pendentif","📿"],["cape","Cape","🧥"],["torse","Armure / plastron","🦺"],["bras","Brassards","🦾"],["mains","Gants","🧤"],["anneau","Anneau","💍"],["ceinture","Ceinture","🎗️"],["jambes","Jambières","👖"],["pieds","Bottes","🥾"],["potion","Potion","🧪"],["bouffe","Nourriture","🍖"],["divers","Divers","📦"]];
 const typeL=t=>(TYPES_OBJ.find(x=>x[0]===t)||TYPES_OBJ[14]);
 function typeObj(x){if(x.type&&TYPES_OBJ.some(t=>t[0]===x.type))return x.type;const n=nrm(x.nom||"");
+  {const c=cur();if(c&&n&&(c.attaques||[]).some(a=>a.kind==="arme"&&nrm(a.nom||"")&&(nrm(a.nom).includes(n)||n.includes(nrm(a.nom)))))return "arme"}
   if(/bouclier|ecu\b|pavois|rondache/.test(n))return "bouclier";
   if(/casque|heaume|couronne|diademe|chapeau|capuche|tiare|cornes/.test(n))return "tete";
-  if(/amulette|pendentif|collier|talisman|medaillon/.test(n))return "cou";
+  if(/amulette|pendentif|collier|talisman|medaillon|sablier|ruban|pierre de lune|relique/.test(n))return "cou";
   if(/anneau|bague|chevaliere/.test(n))return "anneau";
   if(/brassard|bracelet|bracer/.test(n))return "bras";
   if(/gant|gantelet|mitaine/.test(n))return "mains";
@@ -2187,9 +2191,9 @@ function typeObj(x){if(x.type&&TYPES_OBJ.some(t=>t[0]===x.type))return x.type;co
   if(/ceinture|ceinturon/.test(n))return "ceinture";
   if(/cape|manteau|cap(e|uchon)|houppelande/.test(n))return "cape";
   if(/armure|cotte|plastron|cuirasse|harnois|brigandine|tunique|robe|veste|gambison|clibanion|demi-plate|chemise de mailles|ecailles/.test(n))return "torse";
-  if(/epee|dague|baton|arc\b|arbalete|hache|hachette|masse|lance|marteau|serpe|cimeterre|rapiere|fouet|fleau|coutille|hallebarde|pique|trident|gourdin|massue|fronde|javeline|morgenstern|faux|sabre|katana|crosse/.test(n))return "arme";
+  if(x.estArme||/epee|dague|baton|arc\b|lames?\b|nodachi|wakizashi|tanto|arbalete|hache|hachette|masse|lance|marteau|serpe|cimeterre|rapiere|fouet|fleau|coutille|hallebarde|pique|trident|gourdin|massue|fronde|javeline|morgenstern|faux|sabre|katana|crosse/.test(n))return "arme";
   if(/potion|fiole|elixir|philtre|onguent/.test(n))return "potion";
-  if(/ration|pain|viande|fromage|fruit|biere|vin|repas|nourriture|eau\b/.test(n))return "bouffe";
+  if(/ration|pain|viande|fromage|fruit|biere|vin|repas|nourriture|^eau\b|\seau\b/.test(n))return "bouffe";
   if(x.cat==="Potions")return "potion";if(x.cat==="Bouffe")return "bouffe";return "divers"}
 const SLOTS=[["tete","Casque","🪖",["tete"]],["cou","Pendentif","📿",["cou"]],["cape","Cape","🧥",["cape"]],["torse","Armure","🦺",["torse"]],["bras","Brassards","🦾",["bras"]],["mains","Gants","🧤",["mains"]],
   ["anneau1","Anneau 1","💍",["anneau"]],["anneau2","Anneau 2","💍",["anneau"]],["ceinture","Ceinture","🎗️",["ceinture"]],["jambes","Jambières","👖",["jambes"]],["pieds","Bottes","🥾",["pieds"]],["md","Main droite","🗡️",["arme"]],["mg","Main gauche","🛡️",["arme","bouclier"]]];
@@ -2203,11 +2207,11 @@ function equiper(c,i,slot){const x=c.items[i];if(!x||!canEdit(c))return;if(!x.id
   schedule(c);rerenderPane();toast("🧍 "+(x.nom||"Objet")+" équipé : "+SLOTS.find(s=>s[0]===slot)[1]+(avant?" (à la place de "+(avant.nom||"l'objet")+")":""))}
 function desequiper(c,slot){if(!canEdit(c))return;c.equip=Object.assign({},c.equip||{});const x=objSlot(c,slot);delete c.equip[slot];schedule(c);rerenderPane();toast((x&&x.nom||"Objet")+" retiré")}
 const slotsPour=x=>SLOTS.filter(s=>s[3].includes(typeObj(x)));
-function choixEquip(c,i){const x=c.items[i],L=slotsPour(x);if(!L.length)return toast("Cet objet ne se porte pas (type : "+typeL(typeObj(x))[1]+")");
+function choixEquip(c,i){const x=c.items[i];let L=slotsPour(x);const libreType=!L.length;if(libreType)L=SLOTS;
   if(L.length===1)return equiper(c,i,L[0][0]);
   const libre=L.find(s=>!equipDe(c)[s[0]]);
   const m=modal('<h2>Où l\'équiper ?</h2><div class="small mute" style="margin-bottom:8px">'+esc(x.nom||"Objet")+'</div>'+L.map(s=>{const o=objSlot(c,s[0]);return '<button class="btn" data-sl="'+s[0]+'" style="width:100%;margin-bottom:6px">'+s[2]+' '+s[1]+(o?' <span class="small mute">(remplace '+esc(o.nom||"objet")+')</span>':(libre&&libre[0]===s[0]?' <span class="small mute">(libre)</span>':''))+'</button>'}).join("")+'<div class="acts"><button class="btn" data-x>Annuler</button></div>');
-  m.querySelector("[data-x]").onclick=()=>m.remove();m.querySelectorAll("[data-sl]").forEach(b=>b.onclick=()=>{m.remove();equiper(c,i,b.dataset.sl)})}
+  m.querySelector("[data-x]").onclick=()=>m.remove();m.querySelectorAll("[data-sl]").forEach(b=>b.onclick=()=>{m.remove();if(libreType)x.type=SLOTS.find(z=>z[0]===b.dataset.sl)[3][0];equiper(c,i,b.dataset.sl)})}
 // le bonhomme : emplacements autour d'une silhouette
 function poupeeHTML(c){const ed=canEdit(c);
   const sil='<svg class="pp-sil" viewBox="0 0 100 220" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="50" cy="22" r="14"/><path d="M38 40 Q50 46 62 40 L80 52 Q86 56 85 64 L82 110 M20 110 L17 64 Q16 56 22 52 L38 40"/><path d="M30 56 L30 118 Q50 124 70 118 L70 56"/><path d="M33 120 L30 168 L28 210 M67 120 L70 168 L72 210 M50 124 L50 166"/></g></svg>';
@@ -2215,9 +2219,35 @@ function poupeeHTML(c){const ed=canEdit(c);
     return '<button class="pp-slot pp-'+k+(x?" plein":"")+'" data-ppslot="'+k+'"'+(x?' data-itemk="'+i+'"':'')+'>'+(x?(x.img?'<img src="'+x.img+'" alt="">':'<span class="pp-ico">'+typeL(typeObj(x))[2]+'</span>')+'<span class="pp-nom">'+esc(x.nom||"Objet")+'</span>':'<span class="pp-ico vide">'+ico+'</span><span class="pp-lab">'+l+'</span>')+'</button>'}).join("")+'</div>'+
     (ed&&!Object.keys(equipDe(c)).length&&c.items.some(x=>/^equipe/.test(nrm(x.cat||""))&&slotsPour(x).length)?'<button class="btn" data-act="autoequip" style="width:100%;margin-top:10px">✨ Placer automatiquement mes objets « Équipé »</button>':'')+
     '<div class="hint" style="margin-top:8px">Touche une case vide pour choisir un objet, ou une case pleine pour le voir et le retirer. Équiper un objet remplace celui qui était posé (il retourne dans l\'inventaire).</div>'}
-function choixSlot(c,k){const s=SLOTS.find(z=>z[0]===k),L=c.items.map((x,i)=>[x,i]).filter(([x])=>s[3].includes(typeObj(x)));
-  const m=modal('<h2>'+s[2]+' '+s[1]+'</h2>'+(L.length?'<div class="list">'+L.map(([x,i])=>{const ou=slotDe(c,x);return '<button class="bib" data-eq="'+i+'"><div class="row">'+(x.img?'<img class="it-img" src="'+x.img+'" alt="">':'<span style="font-size:22px">'+typeL(typeObj(x))[2]+'</span>')+'<div style="flex:1;text-align:left"><b>'+esc(x.nom||"Objet")+'</b>'+(x.rarete?'<div class="small mute">'+esc(x.rarete)+'</div>':'')+(ou?'<div class="small mute">Déjà porté : '+SLOTS.find(z=>z[0]===ou)[1]+'</div>':'')+'</div></div></button>'}).join("")+'</div>':'<p class="small mute">Aucun objet de ce type dans l\'inventaire. Ajoute-le dans un onglet, ou change le type d\'un objet existant.</p>')+'<div class="acts"><button class="btn" data-x>Fermer</button></div>');
-  m.querySelector("[data-x]").onclick=()=>m.remove();m.querySelectorAll("[data-eq]").forEach(b=>b.onclick=()=>{m.remove();equiper(c,+b.dataset.eq,k)})}
+function choixSlot(c,k){const s=SLOTS.find(z=>z[0]===k),L=c.items.map((x,i)=>[x,i]).filter(([x])=>s[3].includes(typeObj(x))),A=c.items.map((x,i)=>[x,i]).filter(([x])=>!slotsPour(x).length);
+  const m=modal('<h2>'+s[2]+' '+s[1]+'</h2>'+(L.length?'<div class="list">'+L.map(([x,i])=>{const ou=slotDe(c,x);return '<button class="bib" data-eq="'+i+'"><div class="row">'+(x.img?'<img class="it-img" src="'+x.img+'" alt="">':'<span style="font-size:22px">'+typeL(typeObj(x))[2]+'</span>')+'<div style="flex:1;text-align:left"><b>'+esc(x.nom||"Objet")+'</b>'+(x.rarete?'<div class="small mute">'+esc(x.rarete)+'</div>':'')+(ou?'<div class="small mute">Déjà porté : '+SLOTS.find(z=>z[0]===ou)[1]+'</div>':'')+'</div></div></button>'}).join("")+'</div>':'<p class="small mute">Aucun objet de ce type dans l\'inventaire.</p>')+
+    (A.length?'<div class="catt">Autres objets de l\'inventaire</div><div class="small mute" style="margin:-4px 0 6px">Objets sans emplacement reconnu : en choisir un le range dans ce type.</div><div class="list">'+A.map(([x,i])=>'<button class="bib" data-eq="'+i+'" data-retype="1"><div class="row">'+(x.img?'<img class="it-img" src="'+x.img+'" alt="">':'<span style="font-size:22px">'+typeL(typeObj(x))[2]+'</span>')+'<div style="flex:1;text-align:left"><b>'+esc(x.nom||"Objet")+'</b><div class="small mute">'+typeL(typeObj(x))[1]+'</div></div></div></button>').join("")+'</div>':'')+
+    '<div class="acts"><button class="btn" data-x>Fermer</button></div>');
+  m.querySelector("[data-x]").onclick=()=>m.remove();m.querySelectorAll("[data-eq]").forEach(b=>b.onclick=()=>{m.remove();if(b.dataset.retype)c.items[+b.dataset.eq].type=s[3][0];equiper(c,+b.dataset.eq,k)})}
+// ---------- Particularités physiques : tatouage magique, cicatrice… avec stats passives ou capacité à activer ----------
+const PART_ZONES=["Visage","Tête","Cou","Torse","Dos","Bras gauche","Bras droit","Mains","Jambes","Pieds","Tout le corps","Autre"];
+const BONUS_STATS=[["car.for","Force"],["car.dex","Dextérité"],["car.con","Constitution"],["car.int","Intelligence"],["car.sag","Sagesse"],["car.cha","Charisme"],["ca","CA"]].concat(RES.map(([k,n])=>["res."+k,"Armure "+n+" (%)"]));
+const bonusL=k=>(BONUS_STATS.find(b=>b[0]===k)||[k,k])[1];
+function bonusP(c,k){let t=0;(c&&c.particu||[]).forEach(p=>{if(p.passif!==false)(p.bonus||[]).forEach(b=>{if(b.k===k)t+=num(b.v)})});return t}
+const carE=(c,k)=>num((c.car||{})[k])+bonusP(c,"car."+k);
+function bonusResume(c){const tot={};(c.particu||[]).forEach(p=>{if(p.passif!==false)(p.bonus||[]).forEach(b=>{if(num(b.v))tot[b.k]=(tot[b.k]||0)+num(b.v)})});
+  return Object.entries(tot).map(([k,v])=>(v>0?"+":"")+v+(k.startsWith("res.")?" %":"")+" "+bonusL(k).replace(" (%)","").replace(" (m)"," m"))}
+function particuHTML(c){const ed=canEdit(c)&&!readOnly,L=c.particu||[],res=bonusResume(c);
+  return '<div class="card"><h3>✦ Particularités physiques</h3><div class="hint" style="margin:-4px 0 8px">Tatouage magique, cicatrice, marque… <b>Passive</b> : ses stats comptent tout le temps (caracs, armure %, etc.). <b>À activer</b> : une capacité que tu déclenches, elle apparaît en carte dans le deck de combat.</div>'+
+    (res.length?'<div class="pbonus">Bonus passifs en cours : <b>'+res.map(esc).join(" · ")+'</b></div>':'')+
+    '<div class="list">'+L.map((p,i)=>'<div class="it part"><div class="grow">'+
+      '<div class="row" style="gap:6px"><input placeholder="Nom (ex : Tatouage du corbeau)" data-k="particu.'+i+'.nom" value="'+esc(p.nom||"")+'" style="flex:2"><select data-k="particu.'+i+'.zone" style="flex:1">'+PART_ZONES.map(z=>'<option'+(p.zone===z?" selected":"")+'>'+z+'</option>').join("")+'</select></div>'+
+      '<div class="seg" style="margin:6px 0"><button data-ptog="'+i+'" data-v="1" class="'+(p.passif!==false?"on":"")+'">✦ Passive</button><button data-ptog="'+i+'" data-v="0" class="'+(p.passif===false?"on":"")+'">⚡ À activer</button></div>'+
+      '<textarea placeholder="Effet, apparence, histoire…" data-k="particu.'+i+'.desc">'+esc(p.desc||"")+'</textarea>'+
+      '<div class="pstats">'+(p.bonus||[]).map((b,j)=>'<span class="pstat"><select data-k="particu.'+i+'.bonus.'+j+'.k" data-rr>'+BONUS_STATS.map(([k,l])=>'<option value="'+k+'"'+(b.k===k?" selected":"")+'>'+l+'</option>').join("")+'</select><input type="number" data-k="particu.'+i+'.bonus.'+j+'.v" data-t="n" data-rr value="'+num(b.v)+'"><button class="del" data-rm="particu.'+i+'.bonus.'+j+'">✕</button></span>').join("")+
+        (ed?'<button class="btn sm" data-pbonus="'+i+'">+ Stat</button>':'')+'</div>'+
+      (p.passif===false?'<div class="small mute">Les stats d\'une particularité « à activer » ne comptent pas en permanence : elles sont rappelées sur sa carte.</div>':'')+
+      '</div><button class="del" data-rm="particu.'+i+'">✕</button></div>').join("")+'</div>'+
+    (ed?'<button class="btn add" data-act="addpart">+ Particularité</button>':'')+'</div>'}
+function cartesParticu(c){return (c.particu||[]).filter(p=>p.nom).map(p=>{const act=p.passif===false,bl=(p.bonus||[]).filter(b=>num(b.v)).map(b=>(num(b.v)>0?"+":"")+num(b.v)+(b.k.startsWith("res.")?" %":"")+" "+bonusL(b.k).replace(" (%)",""));
+  return {elem:act?"capa":"passif",medal:act?"⚡":"✦",flavor:p.desc||"",key:"part:"+p.nom,type:"capacite",typeL:"Particularité",nom:p.nom,icon:"✦",eco:act?ecoOf(p.desc||"","action"):"passif",
+    sub:(p.zone||"Particularité")+(act?" · à activer":" · passive"),tags:bl,cost:"",empty:false,desc:(p.desc||"")+(bl.length?"\n\n"+(act?"Quand elle est activée : ":"Stats passives : ")+bl.join(", "):""),
+    play:act?()=>{toast("✦ "+p.nom+" activée"+(bl.length?" : "+bl.join(", "):""))}:null}})}
 function itemCarte(x,i){
   return {type:"objet",elem:x.cat==="Équipé magique"?"capa":"passif",medal:num(x.qty)>1?"×"+num(x.qty):"✦",flavor:x.legende||"",key:"obj:"+i,nom:x.nom||"Objet",icon:ICO_CAT[x.cat]||"🎒",eco:"passif",
     sub:x.rarete||typeL(typeObj(x))[1],tags:[typeL(typeObj(x))[2]+" "+typeL(typeObj(x))[1]].concat((()=>{const c=cur(),sl=c&&slotDe(c,x);return sl?["🧍 Porté : "+SLOTS.find(z=>z[0]===sl)[1]]:[]})()),cost:"",empty:false,img:x.img||"",carte:x.carte||"",typeL:"Objet",idx:i,
@@ -2228,7 +2258,7 @@ function formeAjoutHTML(b){const L=persos().filter(c=>canEdit(c)&&clv(c,"Druide"
   return '<div class="catt">Ajouter à mes formes sauvages</div><div class="small mute" style="margin:-4px 0 6px">Avec l\'accord du MJ : la forme sera toujours disponible pour ce perso, quel que soit son niveau.</div>'+
     L.map(c=>{const deja=(c.formesPerso||[]).some(x=>nrm(x.nom)===nrm(b.nom));return '<button class="btn" data-addforme="'+c.id+'" style="width:100%;margin-bottom:6px">'+(deja?"✓ Déjà dans les formes de ":"🐾 Ajouter à ")+esc(c.nom)+'</button>'}).join("")}
 function objActsHTML(i){const c=cur();if(!c)return "";const x=c.items[i];if(!x)return "";const sl=slotDe(c,x),ed=canEdit(c)&&!readOnly;if(!ed)return sl?'<div class="small mute" style="margin-top:8px">🧍 Porté : '+SLOTS.find(z=>z[0]===sl)[1]+'</div>':"";
-  return '<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">'+(sl?'<button class="btn" data-ouneq="'+sl+'" style="flex:1">Retirer ('+SLOTS.find(z=>z[0]===sl)[1]+')</button>':(slotsPour(x).length?'<button class="btn pri" data-oeq="'+i+'" style="flex:1">🧍 Équiper</button>':''))+
+  return '<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">'+(sl?'<button class="btn" data-ouneq="'+sl+'" style="flex:1">Retirer ('+SLOTS.find(z=>z[0]===sl)[1]+')</button>':('<button class="btn pri" data-oeq="'+i+'" style="flex:1">🧍 Équiper</button>'))+
     '<select data-otype="'+i+'" style="flex:1" title="Type d\'objet">'+TYPES_OBJ.map(t=>'<option value="'+t[0]+'"'+(typeObj(x)===t[0]?" selected":"")+'>'+t[2]+' '+t[1]+'</option>').join("")+'</select></div>'}
 function featModal(k){
   const m=modal('<div class="card4 bigc t-'+k.type+'">'+artHtml(k)+'<div class="ribbon"><div class="medal">'+esc(k.medal)+'</div><div class="ecoic e-'+k.eco+'">'+ECOI[k.eco]+'</div></div>'+
@@ -2312,7 +2342,7 @@ function deckCards(c){
   if(c.forme)cards.forEach(k=>{if(k.key.startsWith("atk:"))k.grp="forme"});
   const fus=new Set(),cc=cartesClasse(c,fus);
   if(fus.size)for(let i=cards.length-1;i>=0;i--)if(cards[i].key.startsWith("cap:")&&fus.has(nrm(cards[i].key.slice(4))))cards.splice(i,1);
-  cards.push(...cc,...cartesFormes(c));
+  cards.push(...cc,...cartesFormes(c),...cartesParticu(c));
   if(RC().intervention!==false)cards.push({elem:"capa",medal:"↺",flavor:"",key:"cap:__intervention",type:"capacite",nom:"Intervention",icon:"🛡️",eco:"reac",sub:"Règle de la table",tags:[],cost:"",desc:"Réaction : quand une attaque (projectile, mêlée ou sort) cible un allié juste à côté de toi, tu utilises la moitié de ton déplacement encore disponible pour t'interposer. Le MJ décide du jet et des conséquences.",play:()=>{toast("Intervention : préviens le MJ, il décide du jet");rerenderPane()}});
   return cards;
 }
@@ -2649,7 +2679,7 @@ function combatAct(a,d){
       sfx(mx&&pv<=0?"mort":v>0?"coup":"soin");
       if(mx&&pv<=0)toast("💀 "+l.nom+" est vaincu !");else toast(v>0?"− "+v+" PV à "+l.nom:"+ "+(-v)+" PV à "+l.nom);rerenderPane()};return true}
   if(a==="cbdel"){delete G.combat.lignes[d.line];cbUpdate({["lignes."+d.line]:fs.deleteField()});rerenderPane();return true}
-  if(a==="cbroll"){const l=cb.lignes[d.line];const p=l&&S.persos.get(l.persoId);if(!p)return true;const r=1+Math.floor(Math.random()*20),v=r+mod(p.car.dex)+num(p.initBonus);l.init=v;cbUpdate({["lignes."+d.line+".init"]:v});rerenderPane();toast("🎲 "+r+" "+sg(mod(p.car.dex)+num(p.initBonus))+" = "+v);return true}
+  if(a==="cbroll"){const l=cb.lignes[d.line];const p=l&&S.persos.get(l.persoId);if(!p)return true;const r=1+Math.floor(Math.random()*20),v=r+mod(carE(p,"dex"))+num(p.initBonus);l.init=v;cbUpdate({["lignes."+d.line+".init"]:v});rerenderPane();toast("🎲 "+r+" "+sg(mod(carE(p,"dex"))+num(p.initBonus))+" = "+v);return true}
   if(a==="cbperso"){state.cbPerso=d.id;state.eco={};rerenderPane();return true}
   if(a==="eco"){state.eco[d.e]=!state.eco[d.e];rerenderPane();return true}
   if(a==="ecoreset"){state.eco={};state.turnLog=[];state.played={};rerenderPane();return true}
