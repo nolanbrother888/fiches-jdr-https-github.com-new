@@ -528,8 +528,10 @@ function pane0(c){
     c.monnaieCustom.map((m,i)=>'<div class="row" style="margin-top:8px"><input placeholder="Autre monnaie (ex : FPO)" data-k="monnaieCustom.'+i+'.nom" value="'+esc(m.nom)+'"><input type="number" class="qty" data-k="monnaieCustom.'+i+'.val" data-t="n" value="'+m.val+'"><button class="del" data-rm="monnaieCustom.'+i+'">✕</button></div>').join("")+
     '<button class="btn add" data-push="monnaieCustom">+ Autre monnaie</button></div>'+
     '<div class="card"><h3>Objets</h3><div class="row small"><span style="flex:1">Objets magiques équipés : <b style="color:'+(mag>c.maxMagEquip?"var(--bad)":"var(--acc)")+'">'+mag+' / '+c.maxMagEquip+'</b></span><span class="mute">max</span><input type="number" class="qty" data-k="maxMagEquip" data-t="n" data-rr value="'+c.maxMagEquip+'"></div>'+
+    '<div class="seg" style="margin-top:8px">'+[["cartes","🃏 Cartes"],["liste","📋 Liste"]].map(([k,l])=>'<button data-act="invview" data-v="'+k+'" class="'+((state.invView||"cartes")===k?"on":"")+'">'+l+'</button>').join("")+'</div>'+
     CATS.map(cat=>{const its=c.items.map((x,i)=>[x,i]).filter(([x])=>x.cat===cat);if(!its.length)return"";
-      return '<div class="catt">'+cat+' ('+its.length+')</div><div class="list">'+its.map(([x,i])=>'<div class="it"><input type="number" class="qty" data-k="items.'+i+'.qty" data-t="n" value="'+x.qty+'"><div class="grow"><input placeholder="Objet" data-k="items.'+i+'.nom" value="'+esc(x.nom)+'"><input placeholder="Effet / note" data-k="items.'+i+'.note" value="'+esc(x.note)+'"><select data-k="items.'+i+'.cat" data-rr>'+CATS.map(k=>'<option '+(k===cat?"selected":"")+'>'+k+'</option>').join("")+'</select></div><button class="del" data-rm="items.'+i+'">✕</button></div>').join("")+'</div>'}).join("")+
+      if((state.invView||"cartes")==="cartes")return '<div class="catt">'+cat+' ('+its.length+')</div><div class="deck bibdeck">'+its.map(([x,i],n)=>cardHtml(itemCarte(x,i),true,n,true,'data-itemk="'+i+'"')).join("")+'</div>';
+      return '<div class="catt">'+cat+' ('+its.length+')</div><div class="list">'+its.map(([x,i])=>'<div class="it">'+(x.img?'<img class="it-img" src="'+x.img+'" alt="" data-itemk="'+i+'">':'')+'<input type="number" class="qty" data-k="items.'+i+'.qty" data-t="n" value="'+x.qty+'"><div class="grow"><input placeholder="Objet" data-k="items.'+i+'.nom" value="'+esc(x.nom)+'">'+(x.rarete?'<div class="small mute">'+esc(x.rarete)+'</div>':'')+'<textarea class="it-note" placeholder="Effet / note" data-k="items.'+i+'.note" rows="'+Math.min(8,Math.max(1,Math.ceil(String(x.note||"").length/38)+String(x.note||"").split("\n").length-1))+'">'+esc(x.note)+'</textarea><select data-k="items.'+i+'.cat" data-rr>'+CATS.map(k=>'<option '+(k===cat?"selected":"")+'>'+k+'</option>').join("")+'</select></div><button class="del" data-rm="items.'+i+'">✕</button></div>').join("")+'</div>'}).join("")+
     '<div class="row" style="margin-top:12px"><select id="newcat" style="flex:1">'+CATS.map(k=>'<option>'+k+'</option>').join("")+'</select><button class="btn pri" data-act="additem">+ Objet</button><button class="btn" data-act="pickbib" data-bt="objet" title="Depuis la bibliothèque">📚</button></div></div>';}
 
   case "dons": return capacitesHTML(c)+'<div class="card"><h3>Dons, traits & capacités</h3><div class="list">'+c.dons.map((d,i)=>'<div class="it"><div class="grow"><input placeholder="Nom (ex : Pourfendeur)" data-k="dons.'+i+'.nom" value="'+esc(d.nom)+'"><textarea placeholder="Effet" data-k="dons.'+i+'.desc" style="min-height:60px">'+esc(d.desc)+'</textarea></div><button class="del" data-rm="dons.'+i+'">✕</button></div>').join("")+
@@ -644,6 +646,7 @@ app.addEventListener("click",e=>{
   if(d.tab){state.tab=d.tab;render();window.scrollTo(0,0);return}
   if(d.pf){state.persoFilter=d.pf;rerenderPane();return}
   if(d.bt&&!d.act){state.bibType=d.bt;state.bibNiv="";rerenderPane();return}
+  if(d.itemk!==undefined&&!d.act){const c=cur();const x=c&&c.items[+d.itemk];if(x)featModal(itemCarte(x,+d.itemk));return}
   if(d.capk!==undefined&&!d.act){const k=(state._capList||[])[+d.capk];if(k)featModal(k);return}
   if(d.bib){const b=getBib(d.bib);return b&&(b.srd||b.maison)?srdModal(b):bibModal(b)}
   if(d.act)return act(d.act,c,d);
@@ -698,6 +701,7 @@ function act(a,c,d){
   if(readOnly)return;
   if(combatAct(a,d))return;
   if(a==="pdfimp")return importPdf();
+  if(a==="invview"){state.invView=d.v;rerenderPane();return}
   if(a==="new"){const n=blank();S.persos.set(n.id,n);save("persos",n.id,true);state.cur=n.id;state.view="sheet";state.tab="id";render();return}
   if(a==="newbib")return bibModal(null);
   if(a==="addcommun"){const id=uid();S.commun.set(id,{id,nom:"",qty:1,note:"",porteur:""});save("commun",id,true);rerenderPane();return}
@@ -894,7 +898,7 @@ function pdfRevue(R,fichier){
       const c=ajout?JSON.parse(JSON.stringify(old)):blank();
       if(old&&!ajout){c.id=old.id;c.ownerId=old.ownerId;c.couleur=old.couleur;c.avatar=old.avatar;c.familiers=old.familiers||[]}
       const nomL=m.querySelector("#pn").value.trim();
-      const parNom=(L,A)=>{A.forEach(x=>{const i=L.findIndex(y=>nrm(y.nom)===nrm(x.nom));if(i>=0)L[i]=x;else L.push(x)});return L};
+      const parNom=(L,A)=>{A.forEach(x=>{const ns=[x.nom].concat(x.remplace||[]).map(nrm);x=Object.assign({},x);delete x.remplace;const i=L.findIndex(y=>ns.includes(nrm(y.nom)));if(i>=0){L[i]=x;for(let j=L.length-1;j>i;j--)if(ns.includes(nrm(L[j].nom)))L.splice(j,1)}else L.push(x)});return L};
       if(!ajout||!R.json||on("base")){
         c.nom=nomL||c.nom||"Perso importé";if(R.joueur)c.joueur=R.joueur;if(R.race)c.race=R.race;if(R.historique)c.historique=R.historique;if(R.alignement)c.alignement=R.alignement;if(R.xp)c.xp=R.xp;
         if(R.classes.length)c.classes=R.classes;Object.assign(c.car,R.car);if(R.ca)c.ca=R.ca;if(R.vitesse)c.vitesse=R.vitesse;if(R.armure)c.armure=R.armure;if(R.res){c.res=c.res||{};Object.assign(c.res,R.res)}
@@ -1128,13 +1132,21 @@ function claAct(c,v){
   if(v==="finforme")return finForme(c);
 }
 // Bonus de classe proposés dans la fenêtre d'attaque
+// effets d'objets équipés sur les capacités : item.mods = [{extra:"fprim", n:"2d8", types:["vitalité"]}, …]
+function modsObjets(c){return (c.items||[]).filter(x=>/^equipe/.test(nrm(x.cat||""))).flatMap(x=>(x.mods||[]).map(m=>Object.assign({src:x.nom},m)))}
 function extrasAtk(c,a){
   const L=[],mt=(a.des&&a.des[0]&&a.des[0].type)||"",arme=(a.kind||"arme")==="arme";let lv;
   if((lv=clv(c,"Roublard")))L.push({k:"sour",label:"Attaque sournoise (1×/tour)",n:Math.ceil(lv/2)+"d6",type:mt,tour:1});
   if((lv=clv(c,"Rôdeur")))L.push({k:"marq",label:"Marque du chasseur",n:lv>=20?"1d10":"1d6",type:"force",def:!!(c.claEtat&&c.claEtat.marque)});
   if((lv=clv(c,"Paladin"))&&arme){L.push({k:"chat",label:"Châtiment divin",n:"2d8",type:"radiant",chat:1});if(lv>=11)L.push({k:"frad",label:"Frappes radiantes",n:"1d8",type:"radiant",def:true})}
   if((lv=clv(c,"Clerc"))>=7&&arme)L.push({k:"fdiv",label:"Frappe divine (1×/tour)",n:lv>=14?"2d8":"1d8",type:"radiant",tour:1});
-  if((lv=clv(c,"Druide"))>=7&&arme&&!c.forme)L.push({k:"fprim",label:"Frappe primitive (1×/tour)",n:lv>=15?"2d8":"1d8",type:"feu",tour:1});
+  // Fureur élémentaire : version de la table si la fiche a sa capacité, renforcée par les objets équipés (ex. Brassards de force vitale)
+  const fur=(c.dons||[]).find(d=>/fureur elementaire/.test(nrm(d.nom))),furT=fur?nrm(fur.desc):"",mods=modsObjets(c);
+  const mP=mods.find(m=>m.extra==="fprim"),mI=mods.find(m=>m.extra==="incp");
+  if(arme&&((lv=clv(c,"Druide"))>=7&&!c.forme||/frappe primordiale|frappe primitive/.test(furT)&&(!c.forme||/bestiale/.test(furT))))
+    L.push({k:"fprim",label:(/frappe primordiale/.test(furT)?"Frappe primordiale":"Frappe primitive")+" (1×/tour)"+(mP?" · "+mP.src:""),n:mP&&mP.n||(lv>=15?"2d8":"1d8"),type:"feu",types:["feu","foudre","froid","tonnerre"].concat(mP&&mP.types||[]),tour:1});
+  if(a.kind==="sort"&&/incantation puissante/.test(furT)){const sp=(c.sorts||[]).find(x=>a.nom&&a.nom.startsWith(x.nom)),mineur=!sp||!num(sp.niv);
+    if(mineur||mI)L.push({k:"incp",label:"Incantation puissante"+(mI&&!mineur?" · "+mI.src:""),fixe:Math.max(0,mod(c.car.sag)),type:mt,def:true})}
   if((lv=clv(c,"Moine"))>=5)L.push({k:"etou",label:"Frappe étourdissante (1 point)",n:"",note:"La cible fait une sauvegarde de Constitution ou est étourdie jusqu'à ton prochain tour."});
   return L;
 }
@@ -1287,8 +1299,9 @@ function attackModal(c,step,i){
       '<label class="row small" style="margin-top:8px"><input type="checkbox" class="tog" id="acrit" '+(inp.crit?"checked":"")+'> Coup critique ('+({double:"tu lances 2× les dés",max:"lance les dés normalement, on ajoute leur maximum",x2:"lance normalement, le total est doublé",explosif:"dés explosifs : un dé au max est relancé et ajouté, en chaîne"})[RC().crit]+')</label>'+
       (()=>{const X=extrasAtk(c,a);if(!X.length)return "";inp.xs=inp.xs||{};X.forEach(x=>{if(inp.xs[x.k]===undefined)inp.xs[x.k]=!!x.def&&!(x.tour&&state.eco["x_"+x.k])});
         return '<div class="catt">Capacités de classe</div>'+X.map(x=>{const used=x.tour&&state.eco["x_"+x.k];const co=x.chat?chatOptions(c):null;if(x.chat&&!inp.chatNiv&&co.length)inp.chatNiv=co[0][0];
-          return '<div class="xrow"><label class="row small"><input type="checkbox" class="tog" data-xk="'+x.k+'"'+(inp.xs[x.k]?" checked":"")+(used||(x.chat&&!co.length)?" disabled":"")+'> '+esc(x.label)+(x.n?' <b class="xn" data-xn="'+x.k+'">+'+(x.chat?chatDes(inp.chatNiv):x.n)+'</b> '+esc(x.type||""):"")+(used?' <span class="mute">(déjà utilisé ce tour)</span>':'')+(x.chat&&!co.length?' <span class="mute">(plus d\'emplacement)</span>':'')+'</label>'+
+          return '<div class="xrow"><label class="row small"><input type="checkbox" class="tog" data-xk="'+x.k+'"'+(inp.xs[x.k]?" checked":"")+(used||(x.chat&&!co.length)?" disabled":"")+'> '+esc(x.label)+(x.n?' <b class="xn" data-xn="'+x.k+'">+'+(x.chat?chatDes(inp.chatNiv):x.n)+'</b> '+(x.types?"":esc(x.type||"")):"")+(x.fixe!==undefined?' <b>+'+x.fixe+'</b> '+esc(x.type||""):"")+(used?' <span class="mute">(déjà utilisé ce tour)</span>':'')+(x.chat&&!co.length?' <span class="mute">(plus d\'emplacement)</span>':'')+'</label>'+
             (x.chat&&co.length?'<select data-chat>'+co.map(o=>'<option value="'+o[0]+'"'+(inp.chatNiv===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select>':'')+
+            (x.types?'<select data-xt="'+x.k+'">'+x.types.map(t=>'<option'+((inp["xt_"+x.k]||x.type)===t?" selected":"")+'>'+t+'</option>').join("")+'</select>':'')+
             (x.n?'<input type="number" inputmode="numeric" class="xin" data-xj="'+x.k+'" placeholder="total" value="'+(inp["x_"+x.k]??"")+'">':'')+'</div>'}).join("")})()+
       (RC().intense?'<label class="row small" style="margin-top:6px"><input type="checkbox" class="tog" id="aint" '+(inp.intense?"checked":"")+'> 🎯 Lancer intense réussi (critique forcé)</label>':'')+
       (ps.length?'<div class="catt">Bonus ajoutés</div>'+ps.map((p,k)=>{const used=p.parTour&&state.eco["p_"+p.label];return '<label class="row small" style="margin:4px 0"><input type="checkbox" class="tog" data-pk="'+k+'" '+(used?"":"checked")+'> '+esc(p.label)+' +'+num(p.val)+(p.type?' '+esc(p.type):'')+(p.parTour?(used?' <span class="mute">(déjà utilisé ce tour)</span>':' <span class="mute">(1×/tour)</span>'):'')+'</label>'}).join(""):'')+
@@ -1309,6 +1322,7 @@ function attackModal(c,step,i){
     box.querySelectorAll("[data-j]").forEach(e=>e.oninput=()=>{inp[e.dataset.j]=e.value});
     box.querySelectorAll("[data-xj]").forEach(e=>e.oninput=()=>{inp["x_"+e.dataset.xj]=e.value;if(e.value!==""){inp.xs[e.dataset.xj]=true;const cb=box.querySelector('[data-xk="'+e.dataset.xj+'"]');if(cb)cb.checked=true}});
     box.querySelectorAll("[data-xk]").forEach(e=>e.onchange=()=>{inp.xs[e.dataset.xk]=e.checked});
+    box.querySelectorAll("[data-xt]").forEach(e=>e.onchange=()=>{inp["xt_"+e.dataset.xt]=e.value});
     {const sc=box.querySelector("[data-chat]");if(sc)sc.onchange=()=>{inp.chatNiv=sc.value;const b=box.querySelector('[data-xn="chat"]');if(b)b.textContent="+"+chatDes(sc.value)}}
     box.querySelector("#acrit").onchange=e=>{inp.crit=e.target.checked};
     {const ai=box.querySelector("#aint");if(ai)ai.onchange=e=>{inp.intense=e.target.checked;if(inp.intense){inp.crit=true;box.querySelector("#acrit").checked=true}}}
@@ -1335,7 +1349,7 @@ function computeAtk(c,i,ps,spend){
   const cm=RC().crit;(a.des||[]).forEach((d,j)=>{add("Dés "+(d.n||"")+(inp.crit&&cm==="double"?" (critique)":""),num(inp[j]),d.type||mainType);
     if(inp.crit&&cm==="max"){const mx=String(d.n||"").replace(/\s/g,"").split("+").reduce((s,t)=>{const m=t.match(/^(\d*)d(\d+)$/i);return s+(m?(num(m[1])||1)*num(m[2]):0)},0);add("Critique : "+(d.n||"dés")+" au max",mx,d.type||mainType)}});
   if(inp.intense)notes.push("🎯 Lancer intense : réussite critique, sans modificateur au jet.");
-  extrasAtk(c,a).forEach(x=>{if(!(inp.xs&&inp.xs[x.k]))return;if(x.n)add(x.label.replace(/ \(.*\)$/,"")+(x.chat?" ("+chatDes(inp.chatNiv)+")":""),num(inp["x_"+x.k]),x.type||mainType);if(x.note)notes.push(x.note);
+  extrasAtk(c,a).forEach(x=>{if(!(inp.xs&&inp.xs[x.k]))return;const xty=inp["xt_"+x.k]||x.type||mainType;if(x.n)add(x.label.replace(/ \(.*\)$/,"")+(x.chat?" ("+chatDes(inp.chatNiv)+")":""),num(inp["x_"+x.k]),xty);if(x.fixe)add(x.label.replace(/ ·.*$/,""),x.fixe,xty);if(x.note)notes.push(x.note);
     if(spend){if(x.tour)state.eco["x_"+x.k]=true;
       if(x.k==="etou"&&!depense(c,"Points de discipline"))notes.push("⚠️ Plus de points de discipline !");
       if(x.chat){if(inp.chatNiv==="g"){const r=ress(c,"Châtiment gratuit");if(r)r.act=Math.max(0,num(r.act)-1)}else{const sl=c.slots[num(inp.chatNiv)-1];if(sl)sl.used=Math.min(num(sl.max),num(sl.used)+1)}}
@@ -2089,7 +2103,8 @@ function bibCapPane(){
   const sect=(titre,ks)=>ks.length?'<div class="catt">'+esc(titre)+' <span class="prep-cpt">· '+ks.length+'</span></div>'+(bv==="cartes"?'<div class="deck bibdeck">'+ks.map(k=>{L.push(k);return cardHtml(k,true,L.length-1,true,'data-capk="'+(L.length-1)+'"')}).join("")+'</div>'
       :ks.map(k=>{L.push(k);return '<button class="bib" data-capk="'+(L.length-1)+'"><div class="row"><b style="flex:1">'+esc(k.nom)+'</b><span class="tag">'+esc(k.medal==="↺"?"":(k.typeL==="Forme sauvage"?"FP ":"Niv ")+k.medal)+'</span><span class="tag">'+ECOL[k.eco]+'</span></div><div class="small mute">'+esc(k.desc.split("\n")[0].slice(0,140))+'</div></button>'}).join("")):"";
   let html=groupes.map(([t,fs])=>sect(t,fs.sort((a,b)=>a[0]-b[0]).map(f=>capCarte(cl,f,null)))).join("");
-  if(cl==="Druide"&&SS!=="__base"){html+=sect("Formes sauvages (bêtes)",BETES.filter(b=>!q||nrm(b.nom+" "+b.traits).includes(q)).map(b=>{const k=carteForme(b,null,null);k.desc=k.desc.replace(/\n\n🔒.*$/,"");return k}))}
+  if(cl==="Druide"&&SS!=="__base"){const fp=[...S.persos.values()].flatMap(p=>(p.formesPerso||[]).map(b=>Object.assign({},b,{perso:1,proprio:p.nom})));
+    html+=sect("Formes sauvages (bêtes)",fp.concat(BETES).filter(b=>!q||nrm(b.nom+" "+b.traits).includes(q)).map(b=>{const k=carteForme(b,null,null);k.desc=k.desc.replace(/\n\n🔒.*$/,"");return k}))}
   return '<div class="seg">'+[["cartes","🃏 Cartes"],["liste","📋 Liste"]].map(([k,l])=>'<button data-act="bibview" data-v="'+k+'" class="'+(bv===k?"on":"")+'">'+l+'</button>').join("")+'</div>'+
     '<div class="row" style="margin-bottom:8px;gap:6px"><select id="capcl" style="flex:1">'+CL.map(k=>'<option value="'+esc(k)+'"'+(k===cl?" selected":"")+'>'+(CLA_ICO[k]||"")+" "+esc(k)+'</option>').join("")+'</select>'+
       '<select id="capniv" style="width:110px"><option value="">Tous niv.</option>'+Array.from({length:20},(_,i)=>'<option value="'+(i+1)+'"'+(num(state.capNiv)===i+1?" selected":"")+'>Jusqu\'au '+(i+1)+'</option>').join("")+'</select></div>'+
@@ -2098,13 +2113,21 @@ function bibCapPane(){
     '<div class="small mute" style="margin-bottom:8px">Capacités innées de la classe, à part des sorts. Elles apparaissent automatiquement en cartes dans le deck de combat des persos de cette classe, selon leur niveau.</div>'+
     (html||'<div class="empty"><div class="big1">🌀</div><p>Rien ne correspond.</p></div>');
 }
+// ---------- Objets en cartes (avec l'illustration de l'objet quand il en a une) ----------
+const ICO_CAT={"Équipé magique":"✨","Équipé non magique":"🛡️","Sac":"🎒","Potions":"🧪","Bouffe":"🍖","Objets précieux":"💎","Objets pour créations":"🔨","Objets de quête":"📜"};
+function itemCarte(x,i){
+  return {type:"objet",elem:x.cat==="Équipé magique"?"capa":"passif",medal:num(x.qty)>1?"×"+num(x.qty):"✦",flavor:x.legende||"",key:"obj:"+i,nom:x.nom||"Objet",icon:ICO_CAT[x.cat]||"🎒",eco:"passif",
+    sub:x.rarete||x.cat,tags:[x.cat],cost:"",empty:false,img:x.img||"",carte:x.carte||"",typeL:"Objet",
+    desc:(x.legende?x.legende+"\n\n":"")+(x.note||"")};
+}
 function featModal(k){
   const m=modal('<div class="card4 bigc t-'+k.type+'">'+artHtml(k)+'<div class="ribbon"><div class="medal">'+esc(k.medal)+'</div><div class="ecoic e-'+k.eco+'">'+ECOI[k.eco]+'</div></div>'+
     '<div class="parch"><div class="ptitle'+longW(k.nom)+'">'+esc(k.nom)+'</div><div class="psub">'+esc(k.sub||"")+'</div>'+
     (k.tags.length?'<div class="ptags">'+k.tags.map(t=>'<span>'+esc(t)+'</span>').join("")+'</div>':'')+
     '<div class="pdesc">'+esc(k.desc).replace(/\n/g,"<br>")+'</div></div><div class="cfoot"><span>'+(k.typeL||TYPEL[k.type])+'</span><span>'+ECOL[k.eco]+'</span></div><i class="glare"></i></div>'+
-    '<div class="acts"><button class="btn" data-x>Fermer</button></div>');
+    '<div class="acts">'+(k.carte?'<button class="btn" data-orig>🖼️ Carte originale</button>':'')+'<button class="btn" data-x>Fermer</button></div>');
   m.classList.add("cardm");tiltBind(m);m.querySelector("[data-x]").onclick=()=>m.remove();
+  const o=m.querySelector("[data-orig]");if(o)o.onclick=()=>{const v=modal('<img src="'+k.carte+'" alt="" style="width:100%;border-radius:10px;display:block"><div class="acts"><button class="btn" data-x>Fermer</button></div>');v.querySelector("[data-x]").onclick=()=>v.remove()};
 }
 // ---------- Cartes de capacités de classe (propres à chaque classe et sous-classe) ----------
 // Les choix de création (sous-classe, amélioration…) et les listes de sorts ne font pas de carte
@@ -2144,7 +2167,7 @@ function cartesClasse(c,fusion){
 // Formes sauvages en cartes : une par bête accessible, ou « Reprendre forme » une fois transformé
 function carteForme(b,R,c){const ok=!R||formeOk(b,R);
   return {grp:"forme",elem:"capa",medal:b.perso?"★":fpTxt(b.fp),flavor:b.traits||"",key:"forme:"+b.nom,type:"capacite",typeL:"Forme sauvage",nom:b.nom,icon:b.ico||"🐾",eco:"bonus",
-    sub:(b.perso?"Forme de "+(c?c.nom:"perso"):"FP "+fpTxt(b.fp))+" · CA "+(c?caForme(c,b,R):b.ca)+" · "+b.vit,tags:[b.maison?"🏠 Règle maison : accord du MJ":"",b.pvNiv?"PV : niveau × "+b.pvNiv:"",b.res?"Armure "+(b.res.physique||0)+" % phys. · "+(b.res.magique||0)+" % mag.":"","FOR "+b.for+" · DEX "+b.dex+" · CON "+b.con].filter(Boolean),cost:c?"1 Forme sauvage":"",
+    sub:(b.perso?"Forme de "+(c?c.nom:b.proprio||"perso"):"FP "+fpTxt(b.fp))+" · CA "+(c?caForme(c,b,R):b.ca)+" · "+b.vit,tags:[b.maison?"🏠 Règle maison : accord du MJ":"",b.pvNiv?"PV : niveau × "+b.pvNiv:"",b.res?"Armure "+(b.res.physique||0)+" % phys. · "+(b.res.magique||0)+" % mag.":"","FOR "+b.for+" · DEX "+b.dex+" · CON "+b.con].filter(Boolean),cost:c?"1 Forme sauvage":"",
     empty:c&&(!ress(c,"Forme sauvage")||num(ress(c,"Forme sauvage").act)<=0),
     desc:"Vitesse : "+b.vit+"\n"+(b.traits?b.traits+"\n":"")+"\n"+b.atk.map(a=>"• "+a.n+" : "+(a.d?a.d+" "+a.t:a.f?a.f+" "+a.t:"pas de dégâts")+(a.e?". "+a.e:"")).join("\n")+(R&&!ok?"\n\n🔒 Pas encore accessible à ton niveau.":""),
     play:!c?null:()=>{if(b.maison)return confirmBox("L'Ours-hibou est une règle maison : le MJ est d'accord ?",()=>transformer(c,b),"Oui, je me transforme");transformer(c,b)}}}
@@ -2310,7 +2333,7 @@ const CARD_IMGS=[
   {p:"seiko",n:"force fantasmagorique",src:"img/seiko/illusion.jpg",fx:"illusion",col:"#ff4a3a",face:"57% 28%",ghost:1},
   {p:"seiko",n:"illusion fantasmagorique",src:"img/seiko/illusion.jpg",fx:"illusion",col:"#ff4a3a",face:"57% 28%",ghost:1}];
 const longW=t=>{t=String(t||"").replace(/\//g,"/ ");return (t.length>30||t.split(/\s+/).some(w=>w.length>14))?" lw xl":(t.length>20||t.split(/\s+/).some(w=>w.length>10))?" lw":""};
-function cardImg(k){const c=S.persos.get(state._deckC)||{};const pn=nrm(c.nom),kn=nrm(k.nom);return CARD_IMGS.find(f=>(!f.p||f.p===pn)&&(f.ex?kn===f.n:kn.startsWith(f.n))&&(!f.t||f.t===k.type))||null}
+function cardImg(k){if(k.img)return {src:k.img,fx:"objet"};const c=S.persos.get(state._deckC)||{};const pn=nrm(c.nom),kn=nrm(k.nom);return CARD_IMGS.find(f=>(!f.p||f.p===pn)&&(f.ex?kn===f.n:kn.startsWith(f.n))&&(!f.t||f.t===k.type))||null}
 function artHtml(k){const im=cardImg(k);return '<div class="art el-'+nrm(k.elem).replace(/[^a-z]/g,"")+(im?' hasimg':'')+'">'+
   (im?'<div class="aw aw-'+im.fx+'"><img class="artimg" src="'+im.src+'" alt="" loading="lazy">'+(im.ghost?'<img class="artimg ghost'+(im.ghost==="m"?" gm":"")+'" src="'+im.src+'" alt="" loading="lazy">':'')+cardFx(k,im)+'</div>':sceneSVG(k)+cardFx(k,null))+'<div class="artico mini">'+k.icon+'</div></div>'}
 function cardHtml(k,small,n,calm,attr){const fav=(state._favs||[]).includes(k.key);const pl=!calm&&state.played[k.key];

@@ -1143,3 +1143,7 @@ body:not(.avec-des) #fab-des,body:has(.modal) #fab-des,body:has(.dz-ov:not([hidd
 .pdf-box{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:10px 0;background:rgba(0,0,0,.15)}
 .pdf-l{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:2px 0}.pdf-l span{color:var(--mute)}.pdf-l b{text-align:right}
 .pdf-s{display:block;padding:8px 0;border-top:1px solid var(--line)}.pdf-s .small{margin:2px 0 0 28px}
+/* objets en cartes */
+.t-objet{--cc:#4fc3a1;--cb1:#163a32;--cb2:#0c1d19;--rib:#2a8a6e;--rib2:#14503f}
+.it-img{width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:none;cursor:pointer}
+.it-note{width:100%;min-height:34px;resize:vertical;font-size:13px;line-height:1.35}
