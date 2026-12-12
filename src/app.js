@@ -22,7 +22,6 @@ const RARETES=["Commun","Peu commun","Rare","Très rare","Légendaire","Artefact
 const COLORS=["#7bd88f","#6cb6ff","#b48cff","#f0a35e","#e5645c","#f2d16b","#5fd3c8","#e88ad0","#c0c0c0"];
 const TABS=[["id","Identité","🪪"],["car","Caracs","🎲"],["comp","Compét.","<i class=\"kic kpar\"></i>"],["combat","Combat","<i class=\"emb e-combat\"><i></i></i>"],["sorts","Sorts","✨"],["inv","Inventaire","<i class=\"emb e-inventaire\"><i></i></i>"],["dons","Dons","⭐"],["fam","Familier","🐾"],["perso","Perso","🧩"],["notes","Notes","<i class=\"emb e-journal\"><i></i></i>"]];
 const HTABS=[["accueil","Accueil","<i class=\"kic kacc\"></i>"],["persos","Persos","<i class=\"emb e-perso\"><i></i></i>"],["combat","Combat","<i class=\"emb e-combat\"><i></i></i>"],["mj","Vue MJ","<i class=\"emb e-mj\"><i></i></i>"],["biblio","Grimoire","<i class=\"emb e-biblio\"><i></i></i>"],["cartes","Cartes","<i class=\"emb e-carte\"><i></i></i>"],["commun","Commun","<i class=\"emb e-inventaire\"><i></i></i>"],["planning","Planning","<i class=\"emb e-planning\"><i></i><i class=\"pl-s\"></i><i class=\"pl-h\"></i></i>"],["journal","Journal","<i class=\"emb e-journal\"><i></i></i>"],["messages","Messages","<i class=\"kic kmsg\"></i>"]];
-if(__NEO__){TABS.forEach(t=>{if(NEO.SHEET_ICONS[t[0]])t[2]=NEO.ico(NEO.SHEET_ICONS[t[0]])});HTABS.forEach(t=>{if(NEO.HOME_ICONS[t[0]])t[2]=NEO.ico(NEO.HOME_ICONS[t[0]])})}
 const DISPO=["","oui","peut","non"];const DLAB={"":"?","oui":"Oui","peut":"Peut-être","non":"Non"};
 
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -227,9 +226,9 @@ const neoHero=__NEO__?function(c){return NEO.heroHTML(c,{esc,num,level,mod,carE,
 const accueilPaneNeo=__NEO__?function(){
   const mine=persos().filter(c=>c.ownerId===myId&&!c.retire);let last=null;try{last=localStorage.getItem("fj_monperso")}catch(e){}
   const c=mine.find(x=>x.id===last)||mine[0];
-  return '<div class="nacc-top"><button class="ico nmenu-b" data-act="neomenu" title="Menu">'+NEO.ico(NEO.I.Menu)+'</button><div><b>JDR Fable</b><span>Ton assistant de jeu de rôle</span></div></div>'+
+  return '<div class="nacc-top"><button class="ico nmenu-b" data-act="neomenu" title="Menu">'+NEO.ico(NEO.I.Menu)+'</button><img class="nacc-logo" src="img/menu/titre-accueil.webp" alt="JDR Fable"></div><p class="nacc-sub">Ton assistant de jeu de rôle</p>'+
     (c?'<button class="nhero-btn" data-act="monperso">'+neoHero(c)+'</button>':'<div class="card nvide">Ouvre ta fiche dans <b>Persos</b> et touche « C\'est mon perso » pour voir ton résumé ici.</div>')+
-    '<div class="card nmenu">'+MENU.map(([k,t,st])=>'<button class="nm-it" data-htab="'+k+'"><span class="nm-ic">'+NEO.ico(NEO.MENU_ICONS[k]||NEO.HOME_ICONS.accueil)+'</span><span class="nm-tx"><b>'+t+'</b><small>'+st+'</small></span>'+NEO.chevron()+'</button>').join("")+'</div>'+
+    '<div class="card nmenu">'+MENU.map(([k,t,st,img])=>'<button class="nm-it" data-htab="'+k+'"><span class="nm-ic"><img src="'+img+'" alt=""></span><span class="nm-tx"><b>'+t+'</b><small>'+st+'</small></span>'+NEO.chevron()+'</button>').join("")+'</div>'+
     '<div class="acc-pied">'+(estMJ()?'<button class="btn sm" data-act="io">⇅ Sauvegarde (MJ)</button>':'')+'<button class="btn sm" data-act="logout">⎋ Se déconnecter</button></div>';
 }:null;
 function accueilPane(){
