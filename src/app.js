@@ -522,8 +522,9 @@ function pane0(c){
     '<div class="big" style="margin-top:10px;grid-template-columns:1fr 1fr"><div><div class="small mute">DD des sorts</div><div class="v" data-d="dd"></div></div><div><div class="small mute">Attaque de sort</div><div class="v" data-d="satk"></div></div></div></div>'+
     '<div class="card"><h3>Emplacements de sorts</h3>'+((calcSlots(c).slots.length||calcSlots(c).pacte)?'<button class="btn sm" data-act="slotcalc" style="margin-bottom:8px">✨ Calculer selon les règles D&D</button>':'')+'<div class="hint" style="margin:-4px 0 6px">Indique le max, puis touche les ronds pour marquer ceux utilisés.</div>'+
     c.slots.map((s,i)=>'<div class="slot"><b>Niv '+(i+1)+'</b><input type="number" min="0" max="9" data-k="slots.'+i+'.max" data-t="n" data-rr value="'+s.max+'"><div class="pips">'+Array.from({length:num(s.max)},(_,j)=>'<button class="pip vio '+(s.used>j?"on":"")+'" data-slot="'+i+'" data-v="'+(j+1)+'"></button>').join("")+'</div></div>').join("")+
-    '<h3 style="margin-top:14px">Emplacements de pacte (occultiste)</h3><div class="grid g2">'+F("Niveau des emplacements","pacte.niv",c,"number",'data-t="n"')+F("Nombre","pacte.max",c,"number",'data-t="n" data-rr')+'</div>'+
-    '<div class="pips" style="margin-top:8px">'+Array.from({length:num(c.pacte.max)},(_,j)=>'<button class="pip vio '+(c.pacte.used>j?"on":"")+'" data-pacte="'+(j+1)+'"></button>').join("")+'</div>'+
+    // emplacements de pacte : seulement pour un occultiste (ou un perso qui en a déjà)
+    ((c.classes||[]).some(x=>x.nom==="Occultiste")||num(c.pacte.max)>0?'<h3 style="margin-top:14px">Emplacements de pacte (occultiste)</h3><div class="grid g2">'+F("Niveau des emplacements","pacte.niv",c,"number",'data-t="n"')+F("Nombre","pacte.max",c,"number",'data-t="n" data-rr')+'</div>'+
+    '<div class="pips" style="margin-top:8px">'+Array.from({length:num(c.pacte.max)},(_,j)=>'<button class="pip vio '+(c.pacte.used>j?"on":"")+'" data-pacte="'+(j+1)+'"></button>').join("")+'</div>':'')+
     '<button class="btn" data-act="rest" style="width:100%;margin-top:12px">🌙 Repos long ('+(RC().repos==="maison"?"niveau + Con en PV":"tout récupérer")+')</button></div>'+
     '<div class="card"><h3>Ressources de classe</h3><div class="hint" style="margin:-4px 0 6px">Ex : Inspiration bardique, Second souffle, Ki, Rage, Manifestation d\'écho…</div><div class="list">'+
     c.ressources.map((r,i)=>'<div class="it"><div class="grow"><input placeholder="Nom" data-k="ressources.'+i+'.nom" value="'+esc(r.nom)+'"><div class="row"><div class="counter"><button data-inc="ressources.'+i+'.act" data-v="-1" data-min="0">−</button><input type="number" data-k="ressources.'+i+'.act" data-t="n" value="'+r.act+'"><button data-inc="ressources.'+i+'.act" data-v="1">+</button></div><span class="mute">/</span><input type="number" style="width:56px" data-k="ressources.'+i+'.max" data-t="n" value="'+r.max+'"><select data-k="ressources.'+i+'.reset" style="flex:1"><option '+(r.reset==="Repos court"?"selected":"")+'>Repos court</option><option '+(r.reset==="Repos long"?"selected":"")+'>Repos long</option><option '+(r.reset==="Autre"?"selected":"")+'>Autre</option></select></div></div><button class="del" data-rm="ressources.'+i+'">✕</button></div>').join("")+
@@ -540,10 +541,16 @@ function pane0(c){
     c.monnaieCustom.map((m,i)=>'<div class="row" style="margin-top:8px"><input placeholder="Autre monnaie (ex : FPO)" data-k="monnaieCustom.'+i+'.nom" value="'+esc(m.nom)+'"><input type="number" class="qty" data-k="monnaieCustom.'+i+'.val" data-t="n" value="'+m.val+'"><button class="del" data-rm="monnaieCustom.'+i+'">✕</button></div>').join("")+
     '<button class="btn add" data-push="monnaieCustom">+ Autre monnaie</button></div>'+
     '<div class="card"><h3>Objets</h3><div class="row small"><span style="flex:1">Objets magiques équipés : <b style="color:'+(mag>c.maxMagEquip?"var(--bad)":"var(--acc)")+'">'+mag+' / '+c.maxMagEquip+'</b></span><span class="mute">max</span><input type="number" class="qty" data-k="maxMagEquip" data-t="n" data-rr value="'+c.maxMagEquip+'"></div>'+
+    '<div class="seg invtabs" style="margin-top:8px">'+INV_TABS.map(([k,l,ty])=>{const n=k==="equipe"?Object.keys(equipDe(c)).filter(z=>objSlot(c,z)).length:k==="tout"?c.items.length:c.items.filter(x=>ty.includes(typeObj(x))).length;return '<button data-act="invtab" data-v="'+k+'" class="'+((state.invTab||"equipe")===k?"on":"")+'">'+l+(k==="equipe"?"":" "+n)+'</button>'}).join("")+'</div>'+
+    ((state.invTab||"equipe")==="equipe"?poupeeHTML(c):
     '<div class="seg" style="margin-top:8px">'+[["cartes","🃏 Cartes"],["liste","📋 Liste"]].map(([k,l])=>'<button data-act="invview" data-v="'+k+'" class="'+((state.invView||"cartes")===k?"on":"")+'">'+l+'</button>').join("")+'</div>'+
-    CATS.map(cat=>{const its=c.items.map((x,i)=>[x,i]).filter(([x])=>x.cat===cat);if(!its.length)return"";
-      if((state.invView||"cartes")==="cartes")return '<div class="catt">'+cat+' ('+its.length+')</div><div class="deck bibdeck">'+its.map(([x,i],n)=>cardHtml(itemCarte(x,i),true,n,true,'data-itemk="'+i+'"')).join("")+'</div>';
-      return '<div class="catt">'+cat+' ('+its.length+')</div><div class="list">'+its.map(([x,i])=>'<div class="it">'+(x.img?'<img class="it-img" src="'+x.img+'" alt="" data-itemk="'+i+'">':'')+'<input type="number" class="qty" data-k="items.'+i+'.qty" data-t="n" value="'+x.qty+'"><div class="grow"><input placeholder="Objet" data-k="items.'+i+'.nom" value="'+esc(x.nom)+'">'+(x.rarete?'<div class="small mute">'+esc(x.rarete)+'</div>':'')+'<textarea class="it-note" placeholder="Effet / note" data-k="items.'+i+'.note" rows="'+Math.min(8,Math.max(1,Math.ceil(String(x.note||"").length/38)+String(x.note||"").split("\n").length-1))+'">'+esc(x.note)+'</textarea><select data-k="items.'+i+'.cat" data-rr>'+CATS.map(k=>'<option '+(k===cat?"selected":"")+'>'+k+'</option>').join("")+'</select></div><button class="del" data-rm="items.'+i+'">✕</button></div>').join("")+'</div>'}).join("")+
+    (()=>{const ty=(INV_TABS.find(t=>t[0]===(state.invTab||"equipe"))||[])[2];const its=c.items.map((x,i)=>[x,i]).filter(([x])=>!ty||ty.includes(typeObj(x)));
+      if(!its.length)return '<div class="empty"><div class="big1">🎒</div><p>Rien ici pour l\'instant.</p></div>';
+      const grp=ty?[[null,its]]:CATS.map(cat=>[cat,its.filter(([x])=>x.cat===cat)]).filter(g=>g[1].length);
+      return grp.map(([cat,L])=>(cat?'<div class="catt">'+cat+' ('+L.length+')</div>':'')+((state.invView||"cartes")==="cartes"?'<div class="deck bibdeck">'+L.map(([x,i],n)=>cardHtml(itemCarte(x,i),true,n,true,'data-itemk="'+i+'"')).join("")+'</div>':
+        '<div class="list">'+L.map(([x,i])=>{const sl=slotDe(c,x);return '<div class="it">'+(x.img?'<img class="it-img" src="'+x.img+'" alt="" data-itemk="'+i+'">':'')+'<input type="number" class="qty" data-k="items.'+i+'.qty" data-t="n" value="'+x.qty+'"><div class="grow"><input placeholder="Objet" data-k="items.'+i+'.nom" value="'+esc(x.nom)+'">'+(x.rarete?'<div class="small mute">'+esc(x.rarete)+'</div>':'')+'<textarea class="it-note" placeholder="Effet / note" data-k="items.'+i+'.note" rows="'+Math.min(8,Math.max(1,Math.ceil(String(x.note||"").length/38)+String(x.note||"").split("\n").length-1))+'">'+esc(x.note)+'</textarea>'+
+          '<div class="row" style="gap:6px"><select data-k="items.'+i+'.cat" data-rr style="flex:1">'+CATS.map(k=>'<option '+(k===x.cat?"selected":"")+'>'+k+'</option>').join("")+'</select><select data-k="items.'+i+'.type" data-rr style="flex:1">'+TYPES_OBJ.map(t=>'<option value="'+t[0]+'"'+(typeObj(x)===t[0]?" selected":"")+'>'+t[2]+' '+t[1]+'</option>').join("")+'</select></div>'+
+          (slotsPour(x).length?(sl?'<button class="btn sm" data-ppun="'+sl+'">🧍 Porté : '+SLOTS.find(z=>z[0]===sl)[1]+' · Retirer</button>':'<button class="btn sm pri" data-ppeq="'+i+'">🧍 Équiper</button>'):'')+'</div><button class="del" data-rm="items.'+i+'">✕</button></div>'}).join("")+'</div>')).join("")})())+
     '<div class="row" style="margin-top:12px"><select id="newcat" style="flex:1">'+CATS.map(k=>'<option>'+k+'</option>').join("")+'</select><button class="btn pri" data-act="additem">+ Objet</button><button class="btn" data-act="pickbib" data-bt="objet" title="Depuis la bibliothèque">📚</button></div></div>';}
 
   case "dons": return capacitesHTML(c)+'<div class="card"><h3>Dons, traits & capacités</h3><div class="list">'+c.dons.map((d,i)=>'<div class="it"><div class="grow"><input placeholder="Nom (ex : Pourfendeur)" data-k="dons.'+i+'.nom" value="'+esc(d.nom)+'"><textarea placeholder="Effet" data-k="dons.'+i+'.desc" style="min-height:60px">'+esc(d.desc)+'</textarea></div><button class="del" data-rm="dons.'+i+'">✕</button></div>').join("")+
@@ -660,6 +667,9 @@ app.addEventListener("click",e=>{
   if(d.pf){state.persoFilter=d.pf;rerenderPane();return}
   if(d.bt&&!d.act){state.bibType=d.bt;state.bibNiv="";rerenderPane();return}
   if(d.immun){const c=cur();if(!c||!canEdit(c))return;c.immun=c.immun||{};c.immun[d.immun]=!c.immun[d.immun];if(!c.immun[d.immun])delete c.immun[d.immun];schedule(c);rerenderPane();toast(c.immun[d.immun]?"🛡️ Immunité ajoutée":"Immunité retirée");return}
+  if(d.ppslot&&d.itemk===undefined){const c=cur();if(c&&canEdit(c))choixSlot(c,d.ppslot);return}
+  if(d.ppeq!==undefined){const c=cur();if(c)choixEquip(c,+d.ppeq);return}
+  if(d.ppun){const c=cur();if(c)desequiper(c,d.ppun);return}
   if(d.itemk!==undefined&&!d.act){const c=cur();const x=c&&c.items[+d.itemk];if(x)featModal(itemCarte(x,+d.itemk));return}
   if(d.capk!==undefined&&!d.act){const k=(state._capList||[])[+d.capk];if(k)featModal(k);return}
   if(d.bib){const b=getBib(d.bib);return b&&(b.srd||b.maison)?srdModal(b):bibModal(b)}
@@ -716,6 +726,8 @@ function act(a,c,d){
   if(combatAct(a,d))return;
   if(a==="pdfimp")return importPdf();
   if(a==="invview"){state.invView=d.v;rerenderPane();return}
+  if(a==="invtab"){state.invTab=d.v;rerenderPane();return}
+  if(a==="autoequip"){c.equip=Object.assign({},c.equip||{});let n=0;c.items.forEach(x=>{if(!/^equipe/.test(nrm(x.cat||"")))return;const s2=slotsPour(x).find(s=>!c.equip[s[0]]);if(s2){if(!x.id)x.id=uid();c.equip[s2[0]]=x.id;n++}});schedule(c);rerenderPane();toast("🧍 "+n+" objet"+(n>1?"s":"")+" placé"+(n>1?"s":""));return}
   if(a==="new"){const n=blank();S.persos.set(n.id,n);save("persos",n.id,true);state.cur=n.id;state.view="sheet";state.tab="id";render();return}
   if(a==="newbib")return bibModal(null);
   if(a==="addcommun"){const id=uid();S.commun.set(id,{id,nom:"",qty:1,note:"",porteur:""});save("commun",id,true);rerenderPane();return}
@@ -746,7 +758,7 @@ function act(a,c,d){
       m.querySelector("[data-x]").onclick=()=>m.remove();m.querySelector("[data-ok]").onclick=()=>{const pv=c.pv.act,gain=g*(m.querySelector("#rbc").checked?2:1);longRest(c);c.pv.act=Math.min(c.pv.max,Math.max(0,pv)+gain);schedule(c);m.remove();rerenderPane();toast("Repos long : +"+(c.pv.act-Math.max(0,pv))+" PV, magie récupérée")};return}
     longRest(c);schedule(c);rerenderPane();toast("Repos long terminé");return}
   if(a==="short"){c.pacte.used=0;c.ressources.forEach(r=>{if(r.reset==="Repos court")r.act=r.max;else if(UN_AU_REPOS_COURT.includes(r.nom))r.act=Math.min(num(r.max),num(r.act)+1)});schedule(c);rerenderPane();toast("Repos court : pacte et ressources récupérés");return}
-  if(a==="additem"){const cat=document.getElementById("newcat").value;c.items.push({cat,nom:"",qty:1,note:""});schedule(c);rerenderPane();return}
+  if(a==="additem"){const cat=document.getElementById("newcat").value;const ty=(INV_TABS.find(t=>t[0]===(state.invTab||"equipe"))||[])[2];c.items.push(Object.assign({cat,nom:"",qty:1,note:""},ty?{type:ty[0]}:{}));if(!ty)state.invTab="tout";state.invView="liste";schedule(c);rerenderPane();return}
   if(a==="addcustom"){const t=document.getElementById("ctype").value;c.custom.push({nom:"",type:t,val:t==="case"?false:(t==="texte"?"":0),max:10});schedule(c);rerenderPane();return}
 }
 const UN_AU_REPOS_COURT=["Rage","Forme sauvage","Conduit divin","Second souffle"];
@@ -2160,22 +2172,74 @@ function bibCapPane(){
 }
 // ---------- Objets en cartes (avec l'illustration de l'objet quand il en a une) ----------
 const ICO_CAT={"Équipé magique":"✨","Équipé non magique":"🛡️","Sac":"🎒","Potions":"🧪","Bouffe":"🍖","Objets précieux":"💎","Objets pour créations":"🔨","Objets de quête":"📜"};
+// Types d'objets (devinés d'après le nom, modifiables) et emplacements d'équipement façon Diablo
+const TYPES_OBJ=[["arme","Arme","⚔️"],["bouclier","Bouclier","🛡️"],["tete","Casque","🪖"],["cou","Pendentif","📿"],["cape","Cape","🧥"],["torse","Armure / plastron","🦺"],["bras","Brassards","🦾"],["mains","Gants","🧤"],["anneau","Anneau","💍"],["ceinture","Ceinture","🎗️"],["jambes","Jambières","👖"],["pieds","Bottes","🥾"],["potion","Potion","🧪"],["bouffe","Nourriture","🍖"],["divers","Divers","📦"]];
+const typeL=t=>(TYPES_OBJ.find(x=>x[0]===t)||TYPES_OBJ[14]);
+function typeObj(x){if(x.type&&TYPES_OBJ.some(t=>t[0]===x.type))return x.type;const n=nrm(x.nom||"");
+  if(/bouclier|ecu\b|pavois|rondache/.test(n))return "bouclier";
+  if(/casque|heaume|couronne|diademe|chapeau|capuche|tiare|cornes/.test(n))return "tete";
+  if(/amulette|pendentif|collier|talisman|medaillon/.test(n))return "cou";
+  if(/anneau|bague|chevaliere/.test(n))return "anneau";
+  if(/brassard|bracelet|bracer/.test(n))return "bras";
+  if(/gant|gantelet|mitaine/.test(n))return "mains";
+  if(/botte|chausse|soulier|sandale|bottine/.test(n))return "pieds";
+  if(/jambiere|greve|pantalon|cuissard/.test(n))return "jambes";
+  if(/ceinture|ceinturon/.test(n))return "ceinture";
+  if(/cape|manteau|cap(e|uchon)|houppelande/.test(n))return "cape";
+  if(/armure|cotte|plastron|cuirasse|harnois|brigandine|tunique|robe|veste|gambison|clibanion|demi-plate|chemise de mailles|ecailles/.test(n))return "torse";
+  if(/epee|dague|baton|arc\b|arbalete|hache|hachette|masse|lance|marteau|serpe|cimeterre|rapiere|fouet|fleau|coutille|hallebarde|pique|trident|gourdin|massue|fronde|javeline|morgenstern|faux|sabre|katana|crosse/.test(n))return "arme";
+  if(/potion|fiole|elixir|philtre|onguent/.test(n))return "potion";
+  if(/ration|pain|viande|fromage|fruit|biere|vin|repas|nourriture|eau\b/.test(n))return "bouffe";
+  if(x.cat==="Potions")return "potion";if(x.cat==="Bouffe")return "bouffe";return "divers"}
+const SLOTS=[["tete","Casque","🪖",["tete"]],["cou","Pendentif","📿",["cou"]],["cape","Cape","🧥",["cape"]],["torse","Armure","🦺",["torse"]],["bras","Brassards","🦾",["bras"]],["mains","Gants","🧤",["mains"]],
+  ["anneau1","Anneau 1","💍",["anneau"]],["anneau2","Anneau 2","💍",["anneau"]],["ceinture","Ceinture","🎗️",["ceinture"]],["jambes","Jambières","👖",["jambes"]],["pieds","Bottes","🥾",["pieds"]],["md","Main droite","🗡️",["arme"]],["mg","Main gauche","🛡️",["arme","bouclier"]]];
+const INV_TABS=[["equipe","🧍 Équipement",null],["tout","🎒 Tout",null],["armes","⚔️ Armes",["arme","bouclier"]],["armures","🛡️ Armures",["tete","cape","torse","bras","mains","ceinture","jambes","pieds"]],["bijoux","💍 Bijoux",["cou","anneau"]],["potions","🧪 Potions",["potion"]],["autres","📦 Divers",["bouffe","divers"]]];
+const equipDe=c=>c.equip||{};
+const slotDe=(c,x)=>x&&x.id?Object.keys(equipDe(c)).find(k=>equipDe(c)[k]===x.id):null;
+const objSlot=(c,k)=>{const id=equipDe(c)[k];return id?c.items.find(x=>x.id===id):null};
+// équiper : l'objet prend l'emplacement, celui qui y était retourne dans le sac
+function equiper(c,i,slot){const x=c.items[i];if(!x||!canEdit(c))return;if(!x.id)x.id=uid();c.equip=Object.assign({},c.equip||{});
+  Object.keys(c.equip).forEach(k=>{if(c.equip[k]===x.id)delete c.equip[k]});const avant=objSlot(c,slot);c.equip[slot]=x.id;
+  schedule(c);rerenderPane();toast("🧍 "+(x.nom||"Objet")+" équipé : "+SLOTS.find(s=>s[0]===slot)[1]+(avant?" (à la place de "+(avant.nom||"l'objet")+")":""))}
+function desequiper(c,slot){if(!canEdit(c))return;c.equip=Object.assign({},c.equip||{});const x=objSlot(c,slot);delete c.equip[slot];schedule(c);rerenderPane();toast((x&&x.nom||"Objet")+" retiré")}
+const slotsPour=x=>SLOTS.filter(s=>s[3].includes(typeObj(x)));
+function choixEquip(c,i){const x=c.items[i],L=slotsPour(x);if(!L.length)return toast("Cet objet ne se porte pas (type : "+typeL(typeObj(x))[1]+")");
+  if(L.length===1)return equiper(c,i,L[0][0]);
+  const libre=L.find(s=>!equipDe(c)[s[0]]);
+  const m=modal('<h2>Où l\'équiper ?</h2><div class="small mute" style="margin-bottom:8px">'+esc(x.nom||"Objet")+'</div>'+L.map(s=>{const o=objSlot(c,s[0]);return '<button class="btn" data-sl="'+s[0]+'" style="width:100%;margin-bottom:6px">'+s[2]+' '+s[1]+(o?' <span class="small mute">(remplace '+esc(o.nom||"objet")+')</span>':(libre&&libre[0]===s[0]?' <span class="small mute">(libre)</span>':''))+'</button>'}).join("")+'<div class="acts"><button class="btn" data-x>Annuler</button></div>');
+  m.querySelector("[data-x]").onclick=()=>m.remove();m.querySelectorAll("[data-sl]").forEach(b=>b.onclick=()=>{m.remove();equiper(c,i,b.dataset.sl)})}
+// le bonhomme : emplacements autour d'une silhouette
+function poupeeHTML(c){const ed=canEdit(c);
+  const sil='<svg class="pp-sil" viewBox="0 0 100 220" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="50" cy="22" r="14"/><path d="M38 40 Q50 46 62 40 L80 52 Q86 56 85 64 L82 110 M20 110 L17 64 Q16 56 22 52 L38 40"/><path d="M30 56 L30 118 Q50 124 70 118 L70 56"/><path d="M33 120 L30 168 L28 210 M67 120 L70 168 L72 210 M50 124 L50 166"/></g></svg>';
+  return '<div class="poupee">'+sil+SLOTS.map(([k,l,ico])=>{const x=objSlot(c,k),i=x?c.items.indexOf(x):-1;
+    return '<button class="pp-slot pp-'+k+(x?" plein":"")+'" data-ppslot="'+k+'"'+(x?' data-itemk="'+i+'"':'')+'>'+(x?(x.img?'<img src="'+x.img+'" alt="">':'<span class="pp-ico">'+typeL(typeObj(x))[2]+'</span>')+'<span class="pp-nom">'+esc(x.nom||"Objet")+'</span>':'<span class="pp-ico vide">'+ico+'</span><span class="pp-lab">'+l+'</span>')+'</button>'}).join("")+'</div>'+
+    (ed&&!Object.keys(equipDe(c)).length&&c.items.some(x=>/^equipe/.test(nrm(x.cat||""))&&slotsPour(x).length)?'<button class="btn" data-act="autoequip" style="width:100%;margin-top:10px">✨ Placer automatiquement mes objets « Équipé »</button>':'')+
+    '<div class="hint" style="margin-top:8px">Touche une case vide pour choisir un objet, ou une case pleine pour le voir et le retirer. Équiper un objet remplace celui qui était posé (il retourne dans l\'inventaire).</div>'}
+function choixSlot(c,k){const s=SLOTS.find(z=>z[0]===k),L=c.items.map((x,i)=>[x,i]).filter(([x])=>s[3].includes(typeObj(x)));
+  const m=modal('<h2>'+s[2]+' '+s[1]+'</h2>'+(L.length?'<div class="list">'+L.map(([x,i])=>{const ou=slotDe(c,x);return '<button class="bib" data-eq="'+i+'"><div class="row">'+(x.img?'<img class="it-img" src="'+x.img+'" alt="">':'<span style="font-size:22px">'+typeL(typeObj(x))[2]+'</span>')+'<div style="flex:1;text-align:left"><b>'+esc(x.nom||"Objet")+'</b>'+(x.rarete?'<div class="small mute">'+esc(x.rarete)+'</div>':'')+(ou?'<div class="small mute">Déjà porté : '+SLOTS.find(z=>z[0]===ou)[1]+'</div>':'')+'</div></div></button>'}).join("")+'</div>':'<p class="small mute">Aucun objet de ce type dans l\'inventaire. Ajoute-le dans un onglet, ou change le type d\'un objet existant.</p>')+'<div class="acts"><button class="btn" data-x>Fermer</button></div>');
+  m.querySelector("[data-x]").onclick=()=>m.remove();m.querySelectorAll("[data-eq]").forEach(b=>b.onclick=()=>{m.remove();equiper(c,+b.dataset.eq,k)})}
 function itemCarte(x,i){
   return {type:"objet",elem:x.cat==="Équipé magique"?"capa":"passif",medal:num(x.qty)>1?"×"+num(x.qty):"✦",flavor:x.legende||"",key:"obj:"+i,nom:x.nom||"Objet",icon:ICO_CAT[x.cat]||"🎒",eco:"passif",
-    sub:x.rarete||x.cat,tags:[x.cat],cost:"",empty:false,img:x.img||"",carte:x.carte||"",typeL:"Objet",
+    sub:x.rarete||typeL(typeObj(x))[1],tags:[typeL(typeObj(x))[2]+" "+typeL(typeObj(x))[1]].concat((()=>{const c=cur(),sl=c&&slotDe(c,x);return sl?["🧍 Porté : "+SLOTS.find(z=>z[0]===sl)[1]]:[]})()),cost:"",empty:false,img:x.img||"",carte:x.carte||"",typeL:"Objet",idx:i,
     desc:(x.legende?x.legende+"\n\n":"")+(x.note||"")};
 }
 // Grimoire : ajouter une bête aux formes d'un de mes persos (accord du MJ, sans limite de niveau)
 function formeAjoutHTML(b){const L=persos().filter(c=>canEdit(c)&&clv(c,"Druide")>0);if(!L.length)return "";
   return '<div class="catt">Ajouter à mes formes sauvages</div><div class="small mute" style="margin:-4px 0 6px">Avec l\'accord du MJ : la forme sera toujours disponible pour ce perso, quel que soit son niveau.</div>'+
     L.map(c=>{const deja=(c.formesPerso||[]).some(x=>nrm(x.nom)===nrm(b.nom));return '<button class="btn" data-addforme="'+c.id+'" style="width:100%;margin-bottom:6px">'+(deja?"✓ Déjà dans les formes de ":"🐾 Ajouter à ")+esc(c.nom)+'</button>'}).join("")}
+function objActsHTML(i){const c=cur();if(!c)return "";const x=c.items[i];if(!x)return "";const sl=slotDe(c,x),ed=canEdit(c)&&!readOnly;if(!ed)return sl?'<div class="small mute" style="margin-top:8px">🧍 Porté : '+SLOTS.find(z=>z[0]===sl)[1]+'</div>':"";
+  return '<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">'+(sl?'<button class="btn" data-ouneq="'+sl+'" style="flex:1">Retirer ('+SLOTS.find(z=>z[0]===sl)[1]+')</button>':(slotsPour(x).length?'<button class="btn pri" data-oeq="'+i+'" style="flex:1">🧍 Équiper</button>':''))+
+    '<select data-otype="'+i+'" style="flex:1" title="Type d\'objet">'+TYPES_OBJ.map(t=>'<option value="'+t[0]+'"'+(typeObj(x)===t[0]?" selected":"")+'>'+t[2]+' '+t[1]+'</option>').join("")+'</select></div>'}
 function featModal(k){
   const m=modal('<div class="card4 bigc t-'+k.type+'">'+artHtml(k)+'<div class="ribbon"><div class="medal">'+esc(k.medal)+'</div><div class="ecoic e-'+k.eco+'">'+ECOI[k.eco]+'</div></div>'+
     '<div class="parch"><div class="ptitle'+longW(k.nom)+'">'+esc(k.nom)+'</div><div class="psub">'+esc(k.sub||"")+'</div>'+
     (k.tags.length?'<div class="ptags">'+k.tags.map(t=>'<span>'+esc(t)+'</span>').join("")+'</div>':'')+
     '<div class="pdesc">'+esc(k.desc).replace(/\n/g,"<br>")+'</div></div><div class="cfoot"><span>'+(k.typeL||TYPEL[k.type])+'</span><span>'+ECOL[k.eco]+'</span></div><i class="glare"></i></div>'+
-    (k.bete&&!readOnly?formeAjoutHTML(k.bete):'')+
+    (k.bete&&!readOnly?formeAjoutHTML(k.bete):'')+(k.idx!==undefined?objActsHTML(k.idx):'')+
     '<div class="acts">'+(k.carte?'<button class="btn" data-orig>🖼️ Carte originale</button>':'')+'<button class="btn" data-x>Fermer</button></div>');
+  m.querySelectorAll("[data-oeq]").forEach(b=>b.onclick=()=>{const c=cur();m.remove();choixEquip(c,+b.dataset.oeq)});
+  m.querySelectorAll("[data-ouneq]").forEach(b=>b.onclick=()=>{const c=cur();m.remove();desequiper(c,b.dataset.ouneq)});
+  m.querySelectorAll("[data-otype]").forEach(sel=>sel.onchange=()=>{const c=cur(),x=c&&c.items[+sel.dataset.otype];if(!x)return;x.type=sel.value;const sl=slotDe(c,x);if(sl&&!SLOTS.find(z=>z[0]===sl)[3].includes(x.type)){c.equip=Object.assign({},c.equip);delete c.equip[sl]}schedule(c);rerenderPane();toast("Type : "+typeL(x.type)[1])});
   m.querySelectorAll("[data-addforme]").forEach(bt=>bt.onclick=()=>{const c=S.persos.get(bt.dataset.addforme);if(!c||!canEdit(c))return;
     const b=Object.assign({},k.bete);delete b.perso;delete b.proprio;c.formesPerso=(c.formesPerso||[]).filter(x=>nrm(x.nom)!==nrm(b.nom));c.formesPerso.unshift(b);
     schedule(c);m.remove();toast("🐾 "+b.nom+" ajouté aux formes de "+c.nom+" (onglet 🐾 Formes en combat)")});

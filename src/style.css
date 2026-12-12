@@ -1169,3 +1169,21 @@ body.bgparch details.rules .small b{color:#1d3f73!important}
 .res.immune>span.small:first-child{font-weight:700}
 .res input[type=range]{min-width:70px}
 @media (max-width:520px){.res .imtxt{display:none}.res>span.small:first-child{min-width:70px}.res .respct{width:52px}}
+/* inventaire par onglets */
+.invtabs{flex-wrap:wrap}.invtabs button{flex:1 1 auto;font-size:12.5px;padding:7px 6px}
+/* équipement façon Diablo : emplacements autour d'une silhouette */
+.poupee{position:relative;display:grid;grid-template-columns:1fr 1.15fr 1fr;grid-template-areas:"cape tete cou" "bras torse anneau1" "mains ceinture anneau2" "md jambes mg" ". pieds .";gap:8px;margin-top:12px;padding:12px 8px;border-radius:14px;
+  background:radial-gradient(ellipse at 50% 40%,rgba(212,175,107,.10),transparent 65%),rgba(0,0,0,.22);border:1px solid rgba(212,175,107,.35)}
+.pp-sil{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:88%;color:rgba(212,175,107,.22);pointer-events:none}
+.pp-slot{position:relative;z-index:1;aspect-ratio:1;min-height:74px;border-radius:12px;border:1.5px dashed rgba(212,175,107,.45);background:rgba(10,14,28,.72);color:var(--txt);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px;cursor:pointer;overflow:hidden}
+.pp-slot.plein{border-style:solid;border-color:#d4af6b;box-shadow:0 0 10px rgba(212,175,107,.35),inset 0 0 12px rgba(212,175,107,.15)}
+.pp-slot img{width:100%;height:62%;object-fit:contain;border-radius:8px}
+.pp-ico{font-size:26px;line-height:1}.pp-ico.vide{opacity:.45;filter:grayscale(.6)}
+.pp-lab{font-size:10.5px;color:var(--mute);text-align:center;line-height:1.1}
+.pp-nom{font-size:10.5px;font-weight:700;text-align:center;line-height:1.1;max-height:2.3em;overflow:hidden;color:#f1d58a}
+.pp-tete{grid-area:tete}.pp-cou{grid-area:cou}.pp-cape{grid-area:cape}.pp-torse{grid-area:torse}.pp-bras{grid-area:bras}.pp-mains{grid-area:mains}
+.pp-anneau1{grid-area:anneau1}.pp-anneau2{grid-area:anneau2}.pp-ceinture{grid-area:ceinture}.pp-jambes{grid-area:jambes}.pp-pieds{grid-area:pieds}.pp-md{grid-area:md}.pp-mg{grid-area:mg}
+.pp-tete,.pp-torse,.pp-ceinture,.pp-jambes,.pp-pieds{background:rgba(10,14,28,.12)}
+.pp-sil{color:rgba(212,175,107,.38);z-index:0;height:92%}
+@media (min-width:700px){.poupee{max-width:520px;margin-left:auto;margin-right:auto}}
