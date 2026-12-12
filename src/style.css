@@ -992,6 +992,13 @@ body.fd.bgsac #pane>.card :is(input,select,textarea),body.fd.bgsac #hpane>.card 
 .msg-sec{font-size:16px;padding:0 4px}
 .msg-tete .msg-del{margin-left:auto;font-size:17px;opacity:.75}
 .msg-tete .msg-del:hover{opacity:1}
+/* ===== Guilde ===== */
+.av-mini.gu{background:radial-gradient(circle at 40% 30%,#3a2f17,#14100a);border-color:var(--or);color:var(--or-clair);font-size:16px}
+.card.guilde{padding-top:6px;padding-bottom:6px}
+.g-tt{display:flex;flex-direction:column;min-width:0;flex:1}
+.g-tt small{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-aut{font:600 12px var(--titre);color:var(--or);margin-bottom:2px}
+.b-aut .tag{font-size:9px;padding:0 4px}
 .fin-camp{border-color:#7a2a22!important}
 .fin-camp h3{color:#ff9a8e!important}
 
