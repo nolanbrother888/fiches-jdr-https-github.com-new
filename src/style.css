@@ -1159,3 +1159,13 @@ body:not(.avec-des) #fab-des,body:has(.modal) #fab-des,body:has(.dz-ov:not([hidd
 /* Règles de la table sur fond parchemin : texte foncé lisible */
 body.bgparch details.rules .small,body.bgparch details.rules .small div,body.bgparch details.rules .small b{color:#2c1d0d!important}
 body.bgparch details.rules .small b{color:#1d3f73!important}
+/* résistances : curseur 1 %, case à taper, immunité */
+.res{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.res>span.small:first-child{min-width:78px}
+.res input[type=range]{flex:1;min-width:110px}
+.res .respct{width:58px;text-align:center;padding:5px 4px}
+.res .chip{padding:4px 8px;font-size:12px}
+.res.immune input{opacity:.35}
+.res.immune>span.small:first-child{font-weight:700}
+.res input[type=range]{min-width:70px}
+@media (max-width:520px){.res .imtxt{display:none}.res>span.small:first-child{min-width:70px}.res .respct{width:52px}}

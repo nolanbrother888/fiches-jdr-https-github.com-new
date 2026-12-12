@@ -128,7 +128,7 @@ function subscribe(){
     fs.onSnapshot(fs.collection(db,col),snap=>{
       let ch=false;
       snap.docChanges().forEach(x=>{const id=x.doc.id;if(busyKey(keyOf(col,id)))return;
-        if(x.type==="removed")S[col].delete(id);else{const o=clone(x.doc.data());o.id=id;S[col].set(id,col==="persos"?normPerso(o):o)}ch=true});
+        if(x.type==="removed")S[col].delete(id);else{const o=clone(x.doc.data());o.id=id;const n=col==="persos"?normPerso(o):o,av=S[col].get(id);if(av&&stab(av)===stab(n))return;S[col].set(id,n)}ch=true});
       if(!snap.metadata.fromCache&&!synced[col]){synced[col]=true;setStatus("Synchronisé ✓");
         const ids=new Set(snap.docs.map(d=>d.id));
         [...S[col].keys()].forEach(id=>{if(!ids.has(id)&&!busyKey(keyOf(col,id))){S[col].delete(id);ch=true}});
@@ -173,7 +173,9 @@ const abColor=v=>v>=18?"var(--violet)":v>=14?"var(--acc)":v>=10?"var(--blue)":"v
 const avatar=(c,sz)=>'<div class="av" style="'+(sz?'width:'+sz+'px;height:'+sz+'px;font-size:'+Math.round(sz*.4)+'px;':'')+'border-color:'+c.couleur+';'+(c.avatar?'background-image:url('+c.avatar+')':'')+'">'+(c.avatar?"":esc((c.nom||"?")[0]))+'</div>';
 const persos=()=>[...S.persos.values()].sort((a,b)=>String(a.nom).localeCompare(String(b.nom)));
 let pendingRender=false;
-function softRender(){const a=document.activeElement;if(a&&app.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){pendingRender=true;return}const y=window.scrollY;render();window.scrollTo(0,y)}
+// comparaison sans tenir compte de l'ordre des clés (Firestore les renvoie triées)
+const stab=o=>JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.keys(v).sort().reduce((r,x)=>(r[x]=v[x],r),{}):v);
+function softRender(){const a=document.activeElement;if(a&&app.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){pendingRender=true;return}const y=window.scrollY;render();window.scrollTo(0,y);requestAnimationFrame(()=>{if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y)})}
 
 // ---------- Rendu ----------
 const app=document.getElementById("app");
@@ -507,8 +509,11 @@ function pane0(c){
     '<span class="small">Échecs</span><div class="pips">'+[1,2,3].map(i=>'<button class="pip bad '+(c.dsEch>=i?"on":"")+'" data-pip="dsEch" data-v="'+i+'"></button>').join("")+'</div></div>'+
     '<div class="grid g2" style="margin-top:12px"><div><label class="f">Tombé à 0 PV</label><div class="counter"><button data-inc="tombe0" data-v="-1" data-min="0">−</button><input type="number" data-k="tombe0" data-t="n" value="'+c.tombe0+'"><button data-inc="tombe0" data-v="1">+</button></div></div>'+
     '<div><label class="f">Nombre de morts</label><div class="counter"><button data-inc="morts" data-v="-1" data-min="0">−</button><input type="number" data-k="morts" data-t="n" value="'+c.morts+'"><button data-inc="morts" data-v="1">+</button></div></div></div></div>'+
-    '<div class="card"><h3>Résistances par élément</h3><div class="hint" style="margin:-4px 0 8px">'+(dm==="pct"?"Pourcentage retiré aux dégâts de ce type. Il apparaît alors dans le choix du type de dégâts.":"Pour mémoire : en CA classique, l\'appli ne retire rien aux dégâts.")+'</div>'+
-    RES.filter(([k])=>k!=="physique"&&k!=="magique").map(([k,n])=>{const mx=100;const v=Math.min(num(c.res[k]||0),mx);return '<div class="res"><span class="small">'+n+'</span><input type="range" min="0" max="'+mx+'" step="5" data-k="res.'+k+'" data-t="n" value="'+v+'"><span data-d="res:'+k+'">'+v+'%</span></div>'}).join("")+'</div>'+
+    '<div class="card"><h3>Résistances par élément</h3><div class="hint" style="margin:-4px 0 8px">'+(dm==="pct"?"Pourcentage retiré aux dégâts de ce type. Il apparaît alors dans le choix du type de dégâts.":"Pour mémoire : en CA classique, l\'appli ne retire rien aux dégâts.")+' 🛡️ = immunité : aucun dégât de ce type.</div>'+
+    RES.filter(([k])=>k!=="physique"&&k!=="magique").map(([k,n])=>{const v=Math.min(num(c.res[k]||0),100),im=!!(c.immun||{})[k];
+      return '<div class="res'+(im?" immune":"")+'"><span class="small">'+n+'</span><input type="range" min="0" max="100" step="1" data-k="res.'+k+'" data-t="n" value="'+v+'"'+(im?" disabled":"")+'>'+
+        '<input type="number" class="respct" min="0" max="100" step="1" inputmode="numeric" data-k="res.'+k+'" data-t="n" value="'+v+'"'+(im?" disabled":"")+'><span class="small mute">%</span>'+
+        '<button class="chip'+(im?" on":"")+'" data-immun="'+k+'" title="Immunité : aucun dégât de ce type">🛡️<span class="imtxt"> Immunité</span></button></div>'}).join("")+'</div>'+
     '<div class="card"><h3>États</h3><div class="chips">'+ETATS.map(e=>'<button class="chip '+(c.etats.includes(e)?"on":"")+'" data-etat="'+e+'">'+e+'</button>').join("")+'</div>'+
     '<label class="f" style="margin-top:12px">Épuisement (niveau 0 à 6)</label><div class="pips">'+[1,2,3,4,5,6].map(i=>'<button class="pip bad '+(c.epuisement>=i?"on":"")+'" data-pip="epuisement" data-v="'+i+'"></button>').join("")+'</div></div>'+
     atkEditor(c);}
@@ -595,7 +600,7 @@ function derive(){
 function rerenderPane(){const y=window.scrollY;if(state.view==="sheet"){const c=cur();const p=document.getElementById("pane");if(!p||!c)return;p.innerHTML=pane(c);derive()}else{const p=document.getElementById("hpane");if(p)p.innerHTML=homePane();if(state.home==="combat")derive()}lockRO();window.scrollTo(0,y)}
 function schedule(c){save("persos",c.id)}
 // Règle maison : l'armure retire un pourcentage des dégâts reçus (35 % d'armure physique = dégâts × 0,65)
-const resPct=(c,t)=>{if(!t||t==="brut")return 0;const v=num((c.res||{})[t]||0);return Math.max(0,Math.min(t==="physique"?(armCap(c.armure)):100,v))};
+const resPct=(c,t)=>{if(!t||t==="brut")return 0;if((c.immun||{})[t])return 100;const v=num((c.res||{})[t]||0);return Math.max(0,Math.min(t==="physique"?(armCap(c.armure)):100,v))};
 // Deux systèmes de défense au choix par perso : CA classique, ou armure en pourcentage
 const defMode=c=>RC().def!=="perso"?RC().def:c.defMode==="ca"||c.defMode==="pct"?c.defMode:((resPct(c,"physique")>0||resPct(c,"magique")>0)?"pct":"ca");
 const defTxt=c=>defMode(c)==="pct"?"Armure "+resPct(c,"physique")+" / "+resPct(c,"magique")+" %":"CA "+c.ca;
@@ -603,8 +608,8 @@ const defCell=c=>defMode(c)==="pct"?'<div><small>Armure phys / mag</small><b>'+r
 const defHint=c=>{const a=resPct(c,"physique"),b=resPct(c,"magique");return "Dégâts physiques × "+mulTxt(a)+(a?" (on retire "+a+" %)":"")+" · dégâts magiques × "+mulTxt(b)+(b?" (on retire "+b+" %)":"")+"."};
 const dmgTypeOf=c=>state.dmgType||(resPct(c,"physique")>0?"physique":"brut");
 const mulTxt=p=>String(Math.round(100-p)/100).replace(".",",");
-function dmgHint(c,t){const p=resPct(c,t);if(t==="brut")return "Dégâts bruts : rien n'est retiré.";const n=(RES.find(r=>r[0]===t)||[0,t])[1].toLowerCase();return p?"Armure "+n+" "+p+" % : les dégâts sont multipliés par "+mulTxt(p)+".":"Aucune armure "+n+" réglée sur la fiche : dégâts entiers."}
-function dmgTypeRow(c){if(defMode(c)!=="pct")return "";const t=dmgTypeOf(c);const opts=[["brut","Brut (sans armure)"]].concat(RES.filter(([k])=>k==="physique"||k==="magique"||resPct(c,k)>0).map(([k,n])=>[k,n+" ("+resPct(c,k)+" %)"]));
+function dmgHint(c,t){const p=resPct(c,t);if(t==="brut")return "Dégâts bruts : rien n'est retiré.";const n=(RES.find(r=>r[0]===t)||[0,t])[1].toLowerCase();if((c.immun||{})[t])return "Immunité "+n+" : aucun dégât.";return p?"Armure "+n+" "+p+" % : les dégâts sont multipliés par "+mulTxt(p)+".":"Aucune armure "+n+" réglée sur la fiche : dégâts entiers."}
+function dmgTypeRow(c){if(defMode(c)!=="pct")return "";const t=dmgTypeOf(c);const opts=[["brut","Brut (sans armure)"]].concat(RES.filter(([k])=>k==="physique"||k==="magique"||resPct(c,k)>0).map(([k,n])=>[k,n+((c.immun||{})[k]?" (immunité)":" ("+resPct(c,k)+" %)")]));
   return '<div class="dmgt"><select id="dmgtype" aria-label="Type de dégâts">'+opts.map(([k,l])=>'<option value="'+k+'" '+(t===k?"selected":"")+'>'+l+'</option>').join("")+'</select><div class="hint" id="dmghint">'+dmgHint(c,t)+'</div></div>'}
 function applyHP(c,v,heal){
   if(!heal){let r=v;const t=num(c.pv.temp);if(t){const u=Math.min(t,r);c.pv.temp=t-u;r-=u}const b=c.pv.act;c.pv.act=Math.max(0,c.pv.act-r);if(b>0&&c.pv.act===0){c.tombe0++;toast(c.nom+" tombe à 0 PV !")}}
@@ -629,6 +634,7 @@ app.addEventListener("input",e=>{
     if(el.dataset.rr!==undefined&&el.type==="checkbox")rerenderPane();return}
   const k=el.dataset.k;if(!k)return;const c=cur();if(!c||!canEdit(c))return;
   let v=el.type==="checkbox"?el.checked:el.value;if(el.dataset.t==="n")v=num(v);
+  if(/^res\./.test(k)&&k!=="res.physique"&&k!=="res.magique"){v=Math.max(0,Math.min(100,Math.round(num(v))));document.querySelectorAll('[data-k="'+k+'"]').forEach(x=>{if(x!==el||String(v)!==el.value&&el.value!=="")x.value=v})}
   setP(c,k,v);schedule(c);derive();
   if(el.dataset.rr!==undefined&&el.tagName!=="SELECT"&&el.type!=="checkbox"){clearTimeout(rerenderPane.t);rerenderPane.t=setTimeout(rerenderPane,500)}
 });
@@ -653,6 +659,7 @@ app.addEventListener("click",e=>{
   if(d.tab){state.tab=d.tab;render();window.scrollTo(0,0);return}
   if(d.pf){state.persoFilter=d.pf;rerenderPane();return}
   if(d.bt&&!d.act){state.bibType=d.bt;state.bibNiv="";rerenderPane();return}
+  if(d.immun){const c=cur();if(!c||!canEdit(c))return;c.immun=c.immun||{};c.immun[d.immun]=!c.immun[d.immun];if(!c.immun[d.immun])delete c.immun[d.immun];schedule(c);rerenderPane();toast(c.immun[d.immun]?"🛡️ Immunité ajoutée":"Immunité retirée");return}
   if(d.itemk!==undefined&&!d.act){const c=cur();const x=c&&c.items[+d.itemk];if(x)featModal(itemCarte(x,+d.itemk));return}
   if(d.capk!==undefined&&!d.act){const k=(state._capList||[])[+d.capk];if(k)featModal(k);return}
   if(d.bib){const b=getBib(d.bib);return b&&(b.srd||b.maison)?srdModal(b):bibModal(b)}
@@ -733,7 +740,7 @@ function act(a,c,d){
   if(a==="dup"){const n=clone(c);n.id=uid();n.ownerId=myId||"";n.nom=c.nom+" (copie)";S.persos.set(n.id,n);save("persos",n.id,true);state.cur=n.id;render();toast("Copie créée");return}
   if(a==="rmavatar"){c.avatar="";schedule(c);render();return}
   if(a==="dmg"||a==="heal"){const v=Math.abs(num(document.getElementById("dmg").value));if(!v)return;sfx(a==="dmg"?"coup":"soin");
-    if(a==="dmg"){const t=defMode(c)==="pct"?dmgTypeOf(c):"brut",p=resPct(c,t),fin=roundD(v*(100-p)/100);applyHP(c,fin,false);if(p)toast(v+" × "+mulTxt(p)+" = "+fin+" dégâts subis (armure "+p+" %)")}else applyHP(c,v,true);
+    if(a==="dmg"){const t=defMode(c)==="pct"?dmgTypeOf(c):"brut",p=resPct(c,t),fin=roundD(v*(100-p)/100);applyHP(c,fin,false);if((c.immun||{})[t])toast("Immunité : aucun dégât subi");else if(p)toast(v+" × "+mulTxt(p)+" = "+fin+" dégâts subis (armure "+p+" %)")}else applyHP(c,v,true);
     schedule(c);rerenderPane();return}
   if(a==="rest"){if(RC().repos==="maison"){const g=Math.max(1,level(c)+mod(c.car.con));const m=modal('<h2>🌙 Repos long</h2><p>Tu regagnes <b>'+g+' PV</b> (niveau '+level(c)+' + Constitution '+sg(mod(c.car.con))+'), et toute ta magie revient.</p><label class="row" style="gap:8px"><input type="checkbox" id="rbc" style="width:auto"> Bonnes conditions (lit, chaleur, repas) : PV ×2</label><div class="acts"><button class="btn" data-x>Annuler</button><button class="btn pri" data-ok>Se reposer</button></div>');
       m.querySelector("[data-x]").onclick=()=>m.remove();m.querySelector("[data-ok]").onclick=()=>{const pv=c.pv.act,gain=g*(m.querySelector("#rbc").checked?2:1);longRest(c);c.pv.act=Math.min(c.pv.max,Math.max(0,pv)+gain);schedule(c);m.remove();rerenderPane();toast("Repos long : +"+(c.pv.act-Math.max(0,pv))+" PV, magie récupérée")};return}
