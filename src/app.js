@@ -242,30 +242,35 @@ function reveilTempsReel(db){
 }
 // ---------- Messagerie interne : MJ <-> joueurs, joueurs <-> joueurs si le MJ l'autorise ----------
 let MJ=null,MSG_OK=[],PURGE=0,msgErr="";const MSGS=new Map();
+// Discussion de guilde : tous ceux qui ont rejoint le groupe avec le code
+const GCONV="guilde";
+const peutEffacer=m=>m.conv===GCONV?(m.de===myId||estMJ()):(Array.isArray(m.p)&&m.p.includes(myId));
 const convId=(a,b)=>[a,b].sort().join("_");
 const nomU=u=>u===myId?"Toi":(USERS.get(u)||"Joueur");
 const estMJ=()=>!!myId&&MJ===myId;
 function luMap(){try{return JSON.parse(localStorage.getItem("fj_lu_"+myId)||"{}")}catch(e){return{}}}
 function marquerLu(cv){const m=luMap();m[cv]=Date.now();try{localStorage.setItem("fj_lu_"+myId,JSON.stringify(m))}catch(e){}}
-function nonLus(cv){const lu=luMap();let n=0;MSGS.forEach(m=>{if(m.a===myId&&(!cv||m.conv===cv)&&m.ts>(lu[m.conv]||0))n++});return n}
+function nonLus(cv){const lu=luMap();let n=0;MSGS.forEach(m=>{if((m.conv===GCONV?m.de!==myId:m.a===myId)&&(!cv||m.conv===cv)&&m.ts>(lu[m.conv]||0))n++});return n}
 function peutEcrire(u){if(!myId||!u||u===myId)return false;if(estMJ()||u===MJ)return true;return MSG_OK.includes(convId(myId,u))}
 function subscribeMsg(db){
   fs.onSnapshot(fs.doc(db,"roles","mj"),x=>{MJ=x.exists()?x.data().uid:null;majMsg(true)},()=>{});
   fs.onSnapshot(fs.doc(db,"roles","messagerie"),x=>{const d=x.exists()?x.data():{};MSG_OK=Array.isArray(d.paires)?d.paires:[];PURGE=+d.purge||0;purger();majMsg(true)},()=>{});
-  let first=true;
-  fs.onSnapshot(fs.query(fs.collection(db,"messages"),fs.where("p","array-contains",myId)),snap=>{
-    msgErr="";let neuf=null;
-    snap.docChanges().forEach(x=>{if(x.type==="removed"){MSGS.delete(x.doc.id);return}const m=Object.assign({id:x.doc.id},x.doc.data());if(x.type==="added"&&!first&&m.de!==myId)neuf=m;MSGS.set(x.doc.id,m)});
-    first=false;purger();if(neuf&&(neuf.ts||0)<=PURGE)neuf=null;
-    if(neuf&&!(state.view==="home"&&state.home==="messages"&&state.msgConv===neuf.conv)){toastMsg(neuf);try{navigator.vibrate&&navigator.vibrate([0,60,40,60])}catch(e){}}
-    majMsg();
-  },e=>{msgErr=e&&e.code==="permission-denied"?"regles":"reseau";majMsg(true)});
+  const ecoute=q=>{let first=true;
+    fs.onSnapshot(q,snap=>{
+      msgErr="";let neuf=null;
+      snap.docChanges().forEach(x=>{if(x.type==="removed"){MSGS.delete(x.doc.id);return}const m=Object.assign({id:x.doc.id},x.doc.data());if(x.type==="added"&&!first&&m.de!==myId)neuf=m;MSGS.set(x.doc.id,m)});
+      first=false;purger();if(neuf&&(neuf.ts||0)<=PURGE)neuf=null;
+      if(neuf&&!(state.view==="home"&&state.home==="messages"&&state.msgConv===neuf.conv)){toastMsg(neuf);try{navigator.vibrate&&navigator.vibrate([0,60,40,60])}catch(e){}}
+      majMsg();
+    },e=>{msgErr=e&&e.code==="permission-denied"?"regles":"reseau";majMsg(true)});};
+  ecoute(fs.query(fs.collection(db,"messages"),fs.where("p","array-contains",myId)));
+  ecoute(fs.query(fs.collection(db,"messages"),fs.where("conv","==",GCONV)));
 }
 // Fin de campagne : tout message antérieur à la date de purge disparaît, et chacun supprime ceux de ses discussions
 function purger(){
   if(!PURGE)return;
-  MSGS.forEach((m,id)=>{if((m.ts||0)<=PURGE){MSGS.delete(id);if(remote&&Array.isArray(m.p)&&m.p.includes(myId))fs.deleteDoc(fs.doc(remote.db,"messages",id)).catch(()=>{})}});
-  if(state.msgConv&&![...MSGS.values()].some(m=>m.conv===state.msgConv)&&!peutEcrire(state.msgAvec)){state.msgConv=null;state.msgAvec=null}
+  MSGS.forEach((m,id)=>{if((m.ts||0)<=PURGE){MSGS.delete(id);if(remote&&peutEffacer(m))fs.deleteDoc(fs.doc(remote.db,"messages",id)).catch(()=>{})}});
+  if(state.msgConv&&state.msgConv!==GCONV&&![...MSGS.values()].some(m=>m.conv===state.msgConv)&&!peutEcrire(state.msgAvec)){state.msgConv=null;state.msgAvec=null}
 }
 function confirmer(titre,texte,label,fn){
   const m=modal('<h2>'+titre+'</h2><div class="hint" style="margin-bottom:12px">'+texte+'</div><div class="acts"><button class="btn" data-x>Annuler</button><button class="btn bad" data-ok>'+label+'</button></div>');
@@ -296,13 +301,17 @@ function bullesHTML(cv){
   if(!ms.length)return '<div class="msg-vide">Aucun message pour l\'instant. Écris le premier !</div>';
   let last="";
   return ms.map(m=>{const d=new Date(m.ts||0);const j=d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});const sep=j!==last?'<div class="msg-jour">'+esc(j)+'</div>':'';last=j;
-    return sep+'<div class="bulle'+(m.de===myId?" moi":"")+(m.annonce?" ann":"")+(m.secret?" sec":"")+'">'+(m.annonce?'<div class="b-lab">📢 Annonce au groupe</div>':m.secret?'<div class="b-lab">✉️ Message secret</div>':'')+'<div class="bt">'+esc(m.texte).replace(/\n/g,"<br>")+'</div><div class="bh">'+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+'</div></div>'}).join("");
+    return sep+'<div class="bulle'+(m.de===myId?" moi":"")+(m.annonce?" ann":"")+(m.secret?" sec":"")+'">'+(m.conv===GCONV&&m.de!==myId?'<div class="b-aut">'+esc(nomU(m.de))+tagMJ(m.de)+'</div>':'')+(m.annonce?'<div class="b-lab">📢 Annonce au groupe</div>':m.secret?'<div class="b-lab">✉️ Message secret</div>':'')+'<div class="bt">'+esc(m.texte).replace(/\n/g,"<br>")+'</div><div class="bh">'+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+'</div></div>'}).join("");
 }
 const avMini=u=>'<span class="av-mini'+(u===MJ?" mj":"")+'">'+esc(nomU(u).charAt(0).toUpperCase())+'</span>';
 const tagMJ=u=>u===MJ?' <span class="tag tag-mj">MJ</span>':'';
 function messagesPane(){
   if(!myId)return '<div class="card">Connecte-toi pour utiliser la messagerie.</div>';
   let h=msgErr==="regles"?'<div class="ro">⚠️ La messagerie est bloquée par Firebase : il faut coller le nouveau fichier <b>firestore.rules</b> dans Firestore &gt; Règles, puis Publier.</div>':'';
+  if(state.msgConv===GCONV){marquerLu(GCONV);const tous=[...USERS.keys()];
+    return h+'<div class="card msg-conv"><div class="msg-tete"><button class="ico" data-act="msgback" title="Retour">‹</button><span class="av-mini gu">⚔</span><span class="g-tt"><b>Guilde</b><small>'+tous.length+' membre'+(tous.length>1?"s":"")+' · '+esc(tous.map(nomU).join(", "))+'</small></span>'+(estMJ()&&[...MSGS.values()].some(m=>m.conv===GCONV)?'<button class="ico msg-del" data-act="msgeffacer" title="Effacer la discussion de guilde">🗑️</button>':'')+'</div>'+
+      '<div id="msglist" class="msg-list">'+bullesHTML(GCONV)+'</div>'+
+      '<div class="msg-saisie"><textarea id="msgtxt" rows="1" maxlength="2000" placeholder="Message à la guilde…"></textarea><button class="btn pri" data-act="msgsend">Envoyer</button></div></div>';}
   if(state.msgConv){const u=state.msgAvec,ok=peutEcrire(u);marquerLu(state.msgConv);
     return h+'<div class="card msg-conv"><div class="msg-tete"><button class="ico" data-act="msgback" title="Retour">‹</button>'+avMini(u)+'<b>'+esc(nomU(u))+tagMJ(u)+'</b>'+([...MSGS.values()].some(m=>m.conv===state.msgConv)?'<button class="ico msg-del" data-act="msgeffacer" title="Effacer cette discussion">🗑️</button>':'')+'</div>'+
       '<div id="msglist" class="msg-list">'+bullesHTML(state.msgConv)+'</div>'+
@@ -313,6 +322,8 @@ function messagesPane(){
   const der=u=>{const cv=convId(myId,u);let d=null;MSGS.forEach(m=>{if(m.conv===cv&&(!d||m.ts>d.ts))d=m});return d};
   const cs=[...USERS.keys()].filter(u=>u!==myId&&(peutEcrire(u)||der(u)))
     .sort((a,b)=>(b===MJ)-(a===MJ)||((der(b)||{}).ts||0)-((der(a)||{}).ts||0)||nomU(a).localeCompare(nomU(b)));
+  {let d=null;MSGS.forEach(m=>{if(m.conv===GCONV&&(!d||m.ts>d.ts))d=m});const n=nonLus(GCONV);
+   h+='<div class="card guilde"><button class="msg-ct'+(n?" nl":"")+'" data-act="gopen"><span class="av-mini gu">⚔</span><span class="msg-ci"><b>Guilde</b><small>'+(d?esc(d.de===myId?"Toi":nomU(d.de))+" : "+esc(String(d.texte||"").slice(0,70)):"Discussion de tout le groupe")+'</small></span>'+(n?'<i class="bdg">'+n+'</i>':'<span class="cart-ch">›</span>')+'</button></div>';}
   h+='<div class="card"><h3>Discussions</h3>'+(cs.length?cs.map(u=>{const d=der(u),n=nonLus(convId(myId,u));
     return '<button class="msg-ct'+(n?" nl":"")+'" data-act="msgopen" data-u="'+esc(u)+'">'+avMini(u)+'<span class="msg-ci"><b>'+esc(nomU(u))+tagMJ(u)+'</b><small>'+(d?(d.de===myId?"Toi : ":"")+esc(String(d.texte||"").slice(0,70)):"Nouvelle discussion")+'</small></span>'+(n?'<i class="bdg">'+n+'</i>':'<span class="cart-ch">›</span>')+'</button>'}).join("")
     :'<div class="hint">'+(MJ?"Personne d\'autre dans le groupe pour l\'instant.":"Dès qu\'un MJ est désigné, tu pourras lui écrire.")+'</div>')+'</div>';
@@ -321,7 +332,7 @@ function messagesPane(){
     h+='<div class="card"><h3>Qui peut se parler</h3><div class="hint" style="margin:-4px 0 10px">Les joueurs peuvent toujours écrire au MJ. Coche les duos de joueurs qui ont le droit de s\'écrire entre eux. Leurs messages restent privés.</div>'+
       (pr.length?pr.map(([a,b])=>{const k=convId(a,b);return '<label class="msg-perm"><input type="checkbox" data-msgperm="'+esc(k)+'"'+(MSG_OK.includes(k)?" checked":"")+'><span>'+esc(nomU(a))+' <i>↔</i> '+esc(nomU(b))+'</span></label>'}).join(""):'<div class="hint">Il faut au moins deux joueurs dans le groupe.</div>')+
       '<button class="btn sm" data-act="msgpasser" style="margin-top:12px">Passer le rôle de MJ à quelqu\'un d\'autre</button></div>'+
-      '<div class="card fin-camp"><h3>Fin de campagne</h3><div class="hint" style="margin:-4px 0 10px">Efface tous les messages du groupe (discussions, annonces, messages secrets) et remet à zéro « Qui peut se parler ». C\'est définitif.</div><button class="btn bad" data-act="fincampagne" style="width:100%">🧹 Effacer toute la messagerie</button></div>';}
+      '<div class="card fin-camp"><h3>Fin de campagne</h3><div class="hint" style="margin:-4px 0 10px">Efface tous les messages du groupe (discussions, guilde, annonces, messages secrets) et remet à zéro « Qui peut se parler ». C\'est définitif.</div><button class="btn bad" data-act="fincampagne" style="width:100%">🧹 Effacer toute la messagerie</button></div>';}
   return h;
 }
 function msgDoc(u,txt,extra){return Object.assign({de:myId,a:u,p:[myId,u],conv:convId(myId,u),texte:String(txt).slice(0,2000),ts:Date.now()},extra||{})}
@@ -331,16 +342,23 @@ function envoyerA(u,txt,extra){
   const id=uid(),m=msgDoc(u,txt,extra);MSGS.set(id,Object.assign({id},m));majMsg();
   return fs.setDoc(fs.doc(remote.db,"messages",id),m).catch(e=>{MSGS.delete(id);majMsg();throw e});
 }
+function envoyerGuilde(txt){
+  if(!remote||!myId||!txt)return Promise.reject({code:"permission-denied"});
+  const id=uid(),m={de:myId,p:[],conv:GCONV,texte:String(txt).slice(0,2000),ts:Date.now()};MSGS.set(id,Object.assign({id},m));majMsg();
+  return fs.setDoc(fs.doc(remote.db,"messages",id),m).catch(e=>{MSGS.delete(id);majMsg();throw e});
+}
 function envoyerMsg(){
   const t=document.getElementById("msgtxt");if(!t)return;const txt=t.value.trim();if(!txt)return;
-  t.value="";t.style.height="";envoyerA(state.msgAvec,txt).catch(e=>toast(msgErrTxt(e)));t.focus();
+  t.value="";t.style.height="";(state.msgConv===GCONV?envoyerGuilde(txt):envoyerA(state.msgAvec,txt)).catch(e=>toast(msgErrTxt(e)));t.focus();
 }
+function ouvrirGuilde(){state.view="home";state.home="messages";state.msgAvec=null;state.msgConv=GCONV;render();window.scrollTo(0,0)}
 function ouvrirConv(u){state.view="home";state.home="messages";state.msgAvec=u;state.msgConv=convId(myId,u);render();window.scrollTo(0,0)}
 function toastMsg(m){
   document.querySelectorAll(".toast-msg").forEach(x=>x.remove());
   const d=document.createElement("button");d.className="toast-msg";
-  d.innerHTML='<span class="tm-ic">'+(m.annonce?"📢":"✉️")+'</span><span class="tm-tx"><b>'+esc(nomU(m.de))+(m.annonce?" · Annonce":"")+'</b>'+esc(String(m.texte||"").slice(0,90))+'<small>Toucher pour ouvrir</small></span>';
-  d.onclick=()=>{d.remove();ouvrirConv(m.de)};document.body.appendChild(d);setTimeout(()=>d.remove(),6000);
+  const gu=m.conv===GCONV;
+  d.innerHTML='<span class="tm-ic">'+(m.annonce?"📢":gu?"⚔️":"✉️")+'</span><span class="tm-tx"><b>'+esc(nomU(m.de))+(m.annonce?" · Annonce":gu?" · Guilde":"")+'</b>'+esc(String(m.texte||"").slice(0,90))+'<small>Toucher pour ouvrir</small></span>';
+  d.onclick=()=>{d.remove();gu?ouvrirGuilde():ouvrirConv(m.de)};document.body.appendChild(d);setTimeout(()=>d.remove(),6000);
 }
 function envoyerAnnonce(){
   const t=document.getElementById("annoncetxt");if(!t||!remote||!estMJ())return;const txt=t.value.trim();if(!txt)return;
@@ -373,12 +391,14 @@ function barHTML(){
     return '<button '+(act?'data-act="'+act+'"':'data-htab="'+k+'"')+' class="'+[cl||"",on?"on"+(state._phome!==state.home?" pop":""):""].join(" ").trim()+'"><b>'+i+'</b>'+l+(k==="combat"&&live?'<em class="live-dot"></em>':'')+'</button>'}).join("")+'</div></nav>';
 }
 function msgAct(a,d){
+  if(a==="gopen"){state.msgAvec=null;state.msgConv=GCONV;render();setTimeout(()=>{const t=document.getElementById("msgtxt");if(t&&matchMedia("(min-width:900px)").matches)t.focus()},50);return true}
   if(a==="msgopen"){state.msgAvec=d.u;state.msgConv=convId(myId,d.u);render();setTimeout(()=>{const t=document.getElementById("msgtxt");if(t&&matchMedia("(min-width:900px)").matches)t.focus()},50);return true}
   if(a==="msgback"){state.msgConv=null;state.msgAvec=null;render();return true}
   if(a==="msgsend"){envoyerMsg();return true}
   if(a==="annonce"){envoyerAnnonce();return true}
+  if(a==="msgeffacer"&&state.msgConv===GCONV){if(estMJ())confirmer("Effacer la discussion de guilde ?","Tous les messages de la guilde seront supprimés, pour <b>tout le groupe</b>. C'est définitif.","Effacer",()=>effacerConv(GCONV));return true}
   if(a==="msgeffacer"){const cv=state.msgConv,u=state.msgAvec;confirmer("Effacer cette discussion ?","Tous les messages avec "+esc(nomU(u))+" seront supprimés, pour toi <b>et</b> pour "+esc(nomU(u))+". C'est définitif.","Effacer",()=>effacerConv(cv));return true}
-  if(a==="fincampagne"){confirmer("🧹 Effacer toute la messagerie ?","Tous les messages de <b>tout le groupe</b> vont disparaître : discussions, annonces, messages secrets. Les autorisations entre joueurs seront remises à zéro. C'est définitif.","Tout effacer",finCampagne);return true}
+  if(a==="fincampagne"){confirmer("🧹 Effacer toute la messagerie ?","Tous les messages de <b>tout le groupe</b> vont disparaître : discussions, guilde, annonces, messages secrets. Les autorisations entre joueurs seront remises à zéro. C'est définitif.","Tout effacer",finCampagne);return true}
   if(a==="msgsecret"){msgSecret(d.u,d.nom);return true}
   if(a==="monperso"){const mine=persos().filter(c=>c.ownerId===myId&&!c.retire);let last=null;try{last=localStorage.getItem("fj_monperso")}catch(e){}
     const c=mine.find(x=>x.id===last)||mine[0];
