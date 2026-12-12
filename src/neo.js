@@ -41,7 +41,7 @@ export function heroHTML(c, h) {
     : pct ? ring("pm", "Armure", resPct(c, "physique") + "%", "", resPct(c, "physique") / 100, ico(Shield, "gl"))
     : ring("pm", "CA", num(c.ca), "", Math.min(1, num(c.ca) / 25), ico(Shield, "gl"));
   return '<div class="nhero" style="--c:' + esc(c.couleur || "#4ea8ff") + '">' +
-    '<div class="nh-top"' + (c.avatar ? ' style="--img:url(' + esc(c.avatar) + ')"' : "") + '><div class="nh-shade"></div>' +
+    '<div class="nh-top' + (c.avatar ? "" : " noimg") + '"' + (c.avatar ? ' style="--img:url(' + esc(c.avatar) + ')"' : "") + '><div class="nh-shade"></div>' +
     (c.avatar ? "" : '<div class="nh-ini">' + esc((c.nom || "?")[0]) + "</div>") +
     '<div class="nh-id"><h2>' + esc(c.nom || "Personnage") + "</h2><p>" + esc([c.race, classesTxt(c), "Niveau " + lv].filter(Boolean).join(" · ")) + "</p>" +
     '<div class="nh-xp"><span>XP ' + xp.toLocaleString("fr-FR") + (hi > lo ? " / " + hi.toLocaleString("fr-FR") : "") + '</span><div class="xbar"><i style="width:' + (px * 100).toFixed(1) + '%"></i></div></div></div></div>' +

@@ -282,3 +282,27 @@ body.neo .ntete h2{font-size:20px;min-width:0;white-space:nowrap;overflow:hidden
 .ntete:has(.nbadge) h2{padding-right:0;background:none}
 .nbadge,.nbtn-ed{white-space:nowrap;flex:none}
 body.neo .ntete:has(.nbadge) h2{font-size:17px;letter-spacing:.01em}
+
+/* ---- Menu latéral ouvert : la page derrière ne défile plus ---- */
+html.nlock,html.nlock body{overflow:hidden;overscroll-behavior:none}
+html.nlock body{position:fixed;left:0;right:0}
+.ndrawer{touch-action:none}.nd-list{touch-action:pan-y;overscroll-behavior:contain}
+
+/* ---- Accueil : le paysage au dragon de la v83, en pleine lumière ; les feuilles restent en parchemin ---- */
+body.neo.fd.at-home::before{background:url(img/fonds/accueil.webp) center top/cover no-repeat,#2a1a0c!important;filter:none}
+@media (min-aspect-ratio:1/1){body.neo.fd.at-home::before{background:url(img/fonds/accueil-l.webp) center top/cover no-repeat,#2a1a0c!important}}
+body.neo.at-home .nacc-sub{color:#f3e7cc;text-shadow:0 1px 2px #000,0 0 10px #000}
+body.neo.at-home .nacc-top .nmenu-b{color:#f1d9a0!important;filter:drop-shadow(0 1px 2px #000)}
+body.neo.at-home .acc-pied .btn{box-shadow:0 2px 8px rgba(0,0,0,.4)}
+/* portrait : photo non assombrie, juste un léger dégradé sous le nom */
+.nh-top::before{filter:none}
+.nh-shade{background:linear-gradient(180deg,rgba(30,18,8,0) 45%,rgba(30,18,8,.72) 100%)}
+/* accueil : le paysage et le dragon restent visibles au-dessus de la feuille, comme dans la v83 */
+body.neo.at-home .nhero-btn,body.neo.at-home .nvide{display:block;margin-top:22vh}
+/* sans photo : portrait clair en parchemin, pas assombri */
+.nh-top.noimg{background:linear-gradient(rgba(250,240,216,.55),rgba(230,210,170,.55)),var(--papier) center/500px}
+.nh-top.noimg::before,.nh-top.noimg .nh-shade{display:none}
+.nh-top.noimg .nh-id h2{color:var(--ink);text-shadow:none}
+.nh-top.noimg .nh-id p,.nh-top.noimg .nh-xp span{color:var(--ink2)}
+.nh-top.noimg .xbar{background:rgba(90,60,30,.18);border-color:#6b4a24}
+.nh-top.noimg .nh-ini{background:radial-gradient(circle at 40% 30%,#fbf3df,#e2cfa4);color:var(--brun);border-color:#6b4a24;box-shadow:0 0 0 3px rgba(240,226,196,.8),0 0 0 4px rgba(107,74,36,.4)}

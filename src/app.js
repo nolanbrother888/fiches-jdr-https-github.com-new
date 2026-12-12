@@ -387,7 +387,8 @@ function msgAct(a,d){
   if(__NEO__){
     if(a==="neoedit"){state.neoEdit=state.neoEdit||{};state.neoEdit[d.v]=!state.neoEdit[d.v];render();window.scrollTo(0,0);return true}
     if(a==="neopill"){state[d.k]=d.v;rerenderPane();return true}
-    if(a==="neoinv"){state.nInv=d.v;rerenderPane();return true}
+    if(a==="neoinv"){state.nInv=d.v;state.nInvCat=d.cat||"";rerenderPane();window.scrollTo(0,0);return true}
+    if(a==="neoinvcat"){state.nInvCat=d.v;rerenderPane();return true}
     if(a==="neojour"){const c=cur();if(c&&(canEdit(c)||num(d.i)>=0))neoJourModal(c,num(d.i));return true}
     if(a==="neomenu"){neoMenu();return true}
     if(a==="neogo"){if(d.v==="des"){plateauDes();return true}const id=state.cbPerso;if(!S.persos.get(id))return true;state.cur=id;state.view="sheet";state.tab=d.v;render();window.scrollTo(0,0);return true}
@@ -523,10 +524,12 @@ const NEOV=__NEO__?(()=>{
     return tete("Équipement","inv")+'<div class="npills">'+[["equipe","Équipement"],["tout","Objets"],["sac","Inventaire"]].map(([k,l])=>'<button data-act="neoinv" data-v="'+k+'" class="'+((state.nInv||"equipe")===k?"on":"")+'">'+l+'</button>').join("")+'</div>'+
     ((state.nInv||"equipe")==="equipe"?'<div class="card npoupee">'+poupeeHTML(c)+'</div>'+
       (eq.length?'<div class="card nlist">'+eq.map(([x,l])=>{const i=c.items.indexOf(x);return '<button class="nrow" data-itemk="'+i+'"><span class="nr-img">'+(x.img?'<img src="'+x.img+'" alt="">':typeL(typeObj(x))[2])+'</span><span class="nr-tx"><b>'+esc(x.nom||"Objet")+'</b><small>'+esc(l+(x.rarete?" · "+x.rarete:"")+(x.note?" · "+String(x.note).split("\n")[0].slice(0,50):""))+'</small></span>'+NEO.chevron()+'</button>'}).join("")+'</div>':'')
-     :(state.nInv==="tout"?'<div class="card nlist">'+(c.items.length?c.items.map((x,i)=>'<button class="nrow" data-itemk="'+i+'"><span class="nr-img">'+(x.img?'<img src="'+x.img+'" alt="">':typeL(typeObj(x))[2])+'</span><span class="nr-tx"><b>'+esc(x.nom||"Objet")+(num(x.qty)>1?' <em>×'+num(x.qty)+'</em>':'')+'</b><small>'+esc((x.cat||"")+(slotDe(c,x)?" · porté":""))+'</small></span>'+NEO.chevron()+'</button>').join(""):'<div class="hint">Aucun objet.</div>')+'</div>'
+     :(state.nInv==="tout"?(()=>{const fc=state.nInvCat||"";const its=c.items.map((x,i)=>[x,i]).filter(([x])=>!fc||x.cat===fc);
+      return '<div class="npills">'+[["","Tous"]].concat(CATS.filter(k=>c.items.some(x=>x.cat===k)).map(k=>[k,k])).map(([k,l])=>'<button data-act="neoinvcat" data-v="'+esc(k)+'" class="'+(fc===k?"on":"")+'">'+esc(l)+'</button>').join("")+'</div>'+
+      '<div class="card nlist">'+(its.length?its.map(([x,i])=>'<button class="nrow" data-itemk="'+i+'"><span class="nr-img">'+(x.img?'<img src="'+x.img+'" alt="">':typeL(typeObj(x))[2])+'</span><span class="nr-tx"><b>'+esc(x.nom||"Objet")+(num(x.qty)>1?' <em>×'+num(x.qty)+'</em>':'')+'</b><small>'+esc((x.cat||"")+(slotDe(c,x)?" · porté":""))+'</small></span>'+NEO.chevron()+'</button>').join(""):'<div class="hint">Aucun objet dans cette catégorie.</div>')+'</div>'})()
      :'<div class="card"><h3>Bourse</h3><div class="nbourse">'+[["pp","PP","#d8e2ee"],["po","PO","#f2c14e"],["pe","PE","#9fd0ff"],["pa","PA","#c0c8d4"],["pc","PC","#d08a4e"]].map(([k,l,col])=>'<div style="--k:'+col+'"><b>'+num(m[k])+'</b><small>'+l+'</small></div>').join("")+'</div>'+
        (c.monnaieCustom||[]).filter(x=>x.nom).map(x=>'<div class="small mute">'+esc(x.nom)+' : '+num(x.val)+'</div>').join("")+'</div>'+
-       '<div class="card nlist"><h3>Sac</h3>'+CATS.map(cat=>{const L=c.items.filter(x=>x.cat===cat);return L.length?row(ic(I.Package),"#E2B866",esc(cat),L.length+" objet"+(L.length>1?"s":""),"",'data-act="neoinv" data-v="tout"'):""}).join("")+'</div>'))};
+       '<div class="card nlist"><h3>Sac</h3>'+CATS.map(cat=>{const L=c.items.filter(x=>x.cat===cat);return L.length?row(ic(I.Package),"#E2B866",esc(cat),L.length+" objet"+(L.length>1?"s":""),"",'data-act="neoinv" data-v="tout" data-cat="'+esc(cat)+'"'):""}).join("")+'</div>'))};
   V.notes=c=>{const f=state.nJour||"note";const J=(c.journalN||[]).filter(e=>(e.type||"note")===f).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
     const ICO={note:I.ScrollText,quete:I.MapPin,rencontre:I.Users},COL={note:"#E2B866",quete:"#4ea8ff",rencontre:"#c77dff"};
     return tete("Journal","notes")+pills("nJour",[["note","Notes"],["quete","Quêtes"],["rencontre","Rencontres"],["histoire","Histoire"]],"note")+
@@ -561,7 +564,14 @@ const neoMenu=__NEO__?function(){
   d.innerHTML='<div class="nd-pan">'+(c?'<div class="nd-id">'+avatar(c,76)+'<b>'+esc(c.nom||"")+'</b><small>Niveau '+level(c)+'</small></div>':'<div class="nd-id"><img src="img/icon.png" alt="" class="nd-logo"><b>JDR Fable</b><small>'+esc((me&&me.nom)||"")+'</small></div>')+
     '<div class="nd-list">'+L.map(([k,l,i,at])=>'<button '+at+'="'+k+'" class="'+((sh?state.tab:state.home)===k?"on":"")+'">'+i+'<span>'+l+'</span>'+NEO.chevron()+'</button>').join("")+(sh?'<button data-act="back">'+NEO.ico(NEO.I.Users)+'<span>Retour au groupe</span>'+NEO.chevron()+'</button>':'')+'</div>'+
     '<div class="nd-pied">'+NEO.ico(NEO.I.Swords,"nd-orn")+'<p>« Le vrai pouvoir n\'est pas dans la force, mais dans le choix. »</p></div></div>';
-  d.addEventListener("click",e=>{if(e.target===d||e.target.closest("button"))setTimeout(()=>d.remove(),0)});
+  const y=window.scrollY;document.documentElement.classList.add("nlock");document.body.style.top=-y+"px";
+  const fermer=()=>{d.remove();document.documentElement.classList.remove("nlock");document.body.style.top="";window.scrollTo(0,y)};
+  d.addEventListener("click",e=>{if(e.target===d)fermer();else if(e.target.closest("button")){const b=e.target.closest("button"),k=b.dataset;fermer();
+    // le menu est hors de #app : on navigue ici
+    if(k.tab){state.view="sheet";state.tab=k.tab;render();window.scrollTo(0,0)}
+    else if(k.htab){if(k.htab==="messages"&&state.home!=="messages"){state.msgConv=null;state.msgAvec=null}tabIntro(k.htab);state.view="home";state.home=k.htab;render();window.scrollTo(0,0)}
+    else if(k.act==="back"){state.view="home";render();window.scrollTo(0,0)}}});
+  d.addEventListener("touchmove",e=>{if(!e.target.closest(".nd-list"))e.preventDefault()},{passive:false});
   document.body.appendChild(d);requestAnimationFrame(()=>d.classList.add("open"));
 }:null;
 function pane(c){
@@ -788,7 +798,7 @@ app.addEventListener("click",e=>{
   if(d.rmj!==undefined){G.planning.joueurs.splice(num(d.rmj),1);save("groupe","planning",true);rerenderPane();return}
   if(!c||!(state.view==="sheet"||state.home==="combat")||!canEdit(c))return;
   if(d.color){c.couleur=d.color;schedule(c);render();return}
-  if(d.inc){let v=num(getP(c,d.inc))+num(d.v);if(d.min!==undefined)v=Math.max(num(d.min),v);setP(c,d.inc,v);schedule(c);
+  if(d.inc){let v=num(getP(c,d.inc))+num(d.v);if(d.min!==undefined)v=Math.max(num(d.min),v);if(__NEO__&&/^ressources\.\d+\.act$/.test(d.inc)){const mx=num(getP(c,d.inc.replace(/act$/,"max")));if(mx>0)v=Math.min(mx,v)}setP(c,d.inc,v);schedule(c);
     const inp=b.parentElement.querySelector('input[data-k="'+d.inc+'"]');if(inp)inp.value=v;derive();if(d.inc.startsWith("custom.")||d.inc.startsWith("familiers.")||d.inc.startsWith("rep."))rerenderPane();return}
   if(d.prof){c.comp[d.prof]=(num(c.comp[d.prof]||0)+1)%3;schedule(c);rerenderPane();return}
   if(d.pip){const v=num(d.v);c[d.pip]=c[d.pip]===v?v-1:v;schedule(c);rerenderPane();return}
