@@ -398,7 +398,7 @@ function homePane(){
       (list.length?((mine.length?'<div class="catt">Mes personnages</div><div class="chars">'+mine.map(card).join("")+'</div>':'')+
         (others.length?'<div class="catt">'+(mine.length?'Le reste du groupe':'Le groupe')+'</div><div class="chars">'+others.map(card).join("")+'</div>':''))
        :'<div class="empty"><div class="big1">🐉</div><h2>Aucun personnage ici</h2><p>Crée ta fiche, elle sera visible par tout le groupe.</p>'+(firstPersos&&!S.persos.size?'<button class="btn pri" data-act="seed" style="margin-top:10px">Importer les persos du tableur</button>':'')+'</div>')+
-      (readOnly?'':'<button class="btn pri" data-act="new" style="width:100%;margin-top:14px;padding:13px">+ Nouveau personnage</button><button class="btn" data-act="pdfimp" style="width:100%;margin-top:8px">📄 Importer une fiche PDF</button>');}
+      (readOnly?'':'<button class="btn pri" data-act="new" style="width:100%;margin-top:14px;padding:13px">+ Nouveau personnage</button><button class="btn" data-act="pdfimp" style="width:100%;margin-top:8px">📄 Importer une fiche (PDF ou fichier JDR Fable)</button>');}
 
   case "mj":{const list=persos().filter(c=>!c.retire);const mt=state.mjTab||"groupe";
     if(mt==="tuto")return mjTabs()+tutoPane();
@@ -794,7 +794,7 @@ const pdfMetres=v=>{const n=parseFloat(String(v).replace(",","."));if(!n)return 
 // lit tous les champs et devine à quoi ils correspondent
 function pdfAnalyse(F){
   const R={nom:"",joueur:"",race:"",historique:"",alignement:"",xp:0,classes:[],car:{},ca:0,vitesse:0,pvMax:0,pvAct:0,desVie:"",sortCar:"",monnaie:{},
-    attaques:{},objets:[],sorts:[],dons:[],histoire:[],notes:[],inconnus:[]};
+    attaques:{},objets:[],sorts:[],dons:[],histoire:[],notes:[],inconnus:[],attaquesObj:[],itemsObj:[],formes:[],ressources:[]};
   const pris=new Set(),one=(keys,f)=>{for(const x of F){const k=PDF_K(x.nom);if(keys.includes(k)&&x.val!==""&&x.val!==false&&x.val!==true){f(String(x.val).trim(),x);pris.add(x.nom);return}}};
   one(["charactername","nomdupersonnage","nompersonnage","personnage","nom","name"],v=>R.nom=v);
   one(["playername","joueur","nomdujoueur"],v=>R.joueur=v);
@@ -845,8 +845,10 @@ function pdfAttaque(c,a){
 }
 function importPdf(){
   if(readOnly)return toast("Lecture seule");loadSRD();
-  const inp=document.createElement("input");inp.type="file";inp.accept="application/pdf,.pdf";
-  inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;toast("📄 Lecture du PDF…");
+  const inp=document.createElement("input");inp.type="file";inp.accept="application/pdf,.pdf,application/json,.json";
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;
+    if(/\.json$/i.test(f.name)||f.type==="application/json"){try{const o=JSON.parse(await f.text());if(!o||!o.jdrFable)throw 0;if(!SRD.length)try{SRD=await (await fetch("sorts-srd.json")).json()}catch(e){}pdfRevue(ficheJson(o),f.name)}catch(e){toast("Ce fichier n'est pas une fiche JDR Fable")}return}
+    toast("📄 Lecture du PDF…");
     try{
       if(!pdfCharge)pdfCharge=new Promise((ok,ko)=>{const sc=document.createElement("script");sc.src="pdfimp.js";sc.onload=ok;sc.onerror=()=>{pdfCharge=null;ko()};document.head.appendChild(sc)});
       await pdfCharge;const F=await window.JDRPdf.champs(await f.arrayBuffer());
@@ -856,47 +858,66 @@ function importPdf(){
     }catch(e){toast("Impossible de lire ce PDF")}
   };inp.click();
 }
+// Fiche préparée au format JDR Fable (.json) : déjà rangée, on la met dans la même forme que l'analyse PDF
+function ficheJson(o){const p=o.perso||{};
+  return {json:1,cible:o.cible||[],nom:p.nom||"",joueur:p.joueur||"",race:p.race||"",historique:p.historique||"",alignement:p.alignement||"",xp:num(p.xp),classes:p.classes||[],car:p.car||{},
+    ca:num(p.ca),vitesse:num(p.vitesse),pvMax:num(p.pv&&p.pv.max),pvAct:num(p.pv&&p.pv.act),desVie:p.desVie||"",sortCar:p.sortCar||"",monnaie:p.monnaie||{},armure:p.armure||"",res:p.res||null,avatar:p.avatar||"",
+    attaquesObj:p.attaques||[],attaques:[],objets:[],itemsObj:p.items||[],sorts:(p.sorts||[]).map(x=>x.nom||x),dons:p.dons||[],formes:p.formesPerso||[],ressources:p.ressources||[],
+    histoire:p.histoire?[p.histoire]:[],notes:p.notes?[p.notes]:[],inconnus:[]}}
 function pdfRevue(R,fichier){
   const mine=persos().filter(c=>canEdit(c));
   const sOk=R.sorts.map(n=>({n,b:pdfSort(n)}));
   const ligne=(l,v)=>v?'<div class="pdf-l"><span>'+l+'</span><b>'+esc(v)+'</b></div>':'';
   const sec=(id,titre,n,det)=>n?'<label class="pdf-s"><input type="checkbox" class="tog" data-sec="'+id+'" checked> <b>'+titre+' ('+n+')</b><div class="small mute">'+esc(det)+'</div></label>':'';
-  const m=modal('<h2>📄 Fiche lue depuis le PDF</h2><div class="small mute" style="margin-bottom:8px">'+esc(fichier)+' · vérifie avant de créer.</div>'+
+  const m=modal('<h2>📄 '+(R.json?'Fiche à importer':'Fiche lue depuis le PDF')+'</h2><div class="small mute" style="margin-bottom:8px">'+esc(fichier)+' · vérifie avant de créer.</div>'+
     '<label class="f">Nom</label><input id="pn" value="'+esc(R.nom||"Perso importé")+'">'+
     '<div class="pdf-box">'+ligne("Classe",R.classes.map(x=>x.nom+(x.sous?" ("+x.sous+")":"")+" "+x.niv).join(" / ")||"non reconnue")+ligne("Espèce",R.race)+ligne("Historique",R.historique)+ligne("Alignement",R.alignement)+
       ligne("Caracs",Object.keys(R.car).length?["for","dex","con","int","sag","cha"].map(k=>k.toUpperCase()+" "+(R.car[k]||"?")).join(" · "):"")+ligne("CA",R.ca)+ligne("PV max",R.pvMax)+ligne("Vitesse",R.vitesse?String(R.vitesse).replace(".",",")+" m":"")+'</div>'+
-    sec("atk","⚔️ Attaques",R.attaques.length,R.attaques.map(a=>pdfTrad(a.nom,PDF_ARME)).join(", "))+
+    (R.json?sec("base","🧾 Identité, caracs, PV et défense",1,[R.race,R.classes.map(x=>x.nom+" "+x.niv).join(" / "),R.armure?"armure "+R.armure:"",R.pvMax?R.pvMax+" PV":""].filter(Boolean).join(" · "))+sec("avatar","🖼️ Portrait",R.avatar?1:0,"Image du perso"):"")+
+    sec("atk","⚔️ Attaques",R.attaques.length+R.attaquesObj.length,R.attaques.map(a=>pdfTrad(a.nom,PDF_ARME)).concat(R.attaquesObj.map(a=>a.nom)).join(", "))+
     sec("sorts","✨ Sorts",R.sorts.length,sOk.map(x=>x.b?x.b.nom:x.n+" (?)").join(", ")+(sOk.some(x=>!x.b)?" · (?) = pas trouvé dans le Grimoire, ajouté tel quel":""))+
+    sec("objx","🎒 Équipement",(R.itemsObj||[]).length,(R.itemsObj||[]).map(i=>i.nom).join(", "))+
+    sec("formes","🐾 Formes sauvages du perso",(R.formes||[]).length,(R.formes||[]).map(b=>b.nom).join(", "))+
+    sec("res","🔋 Ressources",(R.ressources||[]).length,(R.ressources||[]).map(r=>r.nom+" "+r.max).join(", "))+
     sec("obj","🎒 Objets",R.objets.length,R.objets.slice(0,12).map(t=>{const o=pdfObj(t);return (o.qty>1?o.qty+" × ":"")+o.nom}).join(", ")+(R.objets.length>12?"…":""))+
     sec("dons","🌀 Capacités et traits",R.dons.length,R.dons.map(d=>d.nom).join(", "))+
     sec("hist","📜 Personnalité et histoire",R.histoire.length,R.histoire.map(h=>h.split(" : ")[0]).join(", "))+
     sec("inc","📝 Autres cases remplies (dans les notes)",R.inconnus.length+R.notes.length,R.notes.concat(R.inconnus).slice(0,6).join(" · ")+(R.inconnus.length>6?"…":""))+
-    '<label class="f" style="margin-top:10px">Où le mettre ?</label><select id="pcible"><option value="">✨ Nouvelle fiche</option>'+mine.map(c=>'<option value="'+c.id+'">Remplacer « '+esc(c.nom)+' »</option>').join("")+'</select>'+
+    '<label class="f" style="margin-top:10px">Où le mettre ?</label><select id="pcible"><option value="">✨ Nouvelle fiche</option>'+mine.map(c=>{const vise=(R.cible||[]).some(n=>nrm(n)===nrm(c.nom));return '<option value="add:'+c.id+'"'+(vise?" selected":"")+'>➕ Compléter « '+esc(c.nom)+' » (garde ses sorts, attaques…)</option><option value="rep:'+c.id+'">♻️ Remplacer « '+esc(c.nom)+' »</option>'}).join("")+'</select>'+
     '<div class="acts"><button class="btn" data-x>Annuler</button><button class="btn pri" data-ok>Créer la fiche</button></div>');
   const cib=m.querySelector("#pcible"),ok=m.querySelector("[data-ok]");
-  cib.onchange=()=>{ok.textContent=cib.value?"Remplacer la fiche":"Créer la fiche"};
+  const lib=()=>{ok.textContent=!cib.value?"Créer la fiche":cib.value.startsWith("add:")?"Compléter la fiche":"Remplacer la fiche"};cib.onchange=lib;lib();
   m.querySelector("[data-x]").onclick=()=>m.remove();
   ok.onclick=()=>{const on=k=>{const e=m.querySelector('[data-sec="'+k+'"]');return e&&e.checked};
     const go=()=>{
-      const old=cib.value&&S.persos.get(cib.value),c=blank();
-      if(old){c.id=old.id;c.ownerId=old.ownerId;c.couleur=old.couleur;c.avatar=old.avatar;c.familiers=old.familiers||[]}
-      c.nom=m.querySelector("#pn").value.trim()||"Perso importé";c.joueur=R.joueur;c.race=R.race;c.historique=R.historique;c.alignement=R.alignement;c.xp=R.xp;
-      if(R.classes.length)c.classes=R.classes;Object.assign(c.car,R.car);if(R.ca)c.ca=R.ca;if(R.vitesse)c.vitesse=R.vitesse;
-      if(R.pvMax){c.pv.max=R.pvMax;c.pv.act=R.pvAct&&R.pvAct<=R.pvMax?R.pvAct:R.pvMax}c.desVie=R.desVie;Object.assign(c.monnaie,R.monnaie);
-      // classes 2024 : caractéristique d'incantation, emplacements et ressources (rage, forme sauvage…)
-      const lanc=c.classes.find(x=>CLASSES_2024[x.nom]&&CLASSES_2024[x.nom].lanceur);c.sortCar=R.sortCar||(lanc&&CLASSES_2024[lanc.nom].car)||c.sortCar;
-      if(lanc)applySlots(c);
-      c.classes.forEach(x=>{x.nivVu=x.niv;if(CLASSES_2024[x.nom])ressourcesClasse(x.nom,x.niv,c).forEach(r=>{if(!c.ressources.some(y=>y.nom===r.nom))c.ressources.push({nom:r.nom,act:r.max,max:r.max,reset:r.reset})})});
-      if(on("atk"))c.attaques=R.attaques.map(a=>pdfAttaque(c,a));
-      if(on("sorts"))sOk.forEach(x=>{if(x.b)addSortToPerso(c,x.b,true);else c.sorts.push({niv:1,nom:x.n,prep:false,conc:false,note:"Importé du PDF (pas trouvé dans le Grimoire, vérifie le niveau)."})});
-      if(on("obj"))c.items=R.objets.map(pdfObj);
-      if(on("dons"))c.dons=R.dons;
-      if(on("hist"))c.histoire=R.histoire.join("\n\n");
-      if(on("inc"))c.notes=["Importé depuis « "+fichier+" »"].concat(R.notes,R.inconnus).join("\n");
+      const [mode,id]=cib.value.split(":"),old=id&&S.persos.get(id),ajout=mode==="add";
+      const c=ajout?JSON.parse(JSON.stringify(old)):blank();
+      if(old&&!ajout){c.id=old.id;c.ownerId=old.ownerId;c.couleur=old.couleur;c.avatar=old.avatar;c.familiers=old.familiers||[]}
+      const nomL=m.querySelector("#pn").value.trim();
+      const parNom=(L,A)=>{A.forEach(x=>{const i=L.findIndex(y=>nrm(y.nom)===nrm(x.nom));if(i>=0)L[i]=x;else L.push(x)});return L};
+      if(!ajout||!R.json||on("base")){
+        c.nom=nomL||c.nom||"Perso importé";if(R.joueur)c.joueur=R.joueur;if(R.race)c.race=R.race;if(R.historique)c.historique=R.historique;if(R.alignement)c.alignement=R.alignement;if(R.xp)c.xp=R.xp;
+        if(R.classes.length)c.classes=R.classes;Object.assign(c.car,R.car);if(R.ca)c.ca=R.ca;if(R.vitesse)c.vitesse=R.vitesse;if(R.armure)c.armure=R.armure;if(R.res){c.res=c.res||{};Object.assign(c.res,R.res)}
+        if(R.pvMax){c.pv.max=R.pvMax;c.pv.act=R.pvAct&&R.pvAct<=R.pvMax?R.pvAct:R.pvMax}if(R.desVie)c.desVie=R.desVie;Object.assign(c.monnaie,R.monnaie);
+        // classes 2024 : caractéristique d'incantation, emplacements et ressources (rage, forme sauvage…)
+        const lanc=c.classes.find(x=>CLASSES_2024[x.nom]&&CLASSES_2024[x.nom].lanceur);c.sortCar=R.sortCar||(lanc&&CLASSES_2024[lanc.nom].car)||c.sortCar;
+        if(lanc)applySlots(c);
+        c.classes.forEach(x=>{x.nivVu=x.niv;if(CLASSES_2024[x.nom])ressourcesClasse(x.nom,x.niv,c).forEach(r=>{if(!c.ressources.some(y=>y.nom===r.nom))c.ressources.push({nom:r.nom,act:r.max,max:r.max,reset:r.reset})})});
+      }else if(nomL)c.nom=nomL;
+      if(on("avatar")&&R.avatar)c.avatar=R.avatar;
+      if(on("atk")){const A=R.attaques.map(a=>pdfAttaque(c,a)).concat(R.attaquesObj);c.attaques=ajout?parNom(c.attaques,A):A}
+      if(on("sorts"))sOk.forEach(x=>{if(c.sorts.some(y=>nrm(y.nom)===nrm(x.b?x.b.nom:x.n)))return;if(x.b)addSortToPerso(c,x.b,true);else c.sorts.push({niv:1,nom:x.n,prep:false,conc:false,note:"Importé (pas trouvé dans le Grimoire, vérifie le niveau)."})});
+      if(on("obj")){const A=R.objets.map(pdfObj);c.items=ajout?parNom(c.items,A):A}
+      if(on("objx"))c.items=ajout?parNom(c.items,R.itemsObj):R.itemsObj.slice();
+      if(on("dons"))c.dons=ajout?parNom(c.dons,R.dons):R.dons;
+      if(on("formes"))c.formesPerso=parNom(ajout?(c.formesPerso||[]):[],R.formes);
+      if(on("res"))c.ressources=parNom(c.ressources,R.ressources.map(r=>Object.assign({act:r.max},r)));
+      if(on("hist")){const h=R.histoire.join("\n\n");c.histoire=ajout&&c.histoire&&!c.histoire.includes(h)?c.histoire+"\n\n"+h:h}
+      if(on("inc")){const t=["Importé depuis « "+fichier+" »"].concat(R.notes,R.inconnus).join("\n");c.notes=ajout&&c.notes?c.notes+"\n\n"+t:t}
       S.persos.set(c.id,normPerso(c));save("persos",c.id,true);m.remove();state.cur=c.id;state.view="sheet";state.tab="id";render();
-      toast("📄 Fiche « "+c.nom+" » "+(old?"mise à jour":"créée")+" depuis le PDF");
+      toast("📄 Fiche « "+c.nom+" » "+(ajout?"complétée":old?"remplacée":"créée"));
     };
-    if(cib.value)confirmBox("Remplacer toute la fiche « "+esc(S.persos.get(cib.value).nom)+" » par celle du PDF ?",go,"Remplacer");else go();
+    if(cib.value.startsWith("rep:"))confirmBox("Remplacer toute la fiche « "+esc(S.persos.get(cib.value.slice(4)).nom)+" » ? Ses sorts, attaques et objets actuels seront effacés.",go,"Remplacer");else go();
   };
 }
 // ---------- Classes D&D 2024 : capacités par niveau, kit de départ, ressources, sorts accessibles ----------
@@ -1038,28 +1059,34 @@ function regleForme(c){
 function formeSauvage(c){
   const R=regleForme(c),r=ress(c,"Forme sauvage");
   const m=modal('<h2>🐺 Forme sauvage</h2><div class="hint" style="margin-bottom:10px">Bêtes jusqu\'au FP '+fpTxt(R.fp)+(R.vol?'':', sans vol')+' · '+(r?num(r.act)+' utilisation(s) restante(s)':'pas de ressource : touche « Mettre à jour » dans ⭐ Dons')+'. Tu gardes tes PV et gagnes '+R.tmp+' PV temporaires, pendant '+R.heures+' h.</div>'+
-    '<div class="betes">'+BETES.map((b,k)=>{const ok=formeOk(b,R);return '<button class="bete'+(ok?"":" bloque")+'" data-b="'+k+'"'+(ok?"":" disabled")+'><b>'+b.nom+'</b><span>FP '+fpTxt(b.fp)+' · CA '+(R.lune?Math.max(b.ca,13+mod(c.car.sag)):b.ca)+' · '+b.vit+'</span><small>FOR '+b.for+' · DEX '+b.dex+' · CON '+b.con+' · '+b.atk.map(a=>a.n+(a.d?" "+a.d:"")).join(", ")+'</small>'+(b.maison?'<i class="maison">🏠 Règle maison : avec l\'accord du MJ'+(ok?'':' · Cercle de la Lune niveau 9')+'</i>':ok?"":'<i>🔒 '+(b.vol&&!R.vol?"vol au niveau 8":"niveau plus élevé")+'</i>')+'</button>'}).join("")+'</div>'+
+    '<div class="betes">'+betesDe(c).map((b,k)=>{const ok=formeOk(b,R);return '<button class="bete'+(ok?"":" bloque")+'" data-b="'+k+'"'+(ok?"":" disabled")+'><b>'+b.nom+'</b><span>'+(b.perso?'★ Forme de '+esc(c.nom):'FP '+fpTxt(b.fp))+' · CA '+caForme(c,b,R)+' · '+b.vit+'</span><small>FOR '+b.for+' · DEX '+b.dex+' · CON '+b.con+' · '+b.atk.map(a=>a.n+(a.d?" "+a.d:"")).join(", ")+'</small>'+(b.maison?'<i class="maison">🏠 Règle maison : avec l\'accord du MJ'+(ok?'':' · Cercle de la Lune niveau 9')+'</i>':ok?"":'<i>🔒 '+(b.vol&&!R.vol?"vol au niveau 8":"niveau plus élevé")+'</i>')+'</button>'}).join("")+'</div>'+
     '<div class="acts"><button class="btn" data-x>Annuler</button></div>');
   m.querySelector("[data-x]").onclick=()=>m.remove();
   m.querySelectorAll("[data-b]").forEach(bt=>bt.onclick=()=>{
-    const b=BETES[+bt.dataset.b];
+    const b=betesDe(c)[+bt.dataset.b];
     if(b.maison&&!bt.dataset.ok){bt.dataset.ok=1;bt.querySelector("i").textContent="🏠 Le MJ est d'accord ? Touche encore pour te transformer";return}
     m.remove();transformer(c,b);
   });
 }
 const caForme=(c,b,R)=>R.lune?Math.max(b.ca,13+mod(c.car.sag)):b.ca;
-const formeOk=(b,R)=>b.fp<=R.fp&&(!b.vol||R.vol);
+const formeOk=(b,R)=>!!b.perso||b.fp<=R.fp&&(!b.vol||R.vol);
+// bêtes accessibles : la liste commune + les formes propres au perso (règles de la table)
+const betesDe=c=>(c.formesPerso||[]).map(b=>Object.assign({},b,{perso:1})).concat(BETES);
 function atkBete(a){return {nom:a.n,kind:"arme",main:"",carac:a.c,bonusToucher:0,maitrise:true,modDegats:!a.f&&!!a.d,jetAttaque:RC().toucher!=="auto",des:a.d?[{n:a.d,type:a.t}]:[],fixe:a.f?[{label:"Dégâts",val:a.f,type:a.t}]:[],pct:[],cout:"",degats:a.e||""}}
 function transformer(c,b){
   const R=regleForme(c);if(!depense(c,"Forme sauvage"))return;
-  c.forme={nom:b.nom,depuis:Date.now(),heures:R.heures,traits:b.traits||"",sauve:{car:{for:c.car.for,dex:c.car.dex,con:c.car.con},ca:c.ca,vitesse:c.vitesse,attaques:c.attaques}};
-  c.car.for=b.for;c.car.dex=b.dex;c.car.con=b.con;c.ca=caForme(c,b,R);c.vitesse=b.vit;
+  c.forme={nom:b.nom,depuis:Date.now(),heures:R.heures,traits:b.traits||"",sauve:{car:{for:c.car.for,dex:c.car.dex,con:c.car.con},ca:c.ca,vitesse:c.vitesse,attaques:c.attaques,res:{physique:(c.res||{}).physique,magique:(c.res||{}).magique},temp:num(c.pv.temp)},pvForme:!!b.pvNiv};
+  c.car.for=b.for;c.car.dex=b.dex;c.car.con=b.con;c.ca=caForme(c,b,R);c.vitesse=parseFloat(String(b.vit).replace(",","."))||c.vitesse;
+  if(b.res){c.res=c.res||{};if(b.res.physique!==undefined)c.res.physique=b.res.physique;if(b.res.magique!==undefined)c.res.magique=b.res.magique}
   c.attaques=b.atk.map(atkBete);
-  c.pv.temp=Math.max(num(c.pv.temp),R.tmp);
-  schedule(c);rerenderPane();toast((b.ico||"🐺")+" Tu es un "+b.nom+" ! +"+R.tmp+" PV temporaires");
+  // PV de la forme (ex. niveau × 10) + les PV temporaires de la Forme sauvage
+  const tmp=(b.pvNiv?level(c)*b.pvNiv:0)+R.tmp;
+  c.pv.temp=Math.max(num(c.pv.temp),tmp);
+  schedule(c);rerenderPane();toast((b.ico||"🐺")+" Tu es "+(b.perso?"":"un ")+b.nom+" ! +"+tmp+" PV temporaires");
 }
 function finForme(c){const f=c.forme;if(!f)return;const S=f.sauve||{};
-  if(S.car)Object.assign(c.car,S.car);if(S.ca!==undefined)c.ca=S.ca;if(S.vitesse!==undefined)c.vitesse=S.vitesse;if(S.attaques)c.attaques=S.attaques;
+  if(S.car)Object.assign(c.car,S.car);if(S.ca!==undefined)c.ca=S.ca;if(S.res){c.res=c.res||{};c.res.physique=S.res.physique;c.res.magique=S.res.magique}
+  if(f.pvForme)c.pv.temp=Math.min(num(c.pv.temp),num(S.temp));/* les PV de la forme disparaissent avec elle */if(S.vitesse!==undefined)c.vitesse=S.vitesse;if(S.attaques)c.attaques=S.attaques;
   delete c.forme;schedule(c);rerenderPane();toast("Tu reprends ta forme normale");}
 function actionsClasseHTML(c){
   const E=c.claEtat||{},B=[];const btn=(act,txt,cl)=>'<button class="btn sm'+(cl?" "+cl:"")+'" data-act="cla" data-v="'+act+'">'+txt+'</button>';
@@ -2105,24 +2132,26 @@ function capCarte(cl,f,c){
       if(r){if(!depense(c,r.nom))return;schedule(c)}
       toast((CLA_ICO[cl]||"🌀")+" "+nom+(r?" · "+r.nom+" : "+r.act+" restant":""));rerenderPane()}};
 }
-function cartesClasse(c){
-  const L=[],vu=new Set((c.dons||[]).map(d=>nrm(d.nom)));
+function cartesClasse(c,fusion){
+  const L=[],dons=new Map((c.dons||[]).map(d=>[nrm(d.nom),d]));
   (c.classes||[]).forEach(x=>{if(!CLASSES_2024[x.nom]||!num(x.niv))return;const par={};
-    capacitesClasse(x.nom,x.niv,x.sous).acquises.forEach(f=>{if(!CAP_SKIP.test(nrm(f[1]))&&!vu.has(nrm(f[1])))par[f[1]]=f});
-    Object.values(par).forEach(f=>L.push(capCarte(x.nom,f,c)))});
+    capacitesClasse(x.nom,x.niv,x.sous).acquises.forEach(f=>{if(!CAP_SKIP.test(nrm(f[1])))par[f[1]]=f});
+    Object.values(par).forEach(f=>{const d=dons.get(nrm(f[1]));
+      if(d){if(!capPlayV(x.nom,f[1]))return;if(fusion)fusion.add(nrm(d.nom));f=[f[0],f[1],d.desc||f[2],f[3]]}// texte de la table, carte jouable
+      L.push(capCarte(x.nom,f,c))})});
   return L;
 }
 // Formes sauvages en cartes : une par bête accessible, ou « Reprendre forme » une fois transformé
 function carteForme(b,R,c){const ok=!R||formeOk(b,R);
-  return {grp:"forme",elem:"capa",medal:fpTxt(b.fp),flavor:b.traits||"",key:"forme:"+b.nom,type:"capacite",typeL:"Forme sauvage",nom:b.nom,icon:b.ico||"🐾",eco:"bonus",
-    sub:"FP "+fpTxt(b.fp)+" · CA "+(c?caForme(c,b,R):b.ca)+" · "+b.vit,tags:[b.maison?"🏠 Règle maison : accord du MJ":"","FOR "+b.for+" · DEX "+b.dex+" · CON "+b.con].filter(Boolean),cost:c?"1 Forme sauvage":"",
+  return {grp:"forme",elem:"capa",medal:b.perso?"★":fpTxt(b.fp),flavor:b.traits||"",key:"forme:"+b.nom,type:"capacite",typeL:"Forme sauvage",nom:b.nom,icon:b.ico||"🐾",eco:"bonus",
+    sub:(b.perso?"Forme de "+(c?c.nom:"perso"):"FP "+fpTxt(b.fp))+" · CA "+(c?caForme(c,b,R):b.ca)+" · "+b.vit,tags:[b.maison?"🏠 Règle maison : accord du MJ":"",b.pvNiv?"PV : niveau × "+b.pvNiv:"",b.res?"Armure "+(b.res.physique||0)+" % phys. · "+(b.res.magique||0)+" % mag.":"","FOR "+b.for+" · DEX "+b.dex+" · CON "+b.con].filter(Boolean),cost:c?"1 Forme sauvage":"",
     empty:c&&(!ress(c,"Forme sauvage")||num(ress(c,"Forme sauvage").act)<=0),
     desc:"Vitesse : "+b.vit+"\n"+(b.traits?b.traits+"\n":"")+"\n"+b.atk.map(a=>"• "+a.n+" : "+(a.d?a.d+" "+a.t:a.f?a.f+" "+a.t:"pas de dégâts")+(a.e?". "+a.e:"")).join("\n")+(R&&!ok?"\n\n🔒 Pas encore accessible à ton niveau.":""),
     play:!c?null:()=>{if(b.maison)return confirmBox("L'Ours-hibou est une règle maison : le MJ est d'accord ?",()=>transformer(c,b),"Oui, je me transforme");transformer(c,b)}}}
 function cartesFormes(c){
   if(clv(c,"Druide")<2)return [];const R=regleForme(c);
   if(c.forme)return [{grp:"forme",elem:"capa",medal:"↺",flavor:"",key:"forme:__fin",type:"capacite",typeL:"Forme sauvage",nom:"Reprendre forme",icon:"🌿",eco:"bonus",sub:"Tu es : "+c.forme.nom,tags:[],cost:"",desc:"Action bonus : tu quittes ta forme sauvage et retrouves tes caractéristiques, ta CA, ta vitesse et tes attaques.",play:()=>finForme(c)}];
-  return BETES.filter(b=>formeOk(b,R)).map(b=>carteForme(b,R,c));
+  return betesDe(c).filter(b=>formeOk(b,R)).map(b=>carteForme(b,R,c));
 }
 function deckCards(c){
   const cards=[];const used=new Set();
@@ -2141,7 +2170,9 @@ function deckCards(c){
     cards.push({elem:e==="passif"?"passif":"capa",medal:r?String(num(r.act)):(e==="passif"?"∞":"•"),flavor:(d.desc||"").slice(0,110),key:"cap:"+d.nom,type:"capacite",nom:d.nom,icon:e==="passif"?"🛡️":"🌀",eco:e,sub:r?r.nom+" : "+num(r.act)+"/"+num(r.max):(e==="passif"?"Effet permanent":""),
       tags:[],cost:r?"1 utilisation":"",empty:r&&num(r.act)<=0,desc:d.desc||"",play:e==="passif"?null:()=>{if(r){if(num(r.act)<=0){toast("Plus d'utilisation pour "+r.nom);return}r.act=num(r.act)-1;schedule(c)}toast(d.nom+" utilisé"+(r?" ("+r.act+" restant)":""));rerenderPane()}})});
   if(c.forme)cards.forEach(k=>{if(k.key.startsWith("atk:"))k.grp="forme"});
-  cards.push(...cartesClasse(c),...cartesFormes(c));
+  const fus=new Set(),cc=cartesClasse(c,fus);
+  if(fus.size)for(let i=cards.length-1;i>=0;i--)if(cards[i].key.startsWith("cap:")&&fus.has(nrm(cards[i].key.slice(4))))cards.splice(i,1);
+  cards.push(...cc,...cartesFormes(c));
   if(RC().intervention!==false)cards.push({elem:"capa",medal:"↺",flavor:"",key:"cap:__intervention",type:"capacite",nom:"Intervention",icon:"🛡️",eco:"reac",sub:"Règle de la table",tags:[],cost:"",desc:"Réaction : quand une attaque (projectile, mêlée ou sort) cible un allié juste à côté de toi, tu utilises la moitié de ton déplacement encore disponible pour t'interposer. Le MJ décide du jet et des conséquences.",play:()=>{toast("Intervention : préviens le MJ, il décide du jet");rerenderPane()}});
   return cards;
 }
