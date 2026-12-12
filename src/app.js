@@ -85,7 +85,7 @@ function normPerso(c){const b=blank();for(const k in b){if(c[k]===undefined)c[k]
 const level=c=>Math.max(1,c.classes.reduce((a,x)=>a+num(x.niv),0));
 const prof=c=>c.maitriseAuto?2+Math.floor((level(c)-1)/4):num(c.maitrise);
 const skillTot=(c,k,a)=>mod(carE(c,a))+prof(c)*num(c.comp[k]||0)+num(c.compBonus[k]||0);
-const saveTot=(c,a)=>mod(carE(c,a))+(c.sauv[a]?prof(c):0);
+const saveTot=(c,a)=>mod(carE(c,a))+(c.sauv[a]?prof(c):0)+bonusP(c,"jds."+a);
 const classLine=c=>c.classes.filter(x=>x.nom).map(x=>x.nom+" "+x.niv).join(" / ")||"Sans classe";
 
 // ---------- Stockage partagé (Firebase) ----------
@@ -496,7 +496,7 @@ function pane0(c){
     '</div><div class="card"><h3>Sens passifs</h3><div class="big"><div><div class="small mute">Perception</div><div class="v" data-d="pp"></div></div><div><div class="small mute">Intuition</div><div class="v" data-d="pi"></div></div><div><div class="small mute">Investigation</div><div class="v" data-d="pinv"></div></div></div></div>';
 
   case "combat": {const cap=armCap(c.armure);const dm=defMode(c);return actionsClasseHTML(c)+'<div class="card"><h3>Points de vie</h3><div class="bar" style="height:24px"><i data-d="pvbar"></i><i data-d="tmpbar" style="background:var(--blue);opacity:.7"></i><div class="t" data-d="pvtxt"></div></div>'+
-    '<div class="grid g3" style="margin-top:10px">'+F("Actuels","pv.act",c,"number",'data-t="n"')+F("Max","pv.max",c,"number",'data-t="n"')+F("Temporaires","pv.temp",c,"number",'data-t="n"')+'</div>'+
+    '<div class="grid g3" style="margin-top:10px">'+F("Actuels","pv.act",c,"number",'data-t="n"')+F("Max","pv.max",c,"number",'data-t="n"')+F("Temporaires","pv.temp",c,"number",'data-t="n"')+'</div>'+(bonusP(c,"pvmax")?'<div class="small pbon">PV max +'+bonusP(c,"pvmax")+' (bonus) = '+pvMaxE(c)+'</div>':'')+bouclierHTML(c)+
     '<div class="row" style="margin-top:10px"><input type="number" id="dmg" placeholder="Valeur" style="flex:1"><button class="btn" data-act="dmg" style="color:var(--bad)">Dégâts</button><button class="btn" data-act="heal" style="color:var(--acc)">Soin</button></div>'+dmgTypeRow(c)+'</div>'+
     '<div class="card"><h3>Défense</h3>'+(RC().def!=="perso"?'<div class="small mute" style="margin-bottom:8px">Réglé pour toute la table : '+(RC().def==="pct"?"armure en %":"CA classique")+' (Vue MJ › Règles maison).</div>':'<div class="seg">'+[["ca","🛡️ CA classique"],["pct","📊 Armure en %"]].map(([k,l])=>'<button data-act="defmode" data-v="'+k+'" class="'+(dm===k?"on":"")+'">'+l+'</button>').join("")+'</div>')+''+
     (dm==="pct"?'<div class="big" style="grid-template-columns:1fr 1fr"><div><div class="small mute">Armure physique %</div><input type="number" min="0" max="'+cap+'" data-k="res.physique" data-t="n" value="'+resPct(c,"physique")+'"></div><div><div class="small mute">Armure magique %</div><input type="number" min="0" max="100" data-k="res.magique" data-t="n" value="'+resPct(c,"magique")+'"></div></div>'+
@@ -550,6 +550,7 @@ function pane0(c){
       return grp.map(([cat,L])=>(cat?'<div class="catt">'+cat+' ('+L.length+')</div>':'')+((state.invView||"cartes")==="cartes"?'<div class="deck bibdeck">'+L.map(([x,i],n)=>cardHtml(itemCarte(x,i),true,n,true,'data-itemk="'+i+'"')).join("")+'</div>':
         '<div class="list">'+L.map(([x,i])=>{const sl=slotDe(c,x);return '<div class="it">'+(x.img?'<img class="it-img" src="'+x.img+'" alt="" data-itemk="'+i+'">':'')+'<input type="number" class="qty" data-k="items.'+i+'.qty" data-t="n" value="'+x.qty+'"><div class="grow"><input placeholder="Objet" data-k="items.'+i+'.nom" value="'+esc(x.nom)+'">'+(x.rarete?'<div class="small mute">'+esc(x.rarete)+'</div>':'')+'<textarea class="it-note" placeholder="Effet / note" data-k="items.'+i+'.note" rows="'+Math.min(8,Math.max(1,Math.ceil(String(x.note||"").length/38)+String(x.note||"").split("\n").length-1))+'">'+esc(x.note)+'</textarea>'+
           '<div class="row" style="gap:6px"><select data-k="items.'+i+'.cat" data-rr style="flex:1">'+CATS.map(k=>'<option '+(k===x.cat?"selected":"")+'>'+k+'</option>').join("")+'</select><select data-k="items.'+i+'.type" data-rr style="flex:1">'+TYPES_OBJ.map(t=>'<option value="'+t[0]+'"'+(typeObj(x)===t[0]?" selected":"")+'>'+t[2]+' '+t[1]+'</option>').join("")+'</select></div>'+
+          '<div class="small mute" style="margin-top:4px">Stats quand il est équipé :</div>'+statsEdit("items."+i,x.bonus,canEdit(c)&&!readOnly,'data-ibonus="'+i+'"')+
           (true?(sl?'<button class="btn sm" data-ppun="'+sl+'">🧍 Porté : '+SLOTS.find(z=>z[0]===sl)[1]+' · Retirer</button>':'<button class="btn sm pri" data-ppeq="'+i+'">🧍 Équiper</button>'):'')+'</div><button class="del" data-rm="items.'+i+'">✕</button></div>'}).join("")+'</div>')).join("")})())+
     '<div class="row" style="margin-top:12px"><select id="newcat" style="flex:1">'+CATS.map(k=>'<option>'+k+'</option>').join("")+'</select><button class="btn pri" data-act="additem">+ Objet</button><button class="btn" data-act="pickbib" data-bt="objet" title="Depuis la bibliothèque">📚</button></div></div>';}
 
@@ -607,7 +608,7 @@ function derive(){
 function rerenderPane(){const y=window.scrollY;if(state.view==="sheet"){const c=cur();const p=document.getElementById("pane");if(!p||!c)return;p.innerHTML=pane(c);derive()}else{const p=document.getElementById("hpane");if(p)p.innerHTML=homePane();if(state.home==="combat")derive()}lockRO();window.scrollTo(0,y)}
 function schedule(c){save("persos",c.id)}
 // Règle maison : l'armure retire un pourcentage des dégâts reçus (35 % d'armure physique = dégâts × 0,65)
-const resPct=(c,t)=>{if(!t||t==="brut")return 0;if((c.immun||{})[t])return 100;const v=num((c.res||{})[t]||0)+bonusP(c,"res."+t);return Math.max(0,Math.min(t==="physique"?(armCap(c.armure)):100,v))};
+const resPct=(c,t)=>{if(!t||t==="brut")return 0;if((c.immun||{})[t])return 100;const v=num((c.res||{})[t]||0);/* le plafond du type d'armure vaut pour la fiche ; les bonus (tatouage, objet équipé) s'ajoutent par-dessus */return Math.max(0,Math.min(100,Math.min(t==="physique"?(armCap(c.armure)):100,v)+bonusP(c,"res."+t)))};
 // Deux systèmes de défense au choix par perso : CA classique, ou armure en pourcentage
 const defMode=c=>RC().def!=="perso"?RC().def:c.defMode==="ca"||c.defMode==="pct"?c.defMode:((resPct(c,"physique")>0||resPct(c,"magique")>0)?"pct":"ca");
 const defTxt=c=>defMode(c)==="pct"?"Armure "+resPct(c,"physique")+" / "+resPct(c,"magique")+" %":"CA "+c.ca;
@@ -618,9 +619,13 @@ const mulTxt=p=>String(Math.round(100-p)/100).replace(".",",");
 function dmgHint(c,t){const p=resPct(c,t);if(t==="brut")return "Dégâts bruts : rien n'est retiré.";const n=(RES.find(r=>r[0]===t)||[0,t])[1].toLowerCase();if((c.immun||{})[t])return "Immunité "+n+" : aucun dégât.";return p?"Armure "+n+" "+p+" % : les dégâts sont multipliés par "+mulTxt(p)+".":"Aucune armure "+n+" réglée sur la fiche : dégâts entiers."}
 function dmgTypeRow(c){if(defMode(c)!=="pct")return "";const t=dmgTypeOf(c);const opts=[["brut","Brut (sans armure)"]].concat(RES.filter(([k])=>k==="physique"||k==="magique"||resPct(c,k)>0).map(([k,n])=>[k,n+((c.immun||{})[k]?" (immunité)":" ("+resPct(c,k)+" %)")]));
   return '<div class="dmgt"><select id="dmgtype" aria-label="Type de dégâts">'+opts.map(([k,l])=>'<option value="'+k+'" '+(t===k?"selected":"")+'>'+l+'</option>').join("")+'</select><div class="hint" id="dmghint">'+dmgHint(c,t)+'</div></div>'}
+const pvMaxE=c=>num(c.pv.max)+bonusP(c,"pvmax");
+const bqMax=c=>Math.max(0,bonusP(c,"bouclier"));
+function bouclierHTML(c){const mx=bqMax(c);if(!mx&&!num((c.bouclier||{}).act))return "";const a=Math.min(num((c.bouclier||{}).act),mx||num((c.bouclier||{}).act)),rg=bonusP(c,"regenbouclier");
+  return '<div class="bqbox"><div class="row"><b style="flex:1">🛡️ Bouclier : '+a+' / '+mx+'</b>'+(canEdit(c)?'<button class="btn sm" data-act="bqfull" title="Début de combat">Remplir</button>'+(rg?'<button class="btn sm" data-act="bqregen">+'+rg+' % (tour)</button>':''):'')+'</div><div class="bar" style="height:10px;margin-top:6px"><i style="width:'+(mx?a/mx*100:0)+'%;background:#6fb7ff"></i></div><div class="small mute" style="margin-top:4px">Absorbe les dégâts avant les PV temporaires. À remplir au début du combat'+(rg?', régénère '+rg+' % du bouclier par tour':'')+'.</div></div>'}
 function applyHP(c,v,heal){
-  if(!heal){let r=v;const t=num(c.pv.temp);if(t){const u=Math.min(t,r);c.pv.temp=t-u;r-=u}const b=c.pv.act;c.pv.act=Math.max(0,c.pv.act-r);if(b>0&&c.pv.act===0){c.tombe0++;toast(c.nom+" tombe à 0 PV !")}}
-  else{if(c.pv.act===0){c.dsSucc=0;c.dsEch=0}c.pv.act=Math.min(c.pv.max,c.pv.act+v)}
+  if(!heal){let r=v;const bq=num((c.bouclier||{}).act);if(bq){const u=Math.min(bq,r);c.bouclier.act=bq-u;r-=u;if(u)toast("🛡️ Le bouclier absorbe "+u)}const t=num(c.pv.temp);if(t){const u=Math.min(t,r);c.pv.temp=t-u;r-=u}const b=c.pv.act;c.pv.act=Math.max(0,c.pv.act-r);if(b>0&&c.pv.act===0){c.tombe0++;toast(c.nom+" tombe à 0 PV !")}}
+  else{if(c.pv.act===0){c.dsSucc=0;c.dsEch=0}const sp=bonusP(c,"soins");if(sp)v=Math.round(v*(1+sp/100));c.pv.act=Math.min(pvMaxE(c),c.pv.act+v)}
 }
 app.addEventListener("focusout",()=>{if(pendingRender)setTimeout(()=>{const a=document.activeElement;if(a&&app.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;pendingRender=false;softRender()},60)});
 app.addEventListener("input",e=>{
@@ -668,6 +673,7 @@ app.addEventListener("click",e=>{
   if(d.bt&&!d.act){state.bibType=d.bt;state.bibNiv="";rerenderPane();return}
   if(d.immun){const c=cur();if(!c||!canEdit(c))return;c.immun=c.immun||{};c.immun[d.immun]=!c.immun[d.immun];if(!c.immun[d.immun])delete c.immun[d.immun];schedule(c);rerenderPane();toast(c.immun[d.immun]?"🛡️ Immunité ajoutée":"Immunité retirée");return}
   if(d.ptog!==undefined){const c=cur();if(!c||!canEdit(c))return;const p=(c.particu||[])[+d.ptog];if(!p)return;p.passif=d.v==="1";schedule(c);rerenderPane();derive();return}
+  if(d.ibonus!==undefined){const c=cur();if(!c||!canEdit(c))return;const x=c.items[+d.ibonus];if(!x)return;(x.bonus=x.bonus||[]).push({k:"res.physique",v:5});schedule(c);rerenderPane();derive();return}
   if(d.pbonus!==undefined){const c=cur();if(!c||!canEdit(c))return;const p=(c.particu||[])[+d.pbonus];if(!p)return;(p.bonus=p.bonus||[]).push({k:"car.con",v:1});schedule(c);rerenderPane();derive();return}
   if(d.ppslot&&d.itemk===undefined){const c=cur();if(c&&canEdit(c))choixSlot(c,d.ppslot);return}
   if(d.ppeq!==undefined){const c=cur();if(c)choixEquip(c,+d.ppeq);return}
@@ -729,6 +735,8 @@ function act(a,c,d){
   if(a==="pdfimp")return importPdf();
   if(a==="invview"){state.invView=d.v;rerenderPane();return}
   if(a==="invtab"){state.invTab=d.v;rerenderPane();return}
+  if(a==="bqfull"){c.bouclier={act:bqMax(c)};schedule(c);rerenderPane();toast("🛡️ Bouclier rempli : "+bqMax(c));return}
+  if(a==="bqregen"){const mx=bqMax(c),add=Math.ceil(mx*bonusP(c,"regenbouclier")/100);c.bouclier={act:Math.min(mx,num((c.bouclier||{}).act)+add)};schedule(c);rerenderPane();toast("🛡️ +"+add+" bouclier");return}
   if(a==="addpart"){(c.particu=c.particu||[]).push({nom:"",zone:"Bras droit",passif:true,desc:"",bonus:[]});schedule(c);rerenderPane();return}
   if(a==="autoequip"){c.equip=Object.assign({},c.equip||{});let n=0;c.items.forEach(x=>{if(!/^equipe/.test(nrm(x.cat||"")))return;const s2=slotsPour(x).find(s=>!c.equip[s[0]]);if(s2){if(!x.id)x.id=uid();c.equip[s2[0]]=x.id;n++}});schedule(c);rerenderPane();toast("🧍 "+n+" objet"+(n>1?"s":"")+" placé"+(n>1?"s":""));return}
   if(a==="new"){const n=blank();S.persos.set(n.id,n);save("persos",n.id,true);state.cur=n.id;state.view="sheet";state.tab="id";render();return}
@@ -1165,6 +1173,14 @@ function claAct(c,v){
 // Bonus de classe proposés dans la fenêtre d'attaque
 // effets d'objets équipés sur les capacités : item.mods = [{extra:"fprim", n:"2d8", types:["vitalité"]}, …]
 function modsObjets(c){return (c.items||[]).filter(x=>/^equipe/.test(nrm(x.cat||""))).flatMap(x=>(x.mods||[]).map(m=>Object.assign({src:x.nom},m)))}
+function extrasBonus(c,a){const L=[],arme=a.kind==="arme",forme=(a.des&&a.des[0]&&a.des[0].n)||"";
+  const ajout=(k,label,v,type)=>{v=String(v).trim();if(!v)return;if(/d/.test(v))L.push({k,label,n:v.replace(/^\+/,""),type,def:true});else if(num(v))L.push({k,label,fixe:num(v),type,def:true})};
+  if(arme)bonusTxt(c,"dgtarme").forEach((v,i)=>ajout("bdA"+i,"✦ Dégâts d'arme (bonus)",v,(a.des&&a.des[0]&&a.des[0].type)||"contondant"));
+  RES.forEach(([e,n])=>bonusTxt(c,"dgt."+e).forEach((v,i)=>ajout("bdE"+e+i,"✦ Dégâts de "+n.toLowerCase()+" (bonus)",v,n.toLowerCase())));
+  if(bonusP(c,"dgtcrit")&&forme)L.push({k:"bcrit",label:"✦ Critique : + 1 dé de base",n:"1d"+(forme.match(/d(\d+)/)||[0,6])[1],type:(a.des[0]||{}).type||"",crit:true});
+  return L}
+function rappelsBonus(c,a){const R2=[];if(bonusP(c,"avantage"))R2.push("🎯 Avantage aux attaques");const ig=bonusP(c,"ignorearm");if(ig&&a.kind==="arme")R2.push("🗡️ Ignore "+ig+" % de l'armure physique de la cible");
+  if(bonusP(c,"physmag"))R2.push("🔮 Tes dégâts physiques comptent comme magiques");if(bonusP(c,"explobonus"))R2.push("💥 Chaque dé qui explose ajoute 1 dé non explosif");return R2}
 function extrasAtk(c,a){
   const L=[],mt=(a.des&&a.des[0]&&a.des[0].type)||"",arme=(a.kind||"arme")==="arme";let lv;
   if((lv=clv(c,"Roublard")))L.push({k:"sour",label:"Attaque sournoise (1×/tour)",n:Math.ceil(lv/2)+"d6",type:mt,tour:1});
@@ -1172,6 +1188,7 @@ function extrasAtk(c,a){
   if((lv=clv(c,"Paladin"))&&arme){L.push({k:"chat",label:"Châtiment divin",n:"2d8",type:"radiant",chat:1});if(lv>=11)L.push({k:"frad",label:"Frappes radiantes",n:"1d8",type:"radiant",def:true})}
   if((lv=clv(c,"Clerc"))>=7&&arme)L.push({k:"fdiv",label:"Frappe divine (1×/tour)",n:lv>=14?"2d8":"1d8",type:"radiant",tour:1});
   // Fureur élémentaire : version de la table si la fiche a sa capacité, renforcée par les objets équipés (ex. Brassards de force vitale)
+  L.push(...extrasBonus(c,a).filter(x=>!x.crit||true));
   const fur=(c.dons||[]).find(d=>/fureur elementaire/.test(nrm(d.nom))),furT=fur?nrm(fur.desc):"",mods=modsObjets(c);
   const mP=mods.find(m=>m.extra==="fprim"),mI=mods.find(m=>m.extra==="incp");
   if(arme&&((lv=clv(c,"Druide"))>=7&&!c.forme||/frappe primordiale|frappe primitive/.test(furT)&&(!c.forme||/bestiale/.test(furT))))
@@ -1330,6 +1347,7 @@ function attackModal(c,step,i){
     box.innerHTML='<h2>'+esc(a.nom)+'</h2>'+(a.carac&&atkRoll(a)&&RC().toucher!=="auto"?'<div class="small">Jet d\'attaque : <b>1d20 '+sg(atkHit(c,a))+'</b></div>':'')+(a.degats?'<div class="small mute">'+esc(a.degats)+'</div>':'')+
       '<div class="catt">Résultat de tes dés</div>'+((a.des||[]).some(d=>desDe(d.n).length)?'<button class="btn roll3d" data-roll3d>🎲 Lancer les dés</button>':'')+'<div class="dice">'+(a.des||[]).map((d,j)=>'<div class="dl"><span>'+esc(d.n||"dé")+' '+esc(d.type||"")+'</span><input type="number" inputmode="numeric" placeholder="total" data-j="'+j+'" value="'+(inp[j]??"")+'"></div>').join("")+'</div>'+
       (a.des||[]).map((d,j)=>desDe(d.n).length?'<div class="dchips" data-dg="d'+j+'" data-expr="'+esc(d.n)+'"></div>':'').join("")+
+      (rappelsBonus(c,a).length?'<div class="pbonus" style="margin-top:8px">'+rappelsBonus(c,a).join("<br>")+'</div>':'')+
       '<div class="critseg"><span class="small mute">Ta règle des critiques</span><div class="seg">'+Object.entries(CRITS).map(([k,l])=>'<button data-critp="'+k+'" class="'+(critDe(c)===k?"on":"")+'">'+l+'</button>').join("")+'</div></div>'+
       (critDe(c)==="explosif"?'<div class="hint" id="critinfo" style="margin-top:6px">💥 Critique automatique : un dé qui fait son max explose (relancé et ajouté, en chaîne).'+(inp.crit?' <b>Critique !</b>':'')+'</div>':'')+
       '<label class="row small" style="margin-top:8px'+(critDe(c)==="explosif"?';display:none':'')+'"><input type="checkbox" class="tog" id="acrit" '+(inp.crit?"checked":"")+'> Coup critique : 20 au jet ('+({double:"tu lances 2× les dés",max:"lance les dés normalement, on ajoute leur maximum",x2:"lance normalement, le total est doublé",explosif:""})[critDe(c)]+')</label>'+
@@ -1363,18 +1381,24 @@ function attackModal(c,step,i){
     const explo=()=>critDe(c)==="explosif",fDes=()=>inp.crit&&critDe(c)==="double"?2:1;
     const totEl=g=>g[0]==="d"?box.querySelector('[data-j="'+g.slice(1)+'"]'):box.querySelector('[data-xj="'+g.slice(1)+'"]');
     const setTot=(g,v)=>{if(g[0]==="d")inp[g.slice(1)]=v;else{inp["x_"+g.slice(1)]=v;if(v!==""){inp.xs[g.slice(1)]=true;const cb=box.querySelector('[data-xk="'+g.slice(1)+'"]');if(cb)cb.checked=true}}const e=totEl(g);if(e)e.value=v};
+    const cP=c;
     const peindre=(el,focus)=>{const g=el.dataset.dg,faces=desDe(el.dataset.expr,fDes()),ch=inp.det[g]=(inp.det[g]||[]).slice(0,faces.length);
       el.innerHTML=faces.map((f,i)=>{const c=ch[i]=ch[i]||[""];let h='';
         c.forEach((v,s)=>{const max=explo()&&num(v)===f;h+=(s?'<span class="dboom">💥</span>':'')+'<input type="number" inputmode="numeric" min="1" max="'+f+'" class="'+(max?"dmax":"")+'" data-dd="'+g+'|'+i+'|'+s+'" placeholder="d'+f+'" value="'+(v===""?"":v)+'">'});
         if(explo()&&c.length&&num(c[c.length-1])===f){h+='<span class="dboom">💥</span><input type="number" inputmode="numeric" min="1" max="'+f+'" data-dd="'+g+'|'+i+'|'+c.length+'" placeholder="d'+f+'" class="drel">'}
+        const nb=explo()&&bonusP(cP,"explobonus")?c.filter(v=>num(v)===f).length:0,B=((inp.detB=inp.detB||{})[g]=inp.detB[g]||[])[i]=(inp.detB[g][i]||[]).slice(0,nb);
+        for(let j=0;j<nb;j++)h+='<span class="dboom">➕</span><input type="number" inputmode="numeric" min="1" max="'+f+'" class="dbon" data-db="'+g+'|'+i+'|'+j+'" placeholder="d'+f+'" value="'+(B[j]??"")+'" title="Dé bonus non explosif">';
         return '<span class="dch">'+h+'</span>'}).join("");
       el.querySelectorAll("[data-dd]").forEach(e=>e.oninput=()=>{const [gg,i,st]=e.dataset.dd.split("|"),f=faces[+i],c=inp.det[gg][+i];let v=e.value===""?"":Math.max(1,Math.min(f,num(e.value)));
         c[+st]=v;if(!(explo()&&v===f))c.length=+st+1;// plus de max : la chaîne s'arrête là
-        const all=inp.det[gg].flat().filter(x=>x!=="");setTot(gg,all.length?all.reduce((t,x)=>t+num(x),0):"");
+        recalc(gg);
         // règle de la table : un dé au max déclenche le critique (et se décoche tout seul si on corrige)
         if(explo()){const cb=box.querySelector("#acrit"),boom=box.querySelector(".dchips input.dmax")||v===f;if(boom&&!inp.crit){inp.crit=true;inp.critAuto=true;if(cb)cb.checked=true}else if(!boom&&inp.critAuto){const reste=Object.entries(inp.det).some(([k,L])=>{const el2=box.querySelector('[data-dg="'+k+'"]');const fs=el2?desDe(el2.dataset.expr,fDes()):[];return L.some((cc,ii)=>cc.some(x=>num(x)===fs[ii]))});if(!reste){inp.crit=false;inp.critAuto=false;if(cb)cb.checked=false}}}
         const nxt=v===f&&explo()?gg+"|"+i+"|"+(+st+1):gg+"|"+(+i+1)+"|0";peindre(el,v===""?null:nxt)});
+      el.querySelectorAll("[data-db]").forEach(e=>e.oninput=()=>{const [gg,i,j]=e.dataset.db.split("|"),f=faces[+i];inp.detB[gg][+i][+j]=e.value===""?"":Math.max(1,Math.min(f,num(e.value)));recalc(gg)});
       if(focus){const n=el.querySelector('[data-dd="'+focus+'"]');if(n)n.focus()}};
+    // total = tous les dés tapés + chaînes d'explosion + dés bonus non explosifs
+    const recalc=gg=>{const all=(inp.det[gg]||[]).flat().concat(((inp.detB||{})[gg]||[]).flat()).filter(x=>x!==""&&x!==undefined);setTot(gg,all.length?all.reduce((t,x)=>t+num(x),0):"")};
     const peindreTout=()=>box.querySelectorAll(".dchips").forEach(el=>peindre(el));peindreTout();
     const majCrit=()=>{const ci=box.querySelector("#critinfo");if(ci){const b=ci.querySelector("b");if(inp.crit&&!b)ci.insertAdjacentHTML("beforeend",' <b>Critique !</b>');if(!inp.crit&&b)b.remove()}};
     box.addEventListener("input",()=>setTimeout(majCrit,0));
@@ -2226,12 +2250,29 @@ function choixSlot(c,k){const s=SLOTS.find(z=>z[0]===k),L=c.items.map((x,i)=>[x,
   m.querySelector("[data-x]").onclick=()=>m.remove();m.querySelectorAll("[data-eq]").forEach(b=>b.onclick=()=>{m.remove();if(b.dataset.retype)c.items[+b.dataset.eq].type=s[3][0];equiper(c,+b.dataset.eq,k)})}
 // ---------- Particularités physiques : tatouage magique, cicatrice… avec stats passives ou capacité à activer ----------
 const PART_ZONES=["Visage","Tête","Cou","Torse","Dos","Bras gauche","Bras droit","Mains","Jambes","Pieds","Tout le corps","Autre"];
-const BONUS_STATS=[["car.for","Force"],["car.dex","Dextérité"],["car.con","Constitution"],["car.int","Intelligence"],["car.sag","Sagesse"],["car.cha","Charisme"],["ca","CA"]].concat(RES.map(([k,n])=>["res."+k,"Armure "+n+" (%)"]));
+const ABS6=[["for","Force"],["dex","Dextérité"],["con","Constitution"],["int","Intelligence"],["sag","Sagesse"],["cha","Charisme"]];
+// [clé, libellé, groupe] — les valeurs « oui/non » valent 1 quand elles sont actives
+const BONUS_STATS=[].concat(
+  ABS6.map(([k,n])=>["car."+k,n,"Caractéristiques"]),
+  ABS6.map(([k,n])=>["jds."+k,"Jet de sauvegarde "+n,"Jets de sauvegarde"]),
+  [["res.physique","Défense physique (%)","Défense"],["res.magique","Défense magique (%)","Défense"],["ca","CA","Défense"],["pvmax","Points de vie max","Défense"],
+   ["bouclier","Bouclier (points, à part des PV temporaires)","Bouclier"],["regenbouclier","Régénération du bouclier par tour (%)","Bouclier"]],
+  RES.filter(([k])=>k!=="physique"&&k!=="magique").map(([k,n])=>["res."+k,"Résistance "+n+" (%)","Résistances élémentaires"]),
+  [["dgtarme","Dégâts physiques des armes (+ nombre ou dé)","Dégâts"]],
+  RES.filter(([k])=>k!=="physique"&&k!=="magique").map(([k,n])=>["dgt."+k,"Dégâts de "+n.toLowerCase()+" en plus (+ nombre ou dé)","Dégâts"]),
+  [["dgtcrit","Coup critique : + 1 dé de base","Dégâts"],["explobonus","Chaque dé qui explose ajoute 1 dé non explosif","Dégâts"],["ignorearm","Ignore une part de l'armure physique (%)","Dégâts"],
+   ["physmag","Les dégâts physiques deviennent magiques","Dégâts"],["avantage","Avantage aux attaques","Dégâts"],["soins","Soins reçus en plus (%) : potions, sorts","Soins"],["autre","Autre (texte libre)","Autre"]]);
+const STAT_OUI=["dgtcrit","explobonus","physmag","avantage"],STAT_TXT=["dgtarme","autre"],STAT_DE=k=>k==="dgtarme"||k.startsWith("dgt.");
 const bonusL=k=>(BONUS_STATS.find(b=>b[0]===k)||[k,k])[1];
-function bonusP(c,k){let t=0;(c&&c.particu||[]).forEach(p=>{if(p.passif!==false)(p.bonus||[]).forEach(b=>{if(b.k===k)t+=num(b.v)})});return t}
+// tous les bonus actifs : particularités passives + objets posés sur la silhouette
+function bonusSrc(c){if(!c)return [];const L=[];(c.particu||[]).forEach(p=>{if(p.passif!==false)(p.bonus||[]).forEach(b=>L.push(Object.assign({src:p.nom||"Particularité"},b)))});
+  Object.values(c.equip||{}).forEach(id=>{const x=(c.items||[]).find(y=>y.id===id);if(x)(x.bonus||[]).forEach(b=>L.push(Object.assign({src:x.nom||"Objet"},b)))});return L}
+function bonusP(c,k){let t=0;bonusSrc(c).forEach(b=>{if(b.k===k)t+=STAT_OUI.includes(k)?1:num(b.v)});return t}
+const bonusTxt=(c,k)=>bonusSrc(c).filter(b=>b.k===k&&String(b.v||"").trim()).map(b=>String(b.v).trim());
 const carE=(c,k)=>num((c.car||{})[k])+bonusP(c,"car."+k);
-function bonusResume(c){const tot={};(c.particu||[]).forEach(p=>{if(p.passif!==false)(p.bonus||[]).forEach(b=>{if(num(b.v))tot[b.k]=(tot[b.k]||0)+num(b.v)})});
-  return Object.entries(tot).map(([k,v])=>(v>0?"+":"")+v+(k.startsWith("res.")?" %":"")+" "+bonusL(k).replace(" (%)","").replace(" (m)"," m"))}
+const bonusLigne=b=>{const l=bonusL(b.k).replace(/ \(.*\)$/,"");if(STAT_OUI.includes(b.k))return l;if(b.k==="ignorearm")return "Ignore "+num(b.v)+" % de l'armure physique";if(b.k==="soins")return "+"+num(b.v)+" % de soins reçus";if(b.k==="regenbouclier")return "Bouclier : +"+num(b.v)+" % par tour";if(b.k==="bouclier")return "+"+num(b.v)+" de bouclier";if(b.k==="autre")return String(b.v||"");if(STAT_DE(b.k))return "+"+String(b.v||"").replace(/^\+/,"")+" "+l.replace(" en plus","");const v=num(b.v);return (v>0?"+":"")+v+(/%/.test(bonusL(b.k))?" %":"")+" "+l};
+function bonusResume(c){const tot={},L=[];bonusSrc(c).forEach(b=>{if(STAT_OUI.includes(b.k)||STAT_TXT.includes(b.k)||STAT_DE(b.k)){const t=bonusLigne(b);if(t&&!L.includes(t))L.push(t)}else if(num(b.v))tot[b.k]=(tot[b.k]||0)+num(b.v)});
+  return Object.entries(tot).map(([k,v])=>bonusLigne({k,v})).concat(L)}
 function particuHTML(c){const ed=canEdit(c)&&!readOnly,L=c.particu||[],res=bonusResume(c);
   return '<div class="card"><h3>✦ Particularités physiques</h3><div class="hint" style="margin:-4px 0 8px">Tatouage magique, cicatrice, marque… <b>Passive</b> : ses stats comptent tout le temps (caracs, armure %, etc.). <b>À activer</b> : une capacité que tu déclenches, elle apparaît en carte dans le deck de combat.</div>'+
     (res.length?'<div class="pbonus">Bonus passifs en cours : <b>'+res.map(esc).join(" · ")+'</b></div>':'')+
@@ -2239,12 +2280,15 @@ function particuHTML(c){const ed=canEdit(c)&&!readOnly,L=c.particu||[],res=bonus
       '<div class="row" style="gap:6px"><input placeholder="Nom (ex : Tatouage du corbeau)" data-k="particu.'+i+'.nom" value="'+esc(p.nom||"")+'" style="flex:2"><select data-k="particu.'+i+'.zone" style="flex:1">'+PART_ZONES.map(z=>'<option'+(p.zone===z?" selected":"")+'>'+z+'</option>').join("")+'</select></div>'+
       '<div class="seg" style="margin:6px 0"><button data-ptog="'+i+'" data-v="1" class="'+(p.passif!==false?"on":"")+'">✦ Passive</button><button data-ptog="'+i+'" data-v="0" class="'+(p.passif===false?"on":"")+'">⚡ À activer</button></div>'+
       '<textarea placeholder="Effet, apparence, histoire…" data-k="particu.'+i+'.desc">'+esc(p.desc||"")+'</textarea>'+
-      '<div class="pstats">'+(p.bonus||[]).map((b,j)=>'<span class="pstat"><select data-k="particu.'+i+'.bonus.'+j+'.k" data-rr>'+BONUS_STATS.map(([k,l])=>'<option value="'+k+'"'+(b.k===k?" selected":"")+'>'+l+'</option>').join("")+'</select><input type="number" data-k="particu.'+i+'.bonus.'+j+'.v" data-t="n" data-rr value="'+num(b.v)+'"><button class="del" data-rm="particu.'+i+'.bonus.'+j+'">✕</button></span>').join("")+
-        (ed?'<button class="btn sm" data-pbonus="'+i+'">+ Stat</button>':'')+'</div>'+
+      statsEdit("particu."+i,p.bonus,ed,'data-pbonus="'+i+'"')+
       (p.passif===false?'<div class="small mute">Les stats d\'une particularité « à activer » ne comptent pas en permanence : elles sont rappelées sur sa carte.</div>':'')+
       '</div><button class="del" data-rm="particu.'+i+'">✕</button></div>').join("")+'</div>'+
     (ed?'<button class="btn add" data-act="addpart">+ Particularité</button>':'')+'</div>'}
-function cartesParticu(c){return (c.particu||[]).filter(p=>p.nom).map(p=>{const act=p.passif===false,bl=(p.bonus||[]).filter(b=>num(b.v)).map(b=>(num(b.v)>0?"+":"")+num(b.v)+(b.k.startsWith("res.")?" %":"")+" "+bonusL(b.k).replace(" (%)",""));
+function statsEdit(base,L,ed,addAttr){const grp=[...new Set(BONUS_STATS.map(x=>x[2]))];
+  return '<div class="pstats">'+(L||[]).map((b,j)=>'<span class="pstat"><select data-k="'+base+'.bonus.'+j+'.k" data-rr>'+grp.map(g=>'<optgroup label="'+g+'">'+BONUS_STATS.filter(x=>x[2]===g).map(([k,l])=>'<option value="'+k+'"'+(b.k===k?" selected":"")+'>'+l+'</option>').join("")+'</optgroup>').join("")+'</select>'+
+    (STAT_OUI.includes(b.k)?'<span class="small mute">actif</span>':STAT_TXT.includes(b.k)||STAT_DE(b.k)?'<input type="text" data-k="'+base+'.bonus.'+j+'.v" data-rr value="'+esc(String(b.v??""))+'" placeholder="'+(b.k==="autre"?"ex : vision dans le noir":"ex : 2 ou 1d6")+'" style="width:'+(b.k==="autre"?"150px":"70px")+'">':'<input type="number" data-k="'+base+'.bonus.'+j+'.v" data-t="n" data-rr value="'+num(b.v)+'">')+
+    '<button class="del" data-rm="'+base+'.bonus.'+j+'">✕</button></span>').join("")+(ed?'<button class="btn sm" '+addAttr+'>+ Stat</button>':'')+'</div>'}
+function cartesParticu(c){return (c.particu||[]).filter(p=>p.nom).map(p=>{const act=p.passif===false,bl=(p.bonus||[]).map(bonusLigne).filter(Boolean);
   return {elem:act?"capa":"passif",medal:act?"⚡":"✦",flavor:p.desc||"",key:"part:"+p.nom,type:"capacite",typeL:"Particularité",nom:p.nom,icon:"✦",eco:act?ecoOf(p.desc||"","action"):"passif",
     sub:(p.zone||"Particularité")+(act?" · à activer":" · passive"),tags:bl,cost:"",empty:false,desc:(p.desc||"")+(bl.length?"\n\n"+(act?"Quand elle est activée : ":"Stats passives : ")+bl.join(", "):""),
     play:act?()=>{toast("✦ "+p.nom+" activée"+(bl.length?" : "+bl.join(", "):""))}:null}})}
