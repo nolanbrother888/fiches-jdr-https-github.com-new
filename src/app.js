@@ -187,9 +187,9 @@ function render(){
   document.body.classList.toggle("bgsac",(state.view==="home"&&state.home==="commun")||(state.view==="sheet"&&state.tab==="inv"));
   setFond();
   if(state.view==="sheet"){const c=cur();if(!c){state.view="home";return render()}
-    app.innerHTML='<div class="top"><div class="wrap"><button class="ico" data-act="back">‹</button>'+avatar(c,36)+'<h1 data-d="title">'+esc(c.nom)+'</h1><span class="status" id="st">'+esc(saveStatus)+'</span></div></div>'+
-      '<div class="wrap">'+roBanner()+(!readOnly&&!canEdit(c)?'<div class="ro">🔒 Fiche d\'un autre joueur : lecture seule.</div>':'')+(!readOnly&&!c.ownerId&&myId?'<div class="ro" style="border-color:var(--acc);color:var(--acc);background:#1f3326">Cette fiche n\'a pas encore de propriétaire. <button class="btn sm" data-act="mine" style="margin-left:6px">C\'est mon perso</button></div>':'')+'<div id="pane">'+(__NEO__&&state.tab==="id"?neoHero(c):'')+pane(c)+'</div></div>'+
-      '<nav class="tabs"><div class="in">'+TABS.map(t=>'<button data-tab="'+t[0]+'" class="'+(state.tab===t[0]?"on"+(state._ptab!==state.tab?" pop":""):"")+'"><b>'+t[2]+'</b>'+t[1]+'</button>').join("")+'</div></nav>';
+    app.innerHTML='<div class="top"><div class="wrap"><button class="ico" data-act="back">‹</button>'+avatar(c,36)+'<h1 data-d="title">'+esc(c.nom)+'</h1><span class="status" id="st">'+esc(saveStatus)+'</span>'+(__NEO__?'<button class="ico nmenu-b" data-act="neomenu" title="Menu">'+NEO.ico(NEO.I.Menu)+'</button>':'')+'</div></div>'+
+      '<div class="wrap">'+roBanner()+(!readOnly&&!canEdit(c)?'<div class="ro">🔒 Fiche d\'un autre joueur : lecture seule.</div>':'')+(!readOnly&&!c.ownerId&&myId?'<div class="ro" style="border-color:var(--acc);color:var(--acc);background:#1f3326">Cette fiche n\'a pas encore de propriétaire. <button class="btn sm" data-act="mine" style="margin-left:6px">C\'est mon perso</button></div>':'')+'<div id="pane">'+(__NEO__&&state.tab==="id"&&!(state.neoEdit||{}).id?neoHero(c)+NEOV._racc(c):'')+pane(c)+'</div></div>'+
+      '<nav class="tabs'+(__NEO__?' nbar':'')+'"><div class="in">'+(__NEO__?TABS.filter(t=>NEO.NEO_BAR.includes(t[0])).sort((a,b)=>NEO.NEO_BAR.indexOf(a[0])-NEO.NEO_BAR.indexOf(b[0])).map(t=>[t[0],NEO.NEO_TAB_LAB[t[0]]||t[1],t[2]]):TABS).map(t=>'<button data-tab="'+t[0]+'" class="'+(state.tab===t[0]?"on"+(state._ptab!==state.tab?" pop":""):"")+'"><b>'+t[2]+'</b>'+t[1]+'</button>').join("")+'</div></nav>';
     derive();lockRO();state._ptab=state.tab;state._phome=state.home;return}
   const title={accueil:"<i class=kic></i> JDR Fable",persos:"<i class=kic></i> Persos",combat:"<i class=kic></i> Combat",mj:"<i class=\"kic kmj\"></i> Vue MJ",biblio:"<i class=\"kic kbib\"></i> Grimoire",cartes:"🗺️ Cartes",commun:"💰 Inventaire commun",planning:"<i class=\"kic kplan\"></i> Planning",journal:"📖 Journal",messages:"<i class=\"kic kmsg\"></i> Messages"}[state.home];
   app.innerHTML='<div class="top"><div class="wrap"><h1>'+title+'</h1><span class="status" id="st">'+esc(saveStatus)+'</span>'+(state.home==="persos"?(estMJ()?'<button class="ico" data-act="io" title="Sauvegarde des fiches (MJ)">⇅</button>':'')+'<button class="ico" data-act="logout" title="Se déconnecter">⎋</button>':'')+'</div></div>'+
@@ -227,7 +227,7 @@ const neoHero=__NEO__?function(c){return NEO.heroHTML(c,{esc,num,level,mod,carE,
 const accueilPaneNeo=__NEO__?function(){
   const mine=persos().filter(c=>c.ownerId===myId&&!c.retire);let last=null;try{last=localStorage.getItem("fj_monperso")}catch(e){}
   const c=mine.find(x=>x.id===last)||mine[0];
-  return '<div class="nacc-top"><b>JDR Fable</b><span>Ton assistant de jeu de rôle</span></div>'+
+  return '<div class="nacc-top"><button class="ico nmenu-b" data-act="neomenu" title="Menu">'+NEO.ico(NEO.I.Menu)+'</button><div><b>JDR Fable</b><span>Ton assistant de jeu de rôle</span></div></div>'+
     (c?'<button class="nhero-btn" data-act="monperso">'+neoHero(c)+'</button>':'<div class="card nvide">Ouvre ta fiche dans <b>Persos</b> et touche « C\'est mon perso » pour voir ton résumé ici.</div>')+
     '<div class="card nmenu">'+MENU.map(([k,t,st])=>'<button class="nm-it" data-htab="'+k+'"><span class="nm-ic">'+NEO.ico(NEO.MENU_ICONS[k]||NEO.HOME_ICONS.accueil)+'</span><span class="nm-tx"><b>'+t+'</b><small>'+st+'</small></span>'+NEO.chevron()+'</button>').join("")+'</div>'+
     '<div class="acc-pied">'+(estMJ()?'<button class="btn sm" data-act="io">⇅ Sauvegarde (MJ)</button>':'')+'<button class="btn sm" data-act="logout">⎋ Se déconnecter</button></div>';
@@ -385,6 +385,14 @@ function barHTML(){
     return '<button '+(act?'data-act="'+act+'"':'data-htab="'+k+'"')+' class="'+[cl||"",on?"on"+(state._phome!==state.home?" pop":""):""].join(" ").trim()+'"><b>'+i+'</b>'+l+(k==="combat"&&live?'<em class="live-dot"></em>':'')+'</button>'}).join("")+'</div></nav>';
 }
 function msgAct(a,d){
+  if(__NEO__){
+    if(a==="neoedit"){state.neoEdit=state.neoEdit||{};state.neoEdit[d.v]=!state.neoEdit[d.v];render();window.scrollTo(0,0);return true}
+    if(a==="neopill"){state[d.k]=d.v;rerenderPane();return true}
+    if(a==="neoinv"){state.nInv=d.v;rerenderPane();return true}
+    if(a==="neojour"){const c=cur();if(c&&(canEdit(c)||num(d.i)>=0))neoJourModal(c,num(d.i));return true}
+    if(a==="neomenu"){neoMenu();return true}
+    if(a==="neogo"){if(d.v==="des"){plateauDes();return true}const id=state.cbPerso;if(!S.persos.get(id))return true;state.cur=id;state.view="sheet";state.tab=d.v;render();window.scrollTo(0,0);return true}
+  }
   if(a==="msgopen"){state.msgAvec=d.u;state.msgConv=convId(myId,d.u);render();setTimeout(()=>{const t=document.getElementById("msgtxt");if(t&&matchMedia("(min-width:900px)").matches)t.focus()},50);return true}
   if(a==="msgback"){state.msgConv=null;state.msgAvec=null;render();return true}
   if(a==="msgsend"){envoyerMsg();return true}
@@ -480,7 +488,86 @@ function homePane(){
   return "";
 }
 
-function pane(c){return pane0(c)+(state.tab==="combat"?famMini(c):"")}
+// ---------- Thème Néo : onglets de fiche refaits comme la maquette (APK Néo seulement) ----------
+// L'affichage est neuf ; « Modifier » rouvre l'éditeur complet d'origine.
+const NEOV=__NEO__?(()=>{
+  const ic=(n,cl)=>NEO.ico(n,cl),I=NEO.I,AC=NEO.AB_COL;
+  const tete=(titre,tab,extra)=>'<div class="ntete"><h2>'+titre+'</h2>'+(extra||'')+(tab?'<button class="nbtn-ed" data-act="neoedit" data-v="'+tab+'">'+ic(I.Pencil)+'Modifier</button>':'')+'</div>';
+  const pills=(cle,L,def)=>{const v=state[cle]||def;return '<div class="npills">'+L.map(([k,l])=>'<button data-act="neopill" data-k="'+cle+'" data-v="'+k+'" class="'+(v===k?"on":"")+'">'+l+'</button>').join("")+'</div>'};
+  const row=(ico,col,nom,sous,val,attr,fin)=>'<button class="nrow" '+(attr||'')+'><span class="nr-ic" style="--k:'+col+'">'+ico+'</span><span class="nr-tx"><b>'+nom+'</b>'+(sous?'<small>'+sous+'</small>':'')+'</span>'+(val!==""?'<span class="nr-v">'+val+'</span>':'')+(fin||NEO.chevron())+'</button>';
+  const V={};
+  V.car=c=>tete("Caractéristiques","car",'<span class="nbadge">Niveau '+level(c)+'</span>')+
+    '<div class="ncar">'+ABS.map(([k,n])=>{const v=carE(c,k);return '<div class="ncar-b" style="--k:'+AC[k]+'"><span class="ncar-i">'+ic(NEO.AB_ICON[k])+'</span><small>'+k.toUpperCase()+'</small><b>'+v+'</b><i>'+sg(mod(v))+'</i></div>'}).join("")+'</div>'+
+    '<div class="card nlist"><h3>Jets de sauvegarde</h3>'+ABS.map(([k,n])=>row(ic(NEO.AB_ICON[k]),AC[k],n,c.sauv[k]?"Maîtrisé":"",sg(saveTot(c,k)),'data-act="neoedit" data-v="car"',c.sauv[k]?'<span class="nok">'+ic(I.Check)+'</span>':NEO.chevron())).join("")+'</div>'+
+    '<div class="card nlist">'+row(ic(I.Star),"#E2B866","Bonus de maîtrise",num(c.inspiration)?"Inspiration : "+num(c.inspiration):"",sg(prof(c)),'data-act="neoedit" data-v="car"')+
+      row(ic(NEO.SHEET_ICONS.comp),"#4ea8ff","Compétences principales",esc(SKILLS.filter(([k])=>num(c.comp[k])).map(x=>x[1]).join(", ")||"Aucune maîtrise"),"",'data-tab="comp"')+'</div>';
+  V.comp=c=>{const f=state.nComp||"toutes";const L=SKILLS.filter(([k,n,a])=>f==="toutes"||(f==="maitrise"?num(c.comp[k]):a===f));
+    return tete("Compétences","comp")+pills("nComp",[["toutes","Toutes"],["maitrise","Maîtrisées"],["for","FOR"],["dex","DEX"],["int","INT"],["sag","SAG"],["cha","CHA"]],"toutes")+
+    '<div class="card nlist">'+(L.length?L.map(([k,n,a])=>{const p=num(c.comp[k]||0);
+      return '<div class="nrow"><span class="nr-ic" style="--k:'+AC[a]+'">'+ic(NEO.AB_ICON[a])+'</span><span class="nr-tx"><b>'+n+' <em>('+a.toUpperCase()+')</em></b>'+(p===2?'<small>Expertise</small>':'')+'</span><span class="nr-v">'+sg(skillTot(c,k,a))+'</span>'+
+        '<button class="nprof p'+p+'" data-prof="'+k+'" title="Vide → maîtrise → expertise"'+(canEdit(c)?'':' disabled')+'>'+(p?ic(I.Check):NEO.chevron())+'</button></div>'}).join(""):'<div class="hint">Aucune compétence ici.</div>')+'</div>'+
+    '<div class="ncar sens">'+[["Perception","perception","sag"],["Intuition","intuition","sag"],["Investigation","investigation","int"]].map(([n,k,a])=>'<div class="ncar-b" style="--k:'+AC[a]+'"><small>'+n+' passive</small><b>'+(10+skillTot(c,k,a))+'</b></div>').join("")+'</div>'};
+  V.sorts=c=>{state._deck=null;const f=state.nSorts||"tous";
+    const sl=c.slots.map((s,i)=>[s,i]).filter(([s])=>num(s.max));const pa=num(c.pacte.max);
+    const L=c.sorts.map((s,i)=>[s,i]).filter(([s])=>s.nom&&(f==="tous"||(f==="prep"?(!num(s.niv)||s.prep):f==="tours"?!num(s.niv):num(s.niv)))).sort((a,b)=>num(a[0].niv)-num(b[0].niv)||String(a[0].nom).localeCompare(b[0].nom));
+    const ecole=s=>{const r=SRD.find(x=>nrm(x.nom)===nrm(s.nom));return r&&r.ecole?r.ecole:""};loadSRD();
+    return tete("Sorts","sorts",'<span class="nbadge">DD '+(8+prof(c)+mod(carE(c,c.sortCar)))+' · '+sg(prof(c)+mod(carE(c,c.sortCar)))+'</span>')+
+    (sl.length||pa?'<div class="card nslots"><h3>Emplacements de sort</h3><div class="ngems">'+sl.map(([s,i])=>{const r=Math.max(0,num(s.max)-num(s.used)),col=NEO.NIV_COL[i+1];
+      return '<button class="ngem-b" style="--k:'+col+'" data-slot="'+i+'" data-v="'+(num(s.used)>=num(s.max)?num(s.max):num(s.used)+1)+'" title="Toucher : utiliser un emplacement">'+NEO.gem(col)+'<small>Niv. '+(i+1)+'</small><b>'+r+'/'+num(s.max)+'</b></button>'}).join("")+
+      (pa?'<button class="ngem-b" style="--k:#c77dff" data-pacte="'+(num(c.pacte.used)>=pa?pa:num(c.pacte.used)+1)+'">'+NEO.gem("#c77dff")+'<small>Pacte '+num(c.pacte.niv)+'</small><b>'+Math.max(0,pa-num(c.pacte.used))+'/'+pa+'</b></button>':'')+'</div>'+
+      '<div class="nrest"><button class="btn sm" data-act="short">☕ Repos court</button><button class="btn sm" data-act="rest">🌙 Repos long</button></div></div>':'')+
+    pills("nSorts",[["tous","Tous"],["prep","Préparés"],["tours","Tours de magie"],["niv","Niveaux 1+"]],"tous")+
+    '<div class="card nlist">'+(L.length?L.map(([s,i])=>{const n=num(s.niv),col=NEO.NIV_COL[n],e=ecole(s);
+      return row(ic(n?I.Sparkles:I.Wand),col,esc(s.nom),(n?"Niv. "+n:"Tour de magie")+(e?" · École "+esc(e.toLowerCase().replace(/^d'/,"d'"))+"":"")+(s.conc?" · Concentration":"")+(n&&!s.prep?" · non préparé":""),"",'data-act="cardopen" data-key="'+esc("sort:"+s.nom)+'"')}).join(""):'<div class="hint">Aucun sort ici. Touche « Modifier » pour en ajouter.</div>')+'</div>'};
+  V.inv=c=>{const eq=SLOTS.map(([k,l])=>[objSlot(c,k),l]).filter(([x])=>x);const m=c.monnaie||{};
+    const tab=state.invTab||"equipe";
+    return tete("Équipement","inv")+'<div class="npills">'+[["equipe","Équipement"],["tout","Objets"],["sac","Inventaire"]].map(([k,l])=>'<button data-act="neoinv" data-v="'+k+'" class="'+((state.nInv||"equipe")===k?"on":"")+'">'+l+'</button>').join("")+'</div>'+
+    ((state.nInv||"equipe")==="equipe"?'<div class="card npoupee">'+poupeeHTML(c)+'</div>'+
+      (eq.length?'<div class="card nlist">'+eq.map(([x,l])=>{const i=c.items.indexOf(x);return '<button class="nrow" data-itemk="'+i+'"><span class="nr-img">'+(x.img?'<img src="'+x.img+'" alt="">':typeL(typeObj(x))[2])+'</span><span class="nr-tx"><b>'+esc(x.nom||"Objet")+'</b><small>'+esc(l+(x.rarete?" · "+x.rarete:"")+(x.note?" · "+String(x.note).split("\n")[0].slice(0,50):""))+'</small></span>'+NEO.chevron()+'</button>'}).join("")+'</div>':'')
+     :(state.nInv==="tout"?'<div class="card nlist">'+(c.items.length?c.items.map((x,i)=>'<button class="nrow" data-itemk="'+i+'"><span class="nr-img">'+(x.img?'<img src="'+x.img+'" alt="">':typeL(typeObj(x))[2])+'</span><span class="nr-tx"><b>'+esc(x.nom||"Objet")+(num(x.qty)>1?' <em>×'+num(x.qty)+'</em>':'')+'</b><small>'+esc((x.cat||"")+(slotDe(c,x)?" · porté":""))+'</small></span>'+NEO.chevron()+'</button>').join(""):'<div class="hint">Aucun objet.</div>')+'</div>'
+     :'<div class="card"><h3>Bourse</h3><div class="nbourse">'+[["pp","PP","#d8e2ee"],["po","PO","#f2c14e"],["pe","PE","#9fd0ff"],["pa","PA","#c0c8d4"],["pc","PC","#d08a4e"]].map(([k,l,col])=>'<div style="--k:'+col+'"><b>'+num(m[k])+'</b><small>'+l+'</small></div>').join("")+'</div>'+
+       (c.monnaieCustom||[]).filter(x=>x.nom).map(x=>'<div class="small mute">'+esc(x.nom)+' : '+num(x.val)+'</div>').join("")+'</div>'+
+       '<div class="card nlist"><h3>Sac</h3>'+CATS.map(cat=>{const L=c.items.filter(x=>x.cat===cat);return L.length?row(ic(I.Package),"#E2B866",esc(cat),L.length+" objet"+(L.length>1?"s":""),"",'data-act="neoinv" data-v="tout"'):""}).join("")+'</div>'))};
+  V.notes=c=>{const f=state.nJour||"note";const J=(c.journalN||[]).filter(e=>(e.type||"note")===f).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    const ICO={note:I.ScrollText,quete:I.MapPin,rencontre:I.Users},COL={note:"#E2B866",quete:"#4ea8ff",rencontre:"#c77dff"};
+    return tete("Journal","notes")+pills("nJour",[["note","Notes"],["quete","Quêtes"],["rencontre","Rencontres"],["histoire","Histoire"]],"note")+
+    (f==="histoire"?'<div class="card"><h3>Histoire de '+esc(c.nom||"ton perso")+'</h3><div class="ntexte">'+(c.histoire?esc(c.histoire).replace(/\n/g,"<br>"):'<span class="mute">Pas encore d\'histoire. Touche « Modifier » pour l\'écrire.</span>')+'</div></div>':
+    '<div class="card nlist njour">'+(J.length?J.map(e=>{const i=(c.journalN||[]).indexOf(e);return '<button class="nrow" data-act="neojour" data-i="'+i+'"><span class="nr-ic" style="--k:'+COL[f]+'">'+ic(ICO[f])+'</span><span class="nr-tx"><b>'+esc(e.titre||"Sans titre")+'</b><small>'+esc(String(e.texte||"").slice(0,120))+'</small></span><span class="nr-d">'+(e.date?new Date(e.date+"T12:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short"}):"")+'</span></button>'}).join("")
+      :'<div class="hint" style="padding:10px 4px">Rien pour l\'instant. Touche + pour ajouter '+({note:"une note",quete:"une quête",rencontre:"une rencontre"}[f])+'.</div>')+
+      (f==="note"&&c.notes?'<div class="nlibre"><b>Notes libres</b><div>'+esc(c.notes).replace(/\n/g,"<br>")+'</div></div>':'')+'</div>'+
+      (canEdit(c)?'<button class="nfab" data-act="neojour" data-i="-1" title="Ajouter">'+ic(I.Plus)+'</button>':''))};
+  V._racc=c=>'<div class="card nlist">'+row(ic(I.Dices),"#ff6b5e","Caractéristiques","Valeurs, jets de sauvegarde, maîtrise","",'data-tab="car"')+
+    row(ic(I.Heart),"#ff4d4d","Combat et points de vie",'PV '+num(c.pv.act)+' / '+num(c.pv.max)+' · '+esc(defTxt(c)),"",'data-tab="combat"')+
+    row(ic(I.Star),"#E2B866","Dons et capacités",(c.dons||[]).filter(x=>x.nom).length+" dons / traits","",'data-tab="dons"')+
+    row(ic(NEO.SHEET_ICONS.fam),"#3fd6a0","Familier","","",'data-tab="fam"')+'</div><div class="ntete"><h2>Identité</h2></div>';
+  return V;
+})():null;
+// Fenêtre d'ajout / modification d'une entrée du journal (Néo)
+const neoJourModal=__NEO__?function(c,i){
+  const L=c.journalN||(c.journalN=[]);const e=i>=0?L[i]:{type:state.nJour&&state.nJour!=="histoire"?state.nJour:"note",titre:"",texte:"",date:today()};
+  const m=modal('<h2>'+(i>=0?"Modifier":"Nouvelle entrée")+'</h2><div class="npills" style="margin-bottom:10px">'+[["note","Note"],["quete","Quête"],["rencontre","Rencontre"]].map(([k,l])=>'<button data-ty="'+k+'" class="'+(e.type===k?"on":"")+'">'+l+'</button>').join("")+'</div>'+
+    '<input id="njt" maxlength="80" placeholder="Titre" value="'+esc(e.titre)+'" style="margin-bottom:8px"><input id="njd" type="date" value="'+esc(e.date||today())+'" style="margin-bottom:8px"><textarea id="njx" rows="5" placeholder="Ce qui s\'est passé…">'+esc(e.texte)+'</textarea>'+
+    '<div class="acts">'+(i>=0?'<button class="btn bad" data-del style="margin-right:auto">Supprimer</button>':'')+'<button class="btn" data-x>Annuler</button><button class="btn pri" data-ok>Enregistrer</button></div>');
+  let ty=e.type;m.querySelectorAll("[data-ty]").forEach(b=>b.onclick=()=>{ty=b.dataset.ty;m.querySelectorAll("[data-ty]").forEach(x=>x.classList.toggle("on",x===b))});
+  m.querySelector("[data-x]").onclick=()=>m.remove();
+  m.querySelector("[data-ok]").onclick=()=>{const t=m.querySelector("#njt").value.trim(),x=m.querySelector("#njx").value.trim();if(!t&&!x){toast("Écris au moins un titre");return}
+    const n={id:e.id||uid(),type:ty,titre:t,texte:x,date:m.querySelector("#njd").value||today()};if(i>=0)L[i]=n;else L.push(n);state.nJour=ty;m.remove();schedule(c);rerenderPane()};
+  const d=m.querySelector("[data-del]");if(d)d.onclick=()=>{L.splice(i,1);m.remove();schedule(c);rerenderPane()};
+}:null;
+// Menu latéral (Néo) : toutes les sections, comme l'écran 8 de la maquette
+const neoMenu=__NEO__?function(){
+  const sh=state.view==="sheet"&&cur();const c=sh?cur():null;
+  const L=sh?TABS.map(t=>[t[0],NEO.NEO_TAB_LAB[t[0]]||t[1],t[2],'data-tab']):HTABS.map(t=>[t[0],t[1],t[2],'data-htab']);
+  const d=document.createElement("div");d.className="ndrawer";
+  d.innerHTML='<div class="nd-pan">'+(c?'<div class="nd-id">'+avatar(c,76)+'<b>'+esc(c.nom||"")+'</b><small>Niveau '+level(c)+'</small></div>':'<div class="nd-id"><img src="img/icon.png" alt="" class="nd-logo"><b>JDR Fable</b><small>'+esc((me&&me.nom)||"")+'</small></div>')+
+    '<div class="nd-list">'+L.map(([k,l,i,at])=>'<button '+at+'="'+k+'" class="'+((sh?state.tab:state.home)===k?"on":"")+'">'+i+'<span>'+l+'</span>'+NEO.chevron()+'</button>').join("")+(sh?'<button data-act="back">'+NEO.ico(NEO.I.Users)+'<span>Retour au groupe</span>'+NEO.chevron()+'</button>':'')+'</div>'+
+    '<div class="nd-pied">'+NEO.ico(NEO.I.Swords,"nd-orn")+'<p>« Le vrai pouvoir n\'est pas dans la force, mais dans le choix. »</p></div></div>';
+  d.addEventListener("click",e=>{if(e.target===d||e.target.closest("button"))setTimeout(()=>d.remove(),0)});
+  document.body.appendChild(d);requestAnimationFrame(()=>d.classList.add("open"));
+}:null;
+function pane(c){
+  if(__NEO__&&NEOV[state.tab]&&!(state.neoEdit||{})[state.tab])return NEOV[state.tab](c);
+  return (__NEO__&&NEOV[state.tab]?'<div class="ntete"><h2>Modifier</h2><button class="nbtn-ed on" data-act="neoedit" data-v="'+state.tab+'">'+NEO.ico(NEO.I.Check)+'Terminé</button></div>':'')+pane0(c)+(state.tab==="combat"?famMini(c):"")}
 function pane0(c){
   switch(state.tab){
   case "id": return '<div class="card"><div class="row" style="gap:14px;align-items:center"><label style="cursor:pointer"><div class="av avbig" style="border-color:'+c.couleur+';'+(c.avatar?'background-image:url('+c.avatar+')':'')+'">'+(c.avatar?"":"📷")+'</div><input type="file" accept="image/*" data-file="avatar" hidden></label>'+
@@ -2667,7 +2754,7 @@ function combatPane(){
     h+='<div class="card"><div class="row"><h3 style="flex:1;margin:0">Round '+num(cb.round||1)+'</h3><button class="btn sm" data-act="cbend">Terminer le combat</button></div><div class="ini">'+
       L.map(l=>{const on=l.id===cb.tour;const p=l.persoId&&S.persos.get(l.persoId);const ed=!readOnly&&(!l.persoId||canEdit(p));const foe=!p&&l.camp!=="allie";const mineL=!l.by||l.by===myId;const dead=!p&&num(l.pvmax)>0&&num(l.pv)<=0;
         return '<div class="inil'+(on?' on':'')+(foe?' foe':'')+(dead?' dead':'')+'"><span class="arrow">'+(on?'▶':'')+'</span>'+(p?avatar(p,30):'<div class="av" style="width:30px;height:30px;font-size:14px">'+(foe?'👹':'🧑')+'</div>')+
-        '<div class="grow"><b>'+esc(l.nom||"?")+'</b>'+(p?'<div class="small mute">PV '+p.pv.act+'/'+p.pv.max+' · '+defTxt(p)+(p.etats.length?' · <span style="color:var(--warn)">'+esc(p.etats.join(", "))+'</span>':'')+'</div>':
+        '<div class="grow"><b>'+esc(l.nom||"?")+'</b>'+(__NEO__&&(p||(num(l.pvmax)&&!(l.cache&&!mineL)))?'<div class="nhp"><i style="width:'+(100*clamp((p?num(p.pv.act):num(l.pv))/Math.max(1,p?num(p.pv.max):num(l.pvmax)),0,1)).toFixed(0)+'%"></i></div>':'')+(p?'<div class="small mute">PV '+p.pv.act+'/'+p.pv.max+' · '+defTxt(p)+(p.etats.length?' · <span style="color:var(--warn)">'+esc(p.etats.join(", "))+'</span>':'')+'</div>':
           (l.cache&&!mineL?'<div class="small mute row" style="gap:6px">'+(dead?'<span style="color:var(--bad)">💀 Vaincu</span>':'PV <b class="qq">???</b>')+(readOnly||dead?'':'<button class="chip" data-act="cbdmg" data-line="'+l.id+'">− Dégâts</button>')+'</div>':
           '<div class="small mute row" style="gap:4px">PV <input class="mini-in" type="number" data-cpv="'+l.id+'" value="'+num(l.pv)+'"> / <input class="mini-in" type="number" data-cpvmax="'+l.id+'" value="'+num(l.pvmax)+'">'+(l.cache?' <span title="Les autres voient ???">🙈</span>':'')+(readOnly?'':'<button class="chip" data-act="cbdmg" data-line="'+l.id+'">−</button>')+'</div>'))+'</div>'+
         (p&&p.ownerId&&p.ownerId!==myId&&estMJ()?'<button class="ico msg-sec" data-act="msgsecret" data-u="'+esc(p.ownerId)+'" data-nom="'+esc(p.nom||"")+'" title="Message secret">✉️</button>':'')+
@@ -2675,6 +2762,7 @@ function combatPane(){
         (p&&ed?'<button class="ico" data-act="cbroll" data-line="'+l.id+'" title="Lancer 1d20 + initiative">🎲</button>':'')+
         (!l.persoId&&!readOnly?'<button class="del" data-act="cbdel" data-line="'+l.id+'">✕</button>':'')+'</div>'}).join("")+'</div>'+
       (readOnly?'':'<div class="row" style="margin-top:10px"><button class="btn" data-act="cbaddpnj" style="flex:1">+ Ennemi / PNJ</button><button class="btn pri" data-act="cbnext" style="flex:1">Tour suivant ▶</button></div>')+'</div>';
+    if(__NEO__&&state.cbPerso)h+='<div class="nactions">'+[["combat","Attaquer",NEO.I.Swords,"#ff5a4f"],["sorts","Sorts",NEO.I.Sparkles,"#4ea8ff"],["inv","Objets",NEO.I.Backpack,"#3fd6a0"],["des","Dés",NEO.I.Dices,"#E2B866"]].map(([t,l,i,col])=>'<button data-act="neogo" data-v="'+t+'" style="--k:'+col+'">'+NEO.ico(i)+'<span>'+l+'</span></button>').join("")+'</div>';
     // Remise à zéro des actions quand c'est mon tour
     const tl=(cb.lignes||{})[cb.tour];state.cbFoe=!!(tl&&!tl.persoId&&tl.camp!=="allie");state.cbFoeNom=tl?tl.nom:"";
     if(cb.tour!==lastTour){if(tl&&tl.persoId===state.cbPerso){state.eco={};state.turnLog=[];state.played={}}lastTour=cb.tour}

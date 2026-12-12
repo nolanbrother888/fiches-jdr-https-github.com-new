@@ -1,7 +1,7 @@
 // Thème « Néo » (or et bleu) : uniquement dans l'APK JDR Fable Néo.
 // Icônes : Lucide (licence ISC, https://lucide.dev).
 import { House, UserRound, Swords, Eye, BookOpen, Map, Backpack, CalendarDays, ScrollText, MessageCircle,
-  IdCard, Dices, Target, Sparkles, Star, PawPrint, Puzzle, NotebookPen, Users, ChevronRight, Heart, Droplet, Shield } from "lucide";
+  IdCard, Dices, Target, Sparkles, Star, PawPrint, Puzzle, NotebookPen, Users, ChevronRight, Heart, Droplet, Shield, BicepsFlexed, Feather, Brain, Sparkle, Menu, Plus, Check, Pencil, Gem, Flame, Footprints, Wand, Package, X, BookMarked, MapPin, Swords as SwordsI } from "lucide";
 
 const svgNode = ([tag, attrs, kids]) => "<" + tag + Object.entries(attrs || {}).map(([k, v]) => " " + k + '="' + v + '"').join("") + ">" + (kids || []).map(svgNode).join("") + "</" + tag + ">";
 export const ico = (node, cls) => '<svg class="nic' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + node.map(svgNode).join("") + "</svg>";
@@ -51,3 +51,13 @@ export function heroHTML(c, h) {
     '<div class="nh-hex">' + Object.keys(AB_TXT).map(k => { const v = carE(c, k);
       return '<div class="hex" style="--k:' + AB_COL[k] + '"><small>' + AB_TXT[k] + "</small><b>" + v + "</b><i>" + sg(mod(v)) + "</i></div>"; }).join("") + "</div></div>";
 }
+
+export const AB_ICON = { for: BicepsFlexed, dex: Feather, con: Shield, int: Brain, sag: Eye, cha: Sparkle };
+export const I = { Menu, Plus, Check, Pencil, Gem, Flame, Footprints, Wand, Package, X, BookMarked, MapPin, Swords: SwordsI, ChevronRight, ScrollText, Sparkles, Backpack, Dices, Heart, Shield, Star, UserRound, Users };
+// couleurs des niveaux de sort (gemmes)
+export const NIV_COL = ["#9fb0c8", "#4ea8ff", "#3fd6a0", "#a77bff", "#f2c14e", "#ff7a5c", "#ff5aa5", "#5ce1ff", "#d8e36a", "#ffffff"];
+export const gem = col => '<svg class="ngem" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 1 L22 10 L12 27 L2 10 Z" fill="' + col + '" fill-opacity=".22" stroke="' + col + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 10 H22 M12 1 L8 10 L12 27 L16 10 Z" fill="none" stroke="' + col + '" stroke-width="1" stroke-opacity=".7"/></svg>';
+
+// barre du bas de la fiche (le reste est dans le menu latéral)
+export const NEO_BAR = ["id", "inv", "comp", "sorts", "notes"];
+export const NEO_TAB_LAB = { id: "Résumé", inv: "Équipement", comp: "Compétences", notes: "Journal", car: "Caractéristiques" };
