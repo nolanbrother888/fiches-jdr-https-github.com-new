@@ -4,6 +4,7 @@ import { CLASSES_2024, niveauSortMax, nbTours, nbPrepares, ressourcesClasse, cap
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail } from "firebase/auth";
 import { initializeFirestore, persistentLocalCache, doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, FieldPath, writeBatch, deleteField, query, where, disableNetwork, enableNetwork } from "firebase/firestore";
 import { firebaseConfig } from "./firebase-config.js";
+import * as NEO from "./neo.js";
 const fs={doc,collection,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc,FieldPath,writeBatch,deleteField,query,where};
 (function(){
 "use strict";
@@ -21,6 +22,7 @@ const RARETES=["Commun","Peu commun","Rare","Très rare","Légendaire","Artefact
 const COLORS=["#7bd88f","#6cb6ff","#b48cff","#f0a35e","#e5645c","#f2d16b","#5fd3c8","#e88ad0","#c0c0c0"];
 const TABS=[["id","Identité","🪪"],["car","Caracs","🎲"],["comp","Compét.","<i class=\"kic kpar\"></i>"],["combat","Combat","<i class=\"emb e-combat\"><i></i></i>"],["sorts","Sorts","✨"],["inv","Inventaire","<i class=\"emb e-inventaire\"><i></i></i>"],["dons","Dons","⭐"],["fam","Familier","🐾"],["perso","Perso","🧩"],["notes","Notes","<i class=\"emb e-journal\"><i></i></i>"]];
 const HTABS=[["accueil","Accueil","<i class=\"kic kacc\"></i>"],["persos","Persos","<i class=\"emb e-perso\"><i></i></i>"],["combat","Combat","<i class=\"emb e-combat\"><i></i></i>"],["mj","Vue MJ","<i class=\"emb e-mj\"><i></i></i>"],["biblio","Grimoire","<i class=\"emb e-biblio\"><i></i></i>"],["cartes","Cartes","<i class=\"emb e-carte\"><i></i></i>"],["commun","Commun","<i class=\"emb e-inventaire\"><i></i></i>"],["planning","Planning","<i class=\"emb e-planning\"><i></i><i class=\"pl-s\"></i><i class=\"pl-h\"></i></i>"],["journal","Journal","<i class=\"emb e-journal\"><i></i></i>"],["messages","Messages","<i class=\"kic kmsg\"></i>"]];
+if(__NEO__){TABS.forEach(t=>{if(NEO.SHEET_ICONS[t[0]])t[2]=NEO.ico(NEO.SHEET_ICONS[t[0]])});HTABS.forEach(t=>{if(NEO.HOME_ICONS[t[0]])t[2]=NEO.ico(NEO.HOME_ICONS[t[0]])})}
 const DISPO=["","oui","peut","non"];const DLAB={"":"?","oui":"Oui","peut":"Peut-être","non":"Non"};
 
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -186,7 +188,7 @@ function render(){
   setFond();
   if(state.view==="sheet"){const c=cur();if(!c){state.view="home";return render()}
     app.innerHTML='<div class="top"><div class="wrap"><button class="ico" data-act="back">‹</button>'+avatar(c,36)+'<h1 data-d="title">'+esc(c.nom)+'</h1><span class="status" id="st">'+esc(saveStatus)+'</span></div></div>'+
-      '<div class="wrap">'+roBanner()+(!readOnly&&!canEdit(c)?'<div class="ro">🔒 Fiche d\'un autre joueur : lecture seule.</div>':'')+(!readOnly&&!c.ownerId&&myId?'<div class="ro" style="border-color:var(--acc);color:var(--acc);background:#1f3326">Cette fiche n\'a pas encore de propriétaire. <button class="btn sm" data-act="mine" style="margin-left:6px">C\'est mon perso</button></div>':'')+'<div id="pane">'+pane(c)+'</div></div>'+
+      '<div class="wrap">'+roBanner()+(!readOnly&&!canEdit(c)?'<div class="ro">🔒 Fiche d\'un autre joueur : lecture seule.</div>':'')+(!readOnly&&!c.ownerId&&myId?'<div class="ro" style="border-color:var(--acc);color:var(--acc);background:#1f3326">Cette fiche n\'a pas encore de propriétaire. <button class="btn sm" data-act="mine" style="margin-left:6px">C\'est mon perso</button></div>':'')+'<div id="pane">'+(__NEO__&&state.tab==="id"?neoHero(c):'')+pane(c)+'</div></div>'+
       '<nav class="tabs"><div class="in">'+TABS.map(t=>'<button data-tab="'+t[0]+'" class="'+(state.tab===t[0]?"on"+(state._ptab!==state.tab?" pop":""):"")+'"><b>'+t[2]+'</b>'+t[1]+'</button>').join("")+'</div></nav>';
     derive();lockRO();state._ptab=state.tab;state._phome=state.home;return}
   const title={accueil:"<i class=kic></i> JDR Fable",persos:"<i class=kic></i> Persos",combat:"<i class=kic></i> Combat",mj:"<i class=\"kic kmj\"></i> Vue MJ",biblio:"<i class=\"kic kbib\"></i> Grimoire",cartes:"🗺️ Cartes",commun:"💰 Inventaire commun",planning:"<i class=\"kic kplan\"></i> Planning",journal:"📖 Journal",messages:"<i class=\"kic kmsg\"></i> Messages"}[state.home];
@@ -221,7 +223,17 @@ const MENU=[["combat","Combat","Lance un combat, gère les tours","img/menu/comb
   ["cartes","Cartes","Monde, villes, donjons","img/menu/accueil.webp"],
   ["planning","Planning","Les prochaines sessions","img/emb/planning.webp"],
   ["journal","Journal","Résumés, PNJ, quêtes","img/menu/notes.webp"]];
+const neoHero=__NEO__?function(c){return NEO.heroHTML(c,{esc,num,level,mod,carE,defMode,resPct,classesTxt:x=>x.classes.filter(k=>k.nom).map(k=>k.nom).join(" · ")})}:null;
+const accueilPaneNeo=__NEO__?function(){
+  const mine=persos().filter(c=>c.ownerId===myId&&!c.retire);let last=null;try{last=localStorage.getItem("fj_monperso")}catch(e){}
+  const c=mine.find(x=>x.id===last)||mine[0];
+  return '<div class="nacc-top"><b>JDR Fable</b><span>Ton assistant de jeu de rôle</span></div>'+
+    (c?'<button class="nhero-btn" data-act="monperso">'+neoHero(c)+'</button>':'<div class="card nvide">Ouvre ta fiche dans <b>Persos</b> et touche « C\'est mon perso » pour voir ton résumé ici.</div>')+
+    '<div class="card nmenu">'+MENU.map(([k,t,st])=>'<button class="nm-it" data-htab="'+k+'"><span class="nm-ic">'+NEO.ico(NEO.MENU_ICONS[k]||NEO.HOME_ICONS.accueil)+'</span><span class="nm-tx"><b>'+t+'</b><small>'+st+'</small></span>'+NEO.chevron()+'</button>').join("")+'</div>'+
+    '<div class="acc-pied">'+(estMJ()?'<button class="btn sm" data-act="io">⇅ Sauvegarde (MJ)</button>':'')+'<button class="btn sm" data-act="logout">⎋ Se déconnecter</button></div>';
+}:null;
 function accueilPane(){
+  if(__NEO__)return accueilPaneNeo();
   const an=state._phome!=="accueil"?" anim":"";return '<div class="acc-hero'+an+'"><img class="acc-logo" src="img/menu/titre-accueil.webp" alt="JDR Fable"><p class="acc-sub">Ton assistant de jeu de rôle</p><div class="orn"><i></i><b></b><i></i></div></div>'+
     '<div class="acc-menu'+(state._phome!=="accueil"||state.view!=="home"?" anim":"")+'">'+MENU.map(([k,t,st,img])=>'<button class="cart" data-htab="'+k+'"><span class="cart-ic"><img src="'+img+'" alt=""></span><span class="cart-tx"><b>'+t+'</b><small>'+st+'</small></span><span class="cart-ch">›</span></button>').join("")+'</div>'+
     '<div class="acc-pied">'+(estMJ()?'<button class="btn sm" data-act="io">⇅ Sauvegarde (MJ)</button>':'')+'<button class="btn sm" data-act="logout">⎋ Se déconnecter</button></div>';

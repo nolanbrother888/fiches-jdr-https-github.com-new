@@ -1,0 +1,53 @@
+// Thème « Néo » (or et bleu) : uniquement dans l'APK JDR Fable Néo.
+// Icônes : Lucide (licence ISC, https://lucide.dev).
+import { House, UserRound, Swords, Eye, BookOpen, Map, Backpack, CalendarDays, ScrollText, MessageCircle,
+  IdCard, Dices, Target, Sparkles, Star, PawPrint, Puzzle, NotebookPen, Users, ChevronRight, Heart, Droplet, Shield } from "lucide";
+
+const svgNode = ([tag, attrs, kids]) => "<" + tag + Object.entries(attrs || {}).map(([k, v]) => " " + k + '="' + v + '"').join("") + ">" + (kids || []).map(svgNode).join("") + "</" + tag + ">";
+export const ico = (node, cls) => '<svg class="nic' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + node.map(svgNode).join("") + "</svg>";
+
+// onglets de l'accueil / barre du bas
+export const HOME_ICONS = { accueil: House, persos: UserRound, combat: Swords, mj: Eye, biblio: BookOpen, cartes: Map, commun: Backpack, planning: CalendarDays, journal: ScrollText, messages: MessageCircle };
+// onglets de la fiche
+export const SHEET_ICONS = { id: IdCard, car: Dices, comp: Target, combat: Swords, sorts: Sparkles, inv: Backpack, dons: Star, fam: PawPrint, perso: Puzzle, notes: NotebookPen };
+export const MENU_ICONS = Object.assign({ persos: Users }, HOME_ICONS);
+export const chevron = () => ico(ChevronRight, "chev");
+
+// couleur par caractéristique (comme la maquette)
+export const AB_COL = { for: "#ff6b5e", dex: "#5fd88e", con: "#f2c14e", int: "#4ea8ff", sag: "#9b8cff", cha: "#d47cff" };
+const AB_TXT = { for: "FOR", dex: "DEX", con: "CON", int: "INT", sag: "SAG", cha: "CHA" };
+
+// seuils d'XP (D&D 2024)
+const XP = [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000];
+
+const ring = (cls, lab, val, max, p, glyph) => {
+  const C = 2 * Math.PI * 44, off = C * (1 - Math.max(0, Math.min(1, p)));
+  return '<div class="nring ' + cls + '"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="nbg"/><circle cx="50" cy="50" r="44" class="nfg" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '"/></svg>' +
+    '<div class="in"><small>' + lab + "</small><b>" + val + (max !== "" ? "<i> / " + max + "</i>" : "") + "</b>" + (glyph || "") + "</div></div>";
+};
+
+// En-tête « résumé » du personnage : portrait, XP, PV, défense, caracs en hexagones
+export function heroHTML(c, h) {
+  const { esc, num, level, mod, carE, defMode, resPct, classesTxt } = h;
+  const lv = level(c), xp = num(c.xp), lo = XP[Math.min(lv - 1, 19)], hi = XP[Math.min(lv, 19)];
+  const px = hi > lo ? Math.max(0, Math.min(1, (xp - lo) / (hi - lo))) : 1;
+  const pv = c.pv || {}, pp = num(pv.max) ? num(pv.act) / num(pv.max) : 0;
+  const pct = defMode(c) === "pct";
+  const sg = v => (v >= 0 ? "+" : "") + v;
+  // anneau bleu (le « PM » de la maquette) : emplacements de sorts restants, sinon la défense
+  const smax = (c.slots || []).reduce((a, x) => a + num(x.max), 0) + num((c.pacte || {}).max);
+  const sused = (c.slots || []).reduce((a, x) => a + Math.min(num(x.used), num(x.max)), 0) + Math.min(num((c.pacte || {}).used), num((c.pacte || {}).max));
+  const bleu = smax ? ring("pm", "Sorts", smax - sused, smax, (smax - sused) / smax, ico(Droplet, "gl"))
+    : pct ? ring("pm", "Armure", resPct(c, "physique") + "%", "", resPct(c, "physique") / 100, ico(Shield, "gl"))
+    : ring("pm", "CA", num(c.ca), "", Math.min(1, num(c.ca) / 25), ico(Shield, "gl"));
+  return '<div class="nhero" style="--c:' + esc(c.couleur || "#4ea8ff") + '">' +
+    '<div class="nh-top"' + (c.avatar ? ' style="--img:url(' + esc(c.avatar) + ')"' : "") + '><div class="nh-shade"></div>' +
+    (c.avatar ? "" : '<div class="nh-ini">' + esc((c.nom || "?")[0]) + "</div>") +
+    '<div class="nh-id"><h2>' + esc(c.nom || "Personnage") + "</h2><p>" + esc([c.race, classesTxt(c), "Niveau " + lv].filter(Boolean).join(" · ")) + "</p>" +
+    '<div class="nh-xp"><span>XP ' + xp.toLocaleString("fr-FR") + (hi > lo ? " / " + hi.toLocaleString("fr-FR") : "") + '</span><div class="xbar"><i style="width:' + (px * 100).toFixed(1) + '%"></i></div></div></div></div>' +
+    '<div class="nh-rings">' +
+    ring("pv", "PV", num(pv.act), num(pv.max), pp, ico(Heart, "gl")) + bleu +
+    "</div>" +
+    '<div class="nh-hex">' + Object.keys(AB_TXT).map(k => { const v = carE(c, k);
+      return '<div class="hex" style="--k:' + AB_COL[k] + '"><small>' + AB_TXT[k] + "</small><b>" + v + "</b><i>" + sg(mod(v)) + "</i></div>"; }).join("") + "</div></div>";
+}

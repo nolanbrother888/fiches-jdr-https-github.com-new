@@ -1,0 +1,181 @@
+/* ===== Thème « Néo » : or et bleu, mise en page façon appli moderne (APK JDR Fable Néo uniquement) ===== */
+@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:700;font-display:swap;src:url(fonts/inter-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow SC";font-weight:500;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow SC";font-weight:600;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow SC";font-weight:700;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-700-normal.woff2) format("woff2")}
+
+body.neo{
+  --nuit:#070d18;--bg:#070d18;
+  --or:#E2B866;--or-clair:#F4DFA8;--or-sombre:#8A6A2E;
+  --bleu:#4EA8FF;--bleu-c:#9fd0ff;--bleu-l:rgba(78,168,255,.22);--bleu-ll:rgba(78,168,255,.38);
+  --panel:rgba(12,20,36,.9);--panel2:#101c31;--line:rgba(78,168,255,.22);
+  --txt:#e9eef6;--mute:#8899b2;--acc:#E2B866;--acc2:#c99b47;
+  --titre:"Barlow SC","Inter",system-ui,sans-serif;--lettre:"Inter",system-ui,sans-serif;
+  font-family:"Inter",system-ui,sans-serif;
+}
+body.neo,body.neo button,body.neo input,body.neo select,body.neo textarea{font-family:"Inter",system-ui,sans-serif}
+html:has(body.neo){background:#070d18}
+body.neo h1,body.neo h2,body.neo h3{font-family:var(--titre);letter-spacing:.01em}
+.nic{width:22px;height:22px;display:block}
+
+/* ---- Fonds : les illustrations restent, très assombries et teintées de bleu ---- */
+body.neo.fd::before{background:linear-gradient(180deg,rgba(7,13,24,.72) 0%,rgba(7,13,24,.86) 40%,rgba(7,13,24,.95) 100%),var(--fond) center/cover no-repeat,#070d18!important;filter:saturate(.7)}
+body.neo.fd.at-home::before{background:linear-gradient(180deg,rgba(7,13,24,.55) 0%,rgba(7,13,24,.8) 30%,rgba(7,13,24,.96) 60%),var(--fond) center top/cover no-repeat,#070d18!important}
+body.neo.bgparch::before,body.neo.bgsac::before{background:radial-gradient(120% 60% at 50% 0%,rgba(78,168,255,.10),transparent 60%),linear-gradient(180deg,rgba(7,13,24,.8),rgba(7,13,24,.96)),url(img/fonds/combat.webp) center/cover no-repeat,#070d18!important}
+body.neo.bgsac::before{background:radial-gradient(120% 60% at 50% 0%,rgba(226,184,102,.08),transparent 60%),linear-gradient(180deg,rgba(7,13,24,.8),rgba(7,13,24,.96)),url(img/fonds/inventaire.webp) center/cover no-repeat,#070d18!important}
+
+/* ---- Barre du haut ---- */
+body.neo.fd .top,body.neo.fd.bgparch .top,body.neo.fd.bgsac .top{background:rgba(7,13,24,.9);border-bottom:1px solid var(--bleu-l);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+body.neo.fd .top h1{font:600 22px var(--titre);color:#f2f5fa;letter-spacing:.01em;text-shadow:none}
+body.neo.fd .top .ico{color:var(--or)}
+body.neo .status{color:var(--mute)}
+body.neo .top .av{box-shadow:0 0 0 2px #070d18,0 0 0 3px var(--or)}
+
+/* ---- Barres d'onglets du bas ---- */
+body.neo.fd .tabs{background:rgba(8,14,26,.97);border-top:1px solid var(--bleu-l);box-shadow:0 -10px 30px rgba(0,0,0,.5)}
+body.neo.fd .tabs button{font:500 11px "Inter",sans-serif;color:#7d8da6;letter-spacing:0}
+body.neo.fd .tabs button b{display:grid;place-items:center;height:26px;font-size:20px}
+body.neo.fd .tabs button.on{color:var(--or)}
+body.neo.fd .tabs button.on b .nic{filter:drop-shadow(0 0 6px rgba(226,184,102,.6))}
+body.neo.fd .tabs button.on::before{left:30%;right:30%;height:2px;background:var(--or);box-shadow:0 0 10px var(--or);border-radius:2px}
+body.neo .tabs.bar5 button.mid b{width:56px;height:56px;margin-top:-24px;background:radial-gradient(circle at 50% 35%,#14284a,#08101f 75%);border:1.5px solid var(--bleu);color:var(--bleu-c);
+  box-shadow:0 0 0 4px rgba(8,14,26,.97),0 0 18px rgba(78,168,255,.45)}
+body.neo .tabs.bar5 button.mid b .nic{width:26px;height:26px}
+body.neo .tabs.bar5 button.mid.on b{border-color:var(--or);color:var(--or)}
+body.neo .tabs.bar5 button.mid.live b{border-color:#ff5a5a;color:#ff8a8a}
+
+/* ---- Panneaux ---- */
+body.neo.fd .card,body.neo.fd.bgsac #pane>.card,body.neo.fd.bgsac #hpane>.card{background:linear-gradient(180deg,rgba(14,24,42,.92),rgba(9,16,30,.94));border:1px solid var(--bleu-l);border-radius:16px;
+  box-shadow:inset 0 1px 0 rgba(159,208,255,.06),0 10px 30px rgba(0,0,0,.4)}
+body.neo.fd .card h3{font:600 18px var(--titre);color:#f2f5fa;letter-spacing:.01em;text-transform:none;border-bottom:1px solid var(--bleu-l);padding-bottom:8px}
+body.neo.fd .modal .box{background:linear-gradient(180deg,#0f1b30,#080f1d);border:1px solid var(--bleu-ll);border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.75)}
+body.neo.fd .modal h2{font:600 22px var(--titre);color:var(--or-clair)}
+body.neo.fd .ch{background:linear-gradient(180deg,rgba(14,24,42,.92),rgba(9,16,30,.94));border:1px solid var(--bleu-l);border-radius:16px;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+body.neo.fd .ch .n{font:600 18px var(--titre);color:#f2f5fa}
+body.neo.fd .av{box-shadow:0 0 0 2px #070d18,0 0 0 3px var(--or)}
+body.neo .hint,body.neo .small.mute,body.neo .mute{color:var(--mute)}
+
+/* ---- Boutons, segments, champs ---- */
+body.neo.fd .btn{background:rgba(18,32,56,.92);border:1px solid var(--bleu-ll);color:#dce7f5;border-radius:12px}
+body.neo.fd .btn:hover{border-color:var(--bleu)}
+body.neo.fd .btn.pri{background:linear-gradient(180deg,#F0CF86,#C99B47);color:#1b1306;border-color:#F4DFA8;box-shadow:0 0 16px rgba(226,184,102,.35)}
+body.neo.fd .btn.bad{color:#ff8d82;border-color:rgba(255,90,90,.45)}
+body.neo.fd .seg{background:rgba(9,16,30,.85);border:1px solid var(--bleu-l);border-radius:14px;padding:3px}
+body.neo.fd .seg button{border-radius:11px;color:#9fb0c8}
+body.neo.fd .seg button.on{background:linear-gradient(180deg,rgba(78,168,255,.28),rgba(78,168,255,.12));color:#f2f5fa;box-shadow:inset 0 0 0 1px var(--bleu)}
+body.neo.fd .chip{border-radius:20px;border-color:var(--bleu-l);background:rgba(18,32,56,.8)}
+body.neo.fd .chip.on{background:rgba(226,184,102,.18);border-color:var(--or);color:var(--or-clair)}
+body.neo.fd input,body.neo.fd select,body.neo.fd textarea{background:rgba(6,11,22,.85);border:1px solid var(--bleu-l);border-radius:10px;color:var(--txt)}
+body.neo.fd :is(input,select,textarea):focus{outline:2px solid var(--bleu);outline-offset:-1px}
+body.neo .tog{accent-color:var(--or)}
+body.neo .owner{color:var(--or)}
+
+/* ---- Combat et Persos : panneaux sombres au lieu du parchemin ---- */
+body.neo.fd.bgparch #hpane>.card{--panel:rgba(18,32,56,.85);--panel2:rgba(10,18,34,.9);--line:var(--bleu-l);--txt:#e9eef6;--mute:#8899b2;--acc:#E2B866;--acc2:#c99b47;--warn:#f0a35e;--bad:#ff6b5e;--blue:#4EA8FF;
+  background:linear-gradient(180deg,rgba(14,24,42,.92),rgba(9,16,30,.94));border:1px solid var(--bleu-l);color:var(--txt)}
+body.neo.fd.bgparch #hpane>.card h3{font:600 18px var(--titre);color:#f2f5fa;letter-spacing:.01em;border-bottom-color:var(--bleu-l)}
+body.neo.fd.bgparch #hpane>.card .catt{font:600 13px var(--titre);color:var(--or);letter-spacing:.08em;border-bottom:1px solid var(--bleu-l)}
+body.neo.fd.bgparch #hpane>.card .btn:not(.pri){background:rgba(18,32,56,.92);color:#dce7f5;border-color:var(--bleu-ll)}
+body.neo.fd.bgparch #hpane>.card .btn.pri{color:#1b1306}
+body.neo.fd.bgparch #hpane>.card :is(input,select,textarea){background:rgba(6,11,22,.85);border-color:var(--bleu-l);color:var(--txt)}
+body.neo.fd.bgparch #hpane>.card .chip.on{color:var(--or-clair)}
+body.neo.fd.bgparch #hpane>.card .bar{background:rgba(255,255,255,.06)}
+body.neo.bgparch .inil{background:rgba(14,24,42,.9);border-color:var(--bleu-l);color:var(--txt)}
+body.neo.bgparch .inil.on{background:linear-gradient(90deg,rgba(78,168,255,.22),rgba(14,24,42,.9));border-color:var(--bleu);box-shadow:0 0 0 1px var(--bleu) inset,0 0 18px rgba(78,168,255,.35)}
+body.neo.bgparch .inil.on b{color:#fff}
+body.neo.bgparch .inil.foe.on{background:linear-gradient(90deg,rgba(255,90,90,.2),rgba(14,24,42,.9));border-color:#ff5a5a;box-shadow:0 0 0 1px #ff5a5a inset}
+body.neo.bgparch .reacbox h3{color:#ff8d82}
+
+/* ---- Jauges : les couleurs de la maquette ---- */
+body.neo .bar,body.neo .mini{background:rgba(255,255,255,.07);border-radius:8px;overflow:hidden}
+body.neo .bar>i,body.neo .mini>i{background:linear-gradient(90deg,#c9302c,#ff5a4f)!important;box-shadow:0 0 10px rgba(255,80,70,.55);border-radius:8px}
+body.neo .ring>i{background:linear-gradient(90deg,#2f86ff,#6fc0ff)!important;box-shadow:0 0 8px rgba(78,168,255,.6)}
+
+/* ---- Accueil ---- */
+.nacc-top{display:flex;flex-direction:column;align-items:flex-start;padding:6px 4px 12px}
+.nacc-top b{font:700 26px var(--titre);color:var(--or-clair);letter-spacing:.02em}
+.nacc-top span{font-size:13px;color:var(--mute)}
+.nhero-btn{all:unset;display:block;width:100%;cursor:pointer;box-sizing:border-box}
+.nhero{border:1px solid var(--bleu-l);border-radius:20px;overflow:hidden;background:linear-gradient(180deg,rgba(14,24,42,.95),rgba(8,14,26,.98));box-shadow:0 14px 40px rgba(0,0,0,.5);margin-bottom:14px}
+.nh-top{position:relative;min-height:190px;display:flex;align-items:flex-end;padding:16px;background:var(--img,none) center 25%/cover no-repeat,radial-gradient(120% 90% at 80% 10%,rgba(78,168,255,.35),transparent 60%),linear-gradient(160deg,#1a2c4d,#0a1222)}
+.nh-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,13,24,0) 25%,rgba(7,13,24,.85) 85%)}
+.nh-ini{position:absolute;right:18px;top:14px;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font:700 44px var(--titre);color:var(--or-clair);border:2px solid var(--or);background:radial-gradient(circle at 40% 30%,#1d3358,#0a1222);box-shadow:0 0 24px rgba(78,168,255,.4)}
+.nh-id{position:relative;flex:1;min-width:0}
+.nh-id h2{font:700 34px var(--titre);color:#fff;line-height:1;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.nh-id p{margin:4px 0 10px;font-size:13.5px;color:#c6d2e3}
+.nh-xp span{font-size:11.5px;color:#c6d2e3}
+.xbar{height:6px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:4px;overflow:hidden}
+.xbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#d99a1e,#ffd257);box-shadow:0 0 10px rgba(255,200,70,.6)}
+.nh-rings{display:flex;justify-content:space-around;padding:16px 10px 6px}
+.nring{position:relative;width:126px;height:126px}
+.nring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.nring circle{fill:none;stroke-width:6}
+.nring .nbg{stroke:rgba(255,255,255,.07)}
+.nring .nfg{stroke-linecap:round;transition:stroke-dashoffset .6s}
+.nring.pv .nfg{stroke:#ff4d4d;filter:drop-shadow(0 0 5px rgba(255,77,77,.8))}
+.nring.pm .nfg{stroke:#3f9dff;filter:drop-shadow(0 0 5px rgba(63,157,255,.8))}
+.nring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.nring small{font:600 15px var(--titre);letter-spacing:.06em}
+.nring.pv small{color:#ff8a80}.nring.pm small{color:#8cc6ff}
+.nring b{font:600 26px var(--titre);color:#fff;line-height:1.1}
+.nring b i{font-style:normal;font-size:15px;color:#9fb0c8}
+.nring .gl{width:18px;height:18px;margin-top:4px}
+.nring.pv .gl{color:#ff4d4d;fill:#ff4d4d}.nring.pm .gl{color:#3f9dff;fill:#3f9dff}
+.nh-hex{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px;padding:12px 18px 18px;justify-items:center}
+.hex{position:relative;width:86px;height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--or-sombre);padding:1px}
+.hex::before{content:"";position:absolute;inset:1.5px;clip-path:inherit;background:radial-gradient(circle at 50% 30%,#152541,#0a1222 75%)}
+.hex>*{position:relative}
+.hex small{font:600 12px var(--titre);color:var(--k);letter-spacing:.06em}
+.hex b{font:600 24px var(--titre);color:#fff;line-height:1.05}
+.hex i{font-style:normal;font-size:12px;color:#9fb0c8}
+.nmenu{padding:4px 12px!important}
+.nm-it{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:14px;width:100%;padding:12px 4px;border-bottom:1px solid var(--bleu-l)}
+.nm-it:last-child{border-bottom:0}
+.nm-ic{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;color:var(--or);background:rgba(78,168,255,.08);border:1px solid var(--bleu-l)}
+.nm-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.nm-tx b{font:600 17px var(--titre);color:#f2f5fa}
+.nm-tx small{font-size:12.5px;color:var(--mute)}
+.nm-it .chev{width:18px;height:18px;color:var(--bleu)}
+.nm-it:active{background:rgba(78,168,255,.06)}
+.nm-it .bdg{margin-right:2px}
+.nvide{text-align:center;color:var(--mute)}
+body.neo .acc-pied .btn{border-radius:20px}
+#pane>.nhero{margin-bottom:14px}
+
+/* ---- Fiche : caractéristiques colorées comme la maquette ---- */
+body.neo .abil{background:radial-gradient(circle at 50% 0%,rgba(78,168,255,.08),transparent 60%),rgba(9,16,30,.9);border:1.5px solid var(--k,var(--bleu-l));border-radius:16px;box-shadow:0 0 14px color-mix(in srgb,var(--k,#4ea8ff) 18%,transparent)}
+body.neo .abil:nth-child(1){--k:#ff6b5e}body.neo .abil:nth-child(2){--k:#5fd88e}body.neo .abil:nth-child(3){--k:#f2c14e}
+body.neo .abil:nth-child(4){--k:#4ea8ff}body.neo .abil:nth-child(5){--k:#9b8cff}body.neo .abil:nth-child(6){--k:#d47cff}
+body.neo .abil .nm{font:600 13px var(--titre);color:var(--k);letter-spacing:.08em}
+body.neo .abil .md{font:600 30px var(--titre);color:#fff}
+body.neo .abil .ring>i{background:var(--k)!important;box-shadow:0 0 8px var(--k)}
+body.neo .step button,body.neo .step input{border-color:var(--bleu-l)}
+body.neo .stats4>div,body.neo .big>div{background:rgba(9,16,30,.9);border:1px solid var(--bleu-l);border-radius:14px}
+body.neo .stats4 b,body.neo .big .v{font-family:var(--titre);color:#fff}
+
+/* compétences : ronds de maîtrise or, valeurs en clair */
+body.neo .skill,body.neo .sk{border-bottom-color:var(--bleu-l)}
+body.neo .prof,body.neo .mt{border-color:var(--bleu-ll)}
+
+/* ---- Messagerie et éléments dorés de l'ancien thème : passage au bleu ---- */
+body.neo .msg-ct,body.neo .msg-perm,body.neo .g-it,body.neo .ann-it{border-color:var(--bleu-l)}
+body.neo .msg-ci b,body.neo .msg-tete b{font-family:var(--titre);color:#f2f5fa}
+body.neo .msg-tete,body.neo .msg-saisie{background:rgba(7,13,24,.7);border-color:var(--bleu-l)}
+body.neo .bulle{background:rgba(18,32,56,.95);border-color:var(--bleu-l)}
+body.neo .bulle.moi{background:linear-gradient(180deg,rgba(226,184,102,.26),rgba(138,106,46,.22));border-color:rgba(244,223,168,.45)}
+body.neo .msg-jour{font:600 12px "Inter",sans-serif;color:var(--bleu-c);text-transform:capitalize}
+body.neo .av-mini{background:radial-gradient(circle at 35% 30%,#1d3358,#0a1222);border-color:var(--bleu-ll)}
+body.neo .toast-msg{background:linear-gradient(180deg,#12213b,#080f1d);border-color:var(--bleu);box-shadow:0 12px 34px rgba(0,0,0,.7)}
+body.neo .toast{background:#12213b;border:1px solid var(--bleu-ll);color:var(--txt);border-radius:12px}
+body.neo #fab-des{background:radial-gradient(circle at 50% 35%,#14284a,#08101f 75%);border:1.5px solid var(--or);box-shadow:0 0 18px rgba(78,168,255,.4)}
+
+/* les cartes de sorts et d'attaques gardent leurs illustrations et animations */
+
+/* ---- Chiffres et noms : police du thème au lieu du Georgia d'origine (hors cartes) ---- */
+body.neo :is(.av,.ch .n,.abil .md,.skill .tot,.big .v,.big input,.lnk,.stats4 b,.lnk2,.rt b,.turnbox b){font-family:var(--titre);font-weight:600}
+body.neo .skill .tot{font-size:19px;color:#fff}
+body.neo .lnk{font-size:18px;color:#f2f5fa}
