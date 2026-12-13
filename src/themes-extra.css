@@ -1,0 +1,76 @@
+/* ===== Retouches propres aux thèmes sombres (le reste est généré depuis le Parchemin par tools/themes.mjs) ===== */
+@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:700;font-display:swap;src:url(fonts/inter-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow SC";font-weight:600;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow SC";font-weight:700;font-display:swap;src:url(fonts/barlow-semi-condensed-latin-700-normal.woff2) format("woff2")}
+
+/* --- commun aux deux thèmes sombres --- */
+html:is(.th-nuit,.th-bleu){background:#070d18}
+html:is(.th-nuit,.th-bleu) body.neo{color-scheme:dark}
+/* pas de papier : un dégradé bleu nuit à la place de la texture */
+html.th-nuit body.neo{--papier:linear-gradient(180deg,rgba(24,34,58,.9),rgba(11,16,32,.92))}
+html.th-bleu body.neo{--papier:linear-gradient(180deg,rgba(16,28,49,.92),rgba(8,14,26,.94))}
+/* boutons principaux en or, texte sombre */
+html:is(.th-nuit,.th-bleu) body.neo.fd :is(.btn.pri,.npills button.on,.nbtn-ed.on,.seg button.on,.chip.on),
+html:is(.th-nuit,.th-bleu) body.neo.fd.bgparch #hpane>.card :is(.btn.pri,.chip.on){background:linear-gradient(180deg,#F0CF86,#C99B47);color:#1b1306;border-color:#F4DFA8}
+html:is(.th-nuit,.th-bleu) body.neo .nbtn-ed:not(.on){background:transparent;color:#E2B866;border-color:rgba(226,184,102,.55)}
+html:is(.th-nuit,.th-bleu) body.neo .nfab{background:radial-gradient(circle at 40% 30%,#F0CF86,#9c7330);color:#1b1306;border-color:#F4DFA8}
+html:is(.th-nuit,.th-bleu) body.neo .hex::before{background:radial-gradient(circle at 50% 30%,#1b2a48,#0b1222 75%)}
+html:is(.th-nuit,.th-bleu) body.neo .hex{background:#c9a46a}
+html:is(.th-nuit,.th-bleu) body.neo .nh-top.noimg{background:radial-gradient(120% 90% at 80% 10%,rgba(78,168,255,.25),transparent 60%),linear-gradient(160deg,#1a2c4d,#0a1222)}
+html:is(.th-nuit,.th-bleu) body.neo .nh-top.noimg .nh-id h2{color:#fff}
+html:is(.th-nuit,.th-bleu) body.neo .nh-top.noimg :is(.nh-id p,.nh-xp span){color:#c6d2e3}
+html:is(.th-nuit,.th-bleu) body.neo .nh-top.noimg .nh-ini{background:radial-gradient(circle at 40% 30%,#1d3358,#0a1222);color:#F4DFA8;border-color:#E2B866}
+html:is(.th-nuit,.th-bleu) body.neo .nring .nfg{stroke-linecap:round}
+html:is(.th-nuit,.th-bleu) body.neo .nring.pv .nfg{stroke:#ff4d4d;filter:drop-shadow(0 0 5px rgba(255,77,77,.7))}
+html:is(.th-nuit,.th-bleu) body.neo .nring.pm .nfg{stroke:#3f9dff;filter:drop-shadow(0 0 5px rgba(63,157,255,.7))}
+html:is(.th-nuit,.th-bleu) body.neo .nring.pv small{color:#ff8a80}html:is(.th-nuit,.th-bleu) body.neo .nring.pm small{color:#8cc6ff}
+html:is(.th-nuit,.th-bleu) body.neo .gico{color:#E2C078}
+html:is(.th-nuit,.th-bleu) body.neo .nm-ic img{filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+/* les cartes à jouer gardent leur parchemin et leur encre noire */
+html:is(.th-nuit,.th-bleu) body.neo .card4 .cfoot{color:#1a120a}
+
+/* --- Nuit & Or : fonds illustrés de la v83, or et bleu nuit, ornements dorés --- */
+html.th-nuit body.neo.fd:not(.at-home)::before{background:linear-gradient(180deg,rgba(11,16,32,.55) 0%,rgba(11,16,32,.35) 30%,rgba(11,16,32,.62) 60%,rgba(11,16,32,.86) 100%),var(--fond) center/cover no-repeat,#0B1020!important}
+html.th-nuit body.neo.fd .top,html.th-nuit body.neo.fd .tabs{background:linear-gradient(180deg,rgba(14,20,40,.96),rgba(8,12,26,.98));border-color:#D4AF6B}
+
+/* --- Néo bleu et or : police moderne, filets bleus, fonds assombris en bleu --- */
+html.th-bleu body.neo{--titre:"Barlow SC","Inter",system-ui,sans-serif;--lettre:"Inter",system-ui,sans-serif;font-weight:500}
+html.th-bleu body.neo :is(button,input,select,textarea){font-weight:500}
+html.th-bleu body.neo h3,html.th-bleu body.neo.fd .card h3{letter-spacing:.01em}
+html.th-bleu body.neo.fd .card h3,html.th-bleu body.neo .ntete h2{background:none}
+html.th-bleu body.neo.fd .card h3{text-align:left;border-bottom:1px solid rgba(78,168,255,.22)}
+html.th-bleu body.neo.fd:not(.at-home)::before{background:linear-gradient(180deg,rgba(7,13,24,.72) 0%,rgba(7,13,24,.86) 40%,rgba(7,13,24,.95) 100%),var(--fond) center/cover no-repeat,#070d18!important;filter:saturate(.7)}
+html.th-bleu body.neo.fd .top,html.th-bleu body.neo.fd .tabs{background:rgba(8,14,26,.97);border-color:rgba(78,168,255,.35)}
+html.th-bleu body.neo.fd .card,html.th-bleu body.neo .nhero,html.th-bleu body.neo .modal .box{border-radius:16px}
+html.th-bleu body.neo .ncar-b,html.th-bleu body.neo .nactions button{border-radius:14px}
+html.th-bleu body.neo :is(.btn,.npills button,.nbtn-ed,.nbadge){border-radius:12px}
+html.th-bleu body.neo .nr-ic{border-radius:50%}
+html.th-bleu body.neo .nh-top{border-radius:14px}
+
+/* ===== Onglet Paramètres ===== */
+.prm-themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.prm-th{all:unset;cursor:pointer;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px 10px;border-radius:6px;border:1.5px solid var(--bleu-ll,rgba(107,74,36,.5));text-align:center}
+.prm-th.on{border-color:var(--or,#8a5a1c);box-shadow:0 0 0 2px color-mix(in srgb,var(--or,#8a5a1c) 45%,transparent)}
+.prm-th .ap{width:100%;aspect-ratio:3/4;border-radius:4px;overflow:hidden;display:flex;flex-direction:column;gap:4px;padding:6px;box-sizing:border-box}
+.prm-th .ap i{display:block;height:10px;border-radius:2px}
+.prm-th .ap i.l{height:5px;width:70%}
+.prm-th b{font:700 14px var(--titre)}
+.prm-th small{font-size:12px;color:var(--mute);line-height:1.2}
+.ap-parch{background:#e3cfa3;border:1px solid #8a6a3a}.ap-parch i{background:#f1e4c6;border:1px solid #8a6a3a}.ap-parch i.l{background:#3a2814;border:0}.ap-parch i.b{background:#6b4416;border:0}
+.ap-nuit{background:#0B1020;border:1px solid #D4AF6B}.ap-nuit i{background:#18223a;border:1px solid #8a6f3e}.ap-nuit i.l{background:#ece6d6;border:0}.ap-nuit i.b{background:#D4AF6B;border:0}
+.ap-bleu{background:#070d18;border:1px solid #4ea8ff}.ap-bleu i{background:#0e1a2e;border:1px solid rgba(78,168,255,.45)}.ap-bleu i.l{background:#e9eef6;border:0}.ap-bleu i.b{background:#E2B866;border:0}
+.prm-row{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.prm-row:last-child{border-bottom:0}
+.prm-row .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.prm-row .tx small{color:var(--mute);font-size:13px}
+.prm-sw{all:unset;cursor:pointer;flex:none;width:48px;height:28px;border-radius:14px;background:rgba(127,127,127,.35);position:relative;transition:background .2s}
+.prm-sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .2s}
+.prm-sw.on{background:var(--or,#8a5a1c)}.prm-sw.on::after{left:23px}
+.prm-taille{display:flex;gap:6px}
+.prm-taille button{all:unset;cursor:pointer;padding:4px 10px;border-radius:4px;border:1px solid var(--line);font-weight:700}
+.prm-taille button.on{background:var(--or,#8a5a1c);color:#fff8e8;border-color:transparent}
+.prm-cred{font-size:13px;color:var(--mute);line-height:1.5}
+/* taille du texte : tout s'agrandit ensemble, la disposition reste la même */
+html.tx-1 #app{zoom:1.08}html.tx-2 #app{zoom:1.16}html.tx-m #app{zoom:.94}

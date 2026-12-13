@@ -21,7 +21,7 @@ const ECOLES=["Abjuration","Divination","Enchantement","Évocation","Illusion","
 const RARETES=["Commun","Peu commun","Rare","Très rare","Légendaire","Artefact"];
 const COLORS=["#7bd88f","#6cb6ff","#b48cff","#f0a35e","#e5645c","#f2d16b","#5fd3c8","#e88ad0","#c0c0c0"];
 const TABS=[["id","Identité","🪪"],["car","Caracs","🎲"],["comp","Compét.","<i class=\"kic kpar\"></i>"],["combat","Combat","<i class=\"emb e-combat\"><i></i></i>"],["sorts","Sorts","✨"],["inv","Inventaire","<i class=\"emb e-inventaire\"><i></i></i>"],["dons","Dons","⭐"],["fam","Familier","🐾"],["perso","Perso","🧩"],["notes","Notes","<i class=\"emb e-journal\"><i></i></i>"]];
-const HTABS=[["accueil","Accueil","<i class=\"kic kacc\"></i>"],["persos","Persos","<i class=\"emb e-perso\"><i></i></i>"],["combat","Combat","<i class=\"emb e-combat\"><i></i></i>"],["mj","Vue MJ","<i class=\"emb e-mj\"><i></i></i>"],["biblio","Grimoire","<i class=\"emb e-biblio\"><i></i></i>"],["cartes","Cartes","<i class=\"emb e-carte\"><i></i></i>"],["commun","Commun","<i class=\"emb e-inventaire\"><i></i></i>"],["planning","Planning","<i class=\"emb e-planning\"><i></i><i class=\"pl-s\"></i><i class=\"pl-h\"></i></i>"],["journal","Journal","<i class=\"emb e-journal\"><i></i></i>"],["messages","Messages","<i class=\"kic kmsg\"></i>"]];
+const HTABS=[["accueil","Accueil","<i class=\"kic kacc\"></i>"],["persos","Persos","<i class=\"emb e-perso\"><i></i></i>"],["combat","Combat","<i class=\"emb e-combat\"><i></i></i>"],["mj","Vue MJ","<i class=\"emb e-mj\"><i></i></i>"],["biblio","Grimoire","<i class=\"emb e-biblio\"><i></i></i>"],["cartes","Cartes","<i class=\"emb e-carte\"><i></i></i>"],["commun","Commun","<i class=\"emb e-inventaire\"><i></i></i>"],["planning","Planning","<i class=\"emb e-planning\"><i></i><i class=\"pl-s\"></i><i class=\"pl-h\"></i></i>"],["journal","Journal","<i class=\"emb e-journal\"><i></i></i>"],["messages","Messages","<i class=\"kic kmsg\"></i>"],["param","Paramètres","<i class=\"kic kprm\">⚙</i>"]];
 const DISPO=["","oui","peut","non"];const DLAB={"":"?","oui":"Oui","peut":"Peut-être","non":"Non"};
 
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -190,7 +190,7 @@ function render(){
       '<div class="wrap">'+roBanner()+(!readOnly&&!canEdit(c)?'<div class="ro">🔒 Fiche d\'un autre joueur : lecture seule.</div>':'')+(!readOnly&&!c.ownerId&&myId?'<div class="ro" style="border-color:var(--acc);color:var(--acc);background:#1f3326">Cette fiche n\'a pas encore de propriétaire. <button class="btn sm" data-act="mine" style="margin-left:6px">C\'est mon perso</button></div>':'')+'<div id="pane">'+(__NEO__&&state.tab==="id"&&!(state.neoEdit||{}).id?neoHero(c)+NEOV._racc(c):'')+pane(c)+'</div></div>'+
       '<nav class="tabs'+(__NEO__?' nbar':'')+'"><div class="in">'+(__NEO__?TABS.filter(t=>NEO.NEO_BAR.includes(t[0])).sort((a,b)=>NEO.NEO_BAR.indexOf(a[0])-NEO.NEO_BAR.indexOf(b[0])).map(t=>[t[0],NEO.NEO_TAB_LAB[t[0]]||t[1],t[2]]):TABS).map(t=>'<button data-tab="'+t[0]+'" class="'+(state.tab===t[0]?"on"+(state._ptab!==state.tab?" pop":""):"")+'"><b>'+t[2]+'</b>'+t[1]+'</button>').join("")+'</div></nav>';
     derive();lockRO();state._ptab=state.tab;state._phome=state.home;return}
-  const title={accueil:"<i class=kic></i> JDR Fable",persos:"<i class=kic></i> Persos",combat:"<i class=kic></i> Combat",mj:"<i class=\"kic kmj\"></i> Vue MJ",biblio:"<i class=\"kic kbib\"></i> Grimoire",cartes:"🗺️ Cartes",commun:"💰 Inventaire commun",planning:"<i class=\"kic kplan\"></i> Planning",journal:"📖 Journal",messages:"<i class=\"kic kmsg\"></i> Messages"}[state.home];
+  const title={accueil:"<i class=kic></i> JDR Fable",persos:"<i class=kic></i> Persos",combat:"<i class=kic></i> Combat",mj:"<i class=\"kic kmj\"></i> Vue MJ",biblio:"<i class=\"kic kbib\"></i> Grimoire",cartes:"🗺️ Cartes",commun:"💰 Inventaire commun",planning:"<i class=\"kic kplan\"></i> Planning",journal:"📖 Journal",messages:"<i class=\"kic kmsg\"></i> Messages",param:"⚙ Paramètres"}[state.home];
   app.innerHTML='<div class="top"><div class="wrap"><h1>'+title+'</h1><span class="status" id="st">'+esc(saveStatus)+'</span>'+(state.home==="persos"?(estMJ()?'<button class="ico" data-act="io" title="Sauvegarde des fiches (MJ)">⇅</button>':'')+'<button class="ico" data-act="logout" title="Se déconnecter">⎋</button>':'')+'</div></div>'+
     '<div class="wrap">'+roBanner()+'<div id="hpane">'+homePane()+'</div></div>'+
     barHTML();
@@ -204,7 +204,7 @@ function nextAllDate(){const pl=G.planning.joueurs.filter(Boolean);if(!pl.length
   return [...S.sessions.values()].filter(s=>s.date&&s.date>=today()&&pl.every(p=>(s.dispo||{})[p]==="oui")).sort((a,b)=>a.date.localeCompare(b.date))[0]||null}
 
 // ---------- Thème Nuit & Or : fond illustré par onglet ----------
-const FONDS={accueil:"accueil",persos:"joueurs",combat:"combat",mj:"visuels",biblio:"grimoire",cartes:"accueil",commun:"inventaire",planning:"joueurs",journal:"envois",messages:"envois"};
+const FONDS={param:"visuels",accueil:"accueil",persos:"joueurs",combat:"combat",mj:"visuels",biblio:"grimoire",cartes:"accueil",commun:"inventaire",planning:"joueurs",journal:"envois",messages:"envois"};
 const FONDS_FICHE={combat:"combat",sorts:"grimoire",inv:"inventaire"};
 function setFond(){
   const f=state.view==="sheet"?(FONDS_FICHE[state.tab]||"joueurs"):(FONDS[state.home]||"accueil");
@@ -229,7 +229,7 @@ const accueilPaneNeo=__NEO__?function(){
   return '<div class="nacc-top"><button class="ico nmenu-b" data-act="neomenu" title="Menu">'+NEO.ico(NEO.I.Menu)+'</button><img class="nacc-logo" src="img/menu/titre-accueil.webp" alt="JDR Fable"></div><p class="nacc-sub">Ton assistant de jeu de rôle</p>'+
     (c?'<button class="nhero-btn" data-act="monperso">'+neoHero(c)+'</button>':'<div class="card nvide">Ouvre ta fiche dans <b>Persos</b> et touche « C\'est mon perso » pour voir ton résumé ici.</div>')+
     '<div class="card nmenu">'+MENU.map(([k,t,st,img])=>'<button class="nm-it" data-htab="'+k+'"><span class="nm-ic"><img src="'+img+'" alt=""></span><span class="nm-tx"><b>'+t+'</b><small>'+st+'</small></span>'+NEO.chevron()+'</button>').join("")+'</div>'+
-    '<div class="acc-pied">'+(estMJ()?'<button class="btn sm" data-act="io">⇅ Sauvegarde (MJ)</button>':'')+'<button class="btn sm" data-act="logout">⎋ Se déconnecter</button></div>';
+    '<div class="acc-pied"><button class="btn sm" data-htab="param">⚙ Paramètres</button>'+(estMJ()?'<button class="btn sm" data-act="io">⇅ Sauvegarde (MJ)</button>':'')+'<button class="btn sm" data-act="logout">⎋ Se déconnecter</button></div>';
 }:null;
 function accueilPane(){
   if(__NEO__)return accueilPaneNeo();
@@ -431,10 +431,41 @@ function msgAct(a,d){
       fs.setDoc(fs.doc(remote.db,"roles","mj"),{uid:nu,nom:USERS.get(nu)||""}).then(()=>{toast(nomU(nu)+" est maintenant le MJ");m.remove()}).catch(()=>toast("Changement refusé"))});return true}
   return false;
 }
+
+// ---------- Paramètres ----------
+const THEMES_L=[["parch","Parchemin","Feuilles vieillies, encre sépia"],["nuit","Nuit & Or","Bleu nuit et or, fonds illustrés"],["bleu","Néo bleu et or","Moderne, panneaux sombres"]];
+let vibOn=true;try{vibOn=localStorage.getItem("fj_vib")!=="0"}catch(e){}
+try{const v0=navigator.vibrate&&navigator.vibrate.bind(navigator);if(v0)navigator.vibrate=p=>vibOn?v0(p):false}catch(e){}
+const themeCourant=()=>{try{return localStorage.getItem("fj_theme")||"parch"}catch(e){return "parch"}};
+const texteCourant=()=>{try{return localStorage.getItem("fj_texte")||""}catch(e){return ""}};
+function appliquerTheme(t){const h=document.documentElement;THEMES_L.forEach(([k])=>h.classList.remove("th-"+k));if(t!=="parch")h.classList.add("th-"+t);try{localStorage.setItem("fj_theme",t)}catch(e){}
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="parch"?"#1c1108":"#070d18"}
+function appliquerTexte(z){const h=document.documentElement;["tx-m","tx-1","tx-2"].forEach(k=>h.classList.remove(k));if(z)h.classList.add("tx-"+z);try{localStorage.setItem("fj_texte",z)}catch(e){}}
+function parametresPane(){
+  const th=themeCourant(),tx=texteCourant(),sw=(act,on)=>'<button class="prm-sw'+(on?" on":"")+'" data-act="'+act+'" role="switch" aria-checked="'+on+'"></button>';
+  const mine=persos().filter(c=>myId&&c.ownerId===myId&&!c.retire);let mp="";try{mp=localStorage.getItem("fj_monperso")||""}catch(e){}
+  return '<div class="card"><h3>Thème</h3><div class="hint" style="margin:-2px 0 10px">Change les couleurs et l\'ambiance. Les onglets et les boutons restent à leur place.</div><div class="prm-themes">'+
+    THEMES_L.map(([k,n,d])=>'<button class="prm-th'+(th===k?" on":"")+'" data-act="prmtheme" data-v="'+k+'"><span class="ap ap-'+k+'"><i></i><i class="l"></i><i></i><i class="l"></i><i class="b"></i></span><b>'+n+'</b><small>'+d+'</small></button>').join("")+'</div></div>'+
+  '<div class="card"><h3>Affichage</h3>'+
+    '<div class="prm-row"><span class="tx"><b>Taille du texte</b><small>Agrandit toute l\'appli d\'un coup</small></span><span class="prm-taille">'+[["m","A−"],["","A"],["1","A+"],["2","A++"]].map(([k,l])=>'<button data-act="prmtexte" data-v="'+k+'" class="'+(tx===k?"on":"")+'">'+l+'</button>').join("")+'</span></div>'+
+    '<div class="prm-row"><span class="tx"><b>Animations</b><small>Cartes, ouvertures d\'onglets. À couper si l\'appli rame</small></span>'+sw("fxtog",!fxOff)+'</div>'+
+  '</div>'+
+  '<div class="card"><h3>Sons et vibrations</h3>'+
+    '<div class="prm-row"><span class="tx"><b>Sons</b><small>Sons des cartes et des dés</small></span>'+sw("sndtog",sndOn)+'</div>'+
+    '<div class="prm-row"><span class="tx"><b>Vibrations</b><small>Messages, dés, cartes jouées</small></span>'+sw("prmvib",vibOn)+'</div>'+
+  '</div>'+
+  '<div class="card"><h3>Mon compte</h3>'+
+    '<div class="prm-row"><span class="tx"><b>'+esc((me&&me.nom)||"Joueur")+'</b><small>'+(estMJ()?"Maître du jeu":"Joueur")+'</small></span></div>'+
+    (mine.length>1?'<div class="prm-row"><span class="tx"><b>Mon perso principal</b><small>Celui qui s\'ouvre avec « Mon perso »</small></span><select data-act-sel="prmperso">'+mine.map(c=>'<option value="'+c.id+'"'+(c.id===mp?" selected":"")+'>'+esc(c.nom)+'</option>').join("")+'</select></div>':'')+
+    '<div class="prm-row"><button class="btn sm" data-act="logout">⎋ Se déconnecter</button>'+(estMJ()?'<button class="btn sm" data-act="io">⇅ Sauvegarde du groupe</button>':'')+'</div>'+
+  '</div>'+
+  '<div class="card"><h3>À propos</h3><div class="prm-cred">JDR Fable, ton assistant de jeu de rôle.<br>Règles et sorts : SRD 5.1 (Wizards of the Coast), licence CC BY 4.0.<br>'+(__NEO__?esc(NEO.GI_CREDIT)+'.<br>Icônes d\'interface : Lucide (ISC).<br>':'')+'Polices : Cinzel, Cormorant Garamond, Inter, Barlow (OFL).</div></div>';
+}
 function homePane(){
   switch(state.home){
   case "accueil":return accueilPane();
   case "messages":return messagesPane();
+  case "param":return parametresPane();
   case "combat":return combatPane();
   case "persos":{const all=persos();const list=all.filter(c=>state.persoFilter==="tous"?true:state.persoFilter==="retires"?c.retire:!c.retire);
     const mine=list.filter(c=>myId&&c.ownerId===myId),others=list.filter(c=>!(myId&&c.ownerId===myId));
@@ -769,7 +800,7 @@ function dmgBoxHTML(c){const P=dmgParts();const opts=t=>[["brut","Brut"]].concat
   return '<div class="dmgbox">'+P.map((x,i)=>'<div class="row dmg-l"><input type="number" inputmode="numeric" min="0" data-dmgv="'+i+'" value="'+esc(x.v)+'" placeholder="Dégâts" style="flex:1"><select data-dmgt="'+i+'" aria-label="Type de dégâts">'+opts(x.t)+'</select>'+(P.length>1?'<button class="ico" data-act="dmgrm" data-i="'+i+'" title="Retirer">✕</button>':'')+'</div>').join("")+
     '<button class="btn sm dmg-add" data-act="dmgadd">+ Autre type dans le même coup</button>'+
     '<div class="dmgprev" id="dmgprev">'+dmgPrevHTML(c)+'</div>'+
-    '<div class="row" style="margin-top:8px"><button class="btn" data-act="dmg" style="flex:1;color:var(--bad)">Subir les dégâts</button><button class="btn" data-act="heal" style="flex:1;color:var(--acc)">Soigner</button></div>'+
+    '<div class="row" style="margin-top:8px"><button class="btn dmg-go" data-act="dmg" style="flex:1">Subir les dégâts</button><button class="btn heal-go" data-act="heal" style="flex:1">Soigner</button></div>'+
     dmgLogHTML(c)+'</div>';}
 function dmgLogHTML(c){const L=(c.dmgLog||[]).slice(-6).reverse();if(!L.length)return "";
   return '<details class="dmglog"><summary>Derniers dégâts reçus</summary>'+L.map(e=>'<div class="dl-e"><small>'+new Date(e.ts).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+'</small><span>'+e.L.map(x=>DMG_ICO[x.t]+' '+x.v+(x.p?'<i> −'+x.p+' %</i>':'')+(x.v!==x.fin?' → '+x.fin:'')).join(' + ')+'</span><b>−'+e.tot+'</b></div>').join("")+'</details>';}
@@ -818,6 +849,7 @@ app.addEventListener("input",e=>{
   if(el.dataset.rr!==undefined&&el.tagName!=="SELECT"&&el.type!=="checkbox"){clearTimeout(rerenderPane.t);rerenderPane.t=setTimeout(rerenderPane,500)}
 });
 app.addEventListener("change",e=>{
+  if(e.target.dataset.actSel==="prmperso"){try{localStorage.setItem("fj_monperso",e.target.value)}catch(x){}toast("Perso principal enregistré");return}
   const el=e.target;const c=cur();
   if(el.dataset.dmgt!==undefined){const P=dmgParts(),i=num(el.dataset.dmgt);if(P[i])P[i].t=el.value;state.dmgType=el.value;const pc=el.closest("[data-cbp]")?S.persos.get(el.closest("[data-cbp]").dataset.cbp):(state.view==="sheet"?c:S.persos.get(state.cbPerso));const h=document.getElementById("dmgprev");if(h&&pc)h.innerHTML=dmgPrevHTML(pc);return}
   if(el.id==="dmgtype"){state.dmgType=el.value;const pc=el.closest("[data-cbp]")?S.persos.get(el.closest("[data-cbp]").dataset.cbp):(state.view==="sheet"?c:S.persos.get(state.cbPerso));const h=document.getElementById("dmghint");if(h&&pc)h.textContent=dmgHint(pc,el.value);return}
@@ -893,6 +925,9 @@ function act(a,c,d){
   if(a==="mjtab"){state.mjTab=d.v;rerenderPane();window.scrollTo(0,0);return}
   if(a==="rgadd"){rgEnsure();const ord=Math.max(-1,...Object.values(G.regles.items).map(r=>num(r.ord)))+1;G.regles.items["r"+uid()]={titre:"",texte:"",ord};save("groupe","regles");rerenderPane();setTimeout(()=>{const i=[...document.querySelectorAll('.rgc input')].pop();if(i)i.focus()},50);return}
   if(a==="rgdel"){const r=G.regles.items[d.id];confirmBox("Supprimer la règle « "+((r&&r.titre)||"sans nom")+" » pour tout le groupe ?",()=>{delete G.regles.items[d.id];save("groupe","regles");rerenderPane()});return}
+  if(a==="prmtheme"){appliquerTheme(d.v);render();return}
+  if(a==="prmtexte"){appliquerTexte(d.v);render();return}
+  if(a==="prmvib"){vibOn=!vibOn;try{localStorage.setItem("fj_vib",vibOn?"1":"0")}catch(e){}if(vibOn)try{navigator.vibrate(40)}catch(e){}render();return}
   if(a==="sndtog"){sndOn=!sndOn;try{localStorage.setItem("fj_snd",sndOn?"1":"0")}catch(e){}rerenderPane();return}
   if(a==="fxtog"){fxOff=!fxOff;try{localStorage.setItem("fj_fx",fxOff?"0":"1")}catch(e){}document.body.classList.toggle("nofx",fxOff);rerenderPane();return}
   if(a==="bibview"){state.bibView=d.v;try{localStorage.setItem("fj_bibview",d.v)}catch(e){}rerenderPane();return}

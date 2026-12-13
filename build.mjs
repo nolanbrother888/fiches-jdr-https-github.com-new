@@ -21,8 +21,15 @@ if (NEO) {
   for (const f of ["inter/files/inter-latin-400-normal", "inter/files/inter-latin-500-normal", "inter/files/inter-latin-600-normal", "inter/files/inter-latin-700-normal",
     "barlow-semi-condensed/files/barlow-semi-condensed-latin-500-normal", "barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal", "barlow-semi-condensed/files/barlow-semi-condensed-latin-700-normal"])
     copyFileSync("node_modules/@fontsource/" + f + ".woff2", "www/fonts/" + f.split("/").pop() + ".woff2");
+  // thèmes sombres générés depuis le Parchemin + retouches
+  const { genererTheme, THEMES } = await import("./tools/themes.mjs");
+  // source des thèmes : le Parchemin + les anciennes règles « parchemin du combat » de style.css
+  const neo = readFileSync("src/neo.css", "utf8") + "\n" + (readFileSync("src/style.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "").match(/[^{}]*bgparch[^{}]*\{[^{}]*\}/g) || []).join("\n");
+  const or = neo.match(/--c-tl:[^;]+;|--c-tr:[^;]+;|--c-bl:[^;]+;|--c-br:[^;]+;|--orn:[^;]+;/g).join("").replace(/%236b4a24|%237a5a30/g, "%23c9a46a");
+  writeFileSync("www/themes.css", "/* généré par tools/themes.mjs */\n" + Object.entries(THEMES).map(([n, T]) => genererTheme(neo.replace(/[^{}]*\.card4[^{}]*\{[^{}]*\}/g, ""), n, T)).join("\n") +
+    "\nhtml.th-nuit body.neo{" + or + "}\nhtml.th-bleu body.neo{--c-tl:none;--c-tr:none;--c-bl:none;--c-br:none;--orn:none}\n" + readFileSync("src/themes-extra.css", "utf8"));
   let h = readFileSync("www/index.html", "utf8");
-  h = h.replace('<link rel="stylesheet" href="style.css">', '<link rel="stylesheet" href="style.css">\n<link rel="stylesheet" href="neo.css">')
+  h = h.replace('<link rel="stylesheet" href="style.css">', '<link rel="stylesheet" href="style.css">\n<link rel="stylesheet" href="neo.css">\n<link rel="stylesheet" href="themes.css">\n<script>try{var t=localStorage.getItem("fj_theme");if(t&&t!=="parch")document.documentElement.classList.add("th-"+t);var z=localStorage.getItem("fj_texte");if(z)document.documentElement.classList.add("tx-"+z)}catch(e){}</script>')
        .replace('<body class="fd fd-accueil">', '<body class="fd fd-accueil neo">').replace('content="#1b1c1f"', 'content="#070d18"');
   writeFileSync("www/index.html", h);
 }

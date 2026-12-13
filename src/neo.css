@@ -356,3 +356,7 @@ body.neo .dv-h b,body.neo .dv-d{font-family:var(--titre)}
 body.neo .dv-pips i{border-color:#6b4416}body.neo .dv-pips i.on{background:#8a5a1c}
 .nh-dv{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;padding:2px 10px 4px;font:700 15px var(--lettre);color:var(--ink2)}
 .nh-dv b{font:700 14px var(--titre);color:var(--ink)}.nh-dv em{font-style:normal;color:#8a5a1c}
+
+/* ---- Boutons Subir les dégâts / Soigner ---- */
+body.neo.fd .btn.dmg-go{background:linear-gradient(180deg,#b9473a,#7e2219);color:#fff4e6;border-color:#5a160f}
+body.neo.fd .btn.heal-go{background:linear-gradient(180deg,#6f8f45,#4a6328);color:#f6fae6;border-color:#33461a}

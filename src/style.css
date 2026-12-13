@@ -1231,3 +1231,4 @@ body.bgparch details.rules .small b{color:#1d3f73!important}
 .dv-pips i.on{background:var(--acc)}
 .dv-n{font-size:13px;color:var(--mute);white-space:nowrap}.dv-n b{color:var(--txt);font-size:15px}
 .dvbox .hint{margin-top:4px}
+.dmg-go{color:var(--bad);font-weight:700}.heal-go{color:var(--acc);font-weight:700}
