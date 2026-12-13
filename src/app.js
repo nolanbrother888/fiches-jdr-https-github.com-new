@@ -252,25 +252,30 @@ function reveilTempsReel(db){
   setInterval(()=>{if(!document.hidden&&Date.now()-dernier>120000)relancer()},30000);
 }
 // ---------- Messagerie interne : MJ <-> joueurs, joueurs <-> joueurs si le MJ l'autorise ----------
-let MJ=null,MSG_OK=[],PURGE=0,msgErr="";const MSGS=new Map();
-// Discussion de guilde : tous ceux qui ont rejoint le groupe avec le code
+let MJ=null,MSG_BLOQ=[],PURGE=0,msgErr="";const MSGS=new Map();
+// Ancienne discussion « Guilde » (tout le groupe) : retirée ; le MJ efface ses anciens messages
 const GCONV="guilde";
+// Petits groupes du MJ : roles/groupes = {g:{id:{nom,membres:[uid],cree}}} ; disparaissent quand le MJ les dissout
+let GROUPES={},GROUPES_OK=false;
+const gConv=g=>"g_"+g;
+const estMembreG=g=>!!(GROUPES[g]&&Array.isArray(GROUPES[g].membres)&&GROUPES[g].membres.includes(myId));
 const peutEffacer=m=>m.conv===GCONV?(m.de===myId||estMJ()):(Array.isArray(m.p)&&m.p.includes(myId));
 const convId=(a,b)=>[a,b].sort().join("_");
 const nomU=u=>u===myId?"Toi":(USERS.get(u)||"Joueur");
 const estMJ=()=>!!myId&&MJ===myId;
 function luMap(){try{return JSON.parse(localStorage.getItem("fj_lu_"+myId)||"{}")}catch(e){return{}}}
 function marquerLu(cv){const m=luMap();m[cv]=Date.now();try{localStorage.setItem("fj_lu_"+myId,JSON.stringify(m))}catch(e){}}
-function nonLus(cv){const lu=luMap();let n=0;MSGS.forEach(m=>{if((m.conv===GCONV?m.de!==myId:m.a===myId)&&(!cv||m.conv===cv)&&m.ts>(lu[m.conv]||0))n++});return n}
-function peutEcrire(u){if(!myId||!u||u===myId)return false;if(estMJ()||u===MJ)return true;return MSG_OK.includes(convId(myId,u))}
+function nonLus(cv){const lu=luMap();let n=0;MSGS.forEach(m=>{if((m.conv===GCONV?false:m.groupe?m.de!==myId&&estMembreG(m.groupe):m.a===myId)&&(!cv||m.conv===cv)&&m.ts>(lu[m.conv]||0))n++});return n}
+function peutEcrire(u){if(!myId||!u||u===myId)return false;if(estMJ()||u===MJ)return true;return !MSG_BLOQ.includes(convId(myId,u))}
 function subscribeMsg(db){
   fs.onSnapshot(fs.doc(db,"roles","mj"),x=>{MJ=x.exists()?x.data().uid:null;majMsg(true)},()=>{});
-  fs.onSnapshot(fs.doc(db,"roles","messagerie"),x=>{const d=x.exists()?x.data():{};MSG_OK=Array.isArray(d.paires)?d.paires:[];PURGE=+d.purge||0;purger();majMsg(true)},()=>{});
+  fs.onSnapshot(fs.doc(db,"roles","messagerie"),x=>{const d=x.exists()?x.data():{};MSG_BLOQ=Array.isArray(d.bloques)?d.bloques:[];PURGE=+d.purge||0;purger();majMsg(true)},()=>{});
+  fs.onSnapshot(fs.doc(db,"roles","groupes"),x=>{const d=x.exists()?x.data():{};GROUPES=d.g&&typeof d.g==="object"?d.g:{};GROUPES_OK=true;purger();majMsg(true)},()=>{});
   const ecoute=q=>{let first=true;
     fs.onSnapshot(q,snap=>{
       msgErr="";let neuf=null;
       snap.docChanges().forEach(x=>{if(x.type==="removed"){MSGS.delete(x.doc.id);return}const m=Object.assign({id:x.doc.id},x.doc.data());if(x.type==="added"&&!first&&m.de!==myId)neuf=m;MSGS.set(x.doc.id,m)});
-      first=false;purger();if(neuf&&(neuf.ts||0)<=PURGE)neuf=null;
+      first=false;purger();if(neuf&&(neuf.ts||0)<=PURGE)neuf=null;if(neuf&&(neuf.conv===GCONV||(neuf.groupe&&!estMembreG(neuf.groupe))))neuf=null;
       if(neuf&&!(state.view==="home"&&state.home==="messages"&&state.msgConv===neuf.conv)){toastMsg(neuf);try{navigator.vibrate&&navigator.vibrate([0,60,40,60])}catch(e){}}
       majMsg();
     },e=>{msgErr=e&&e.code==="permission-denied"?"regles":"reseau";majMsg(true)});};
@@ -279,9 +284,13 @@ function subscribeMsg(db){
 }
 // Fin de campagne : tout message antérieur à la date de purge disparaît, et chacun supprime ceux de ses discussions
 function purger(){
+  // ancienne discussion de guilde : le MJ l'efface ; groupes dissous : chacun efface ce qu'il en avait
+  MSGS.forEach((m,id)=>{const vieux=m.conv===GCONV&&MJ&&estMJ(),dissous=m.groupe&&GROUPES_OK&&!GROUPES[m.groupe];
+    if(vieux||dissous){MSGS.delete(id);if(remote&&peutEffacer(m))fs.deleteDoc(fs.doc(remote.db,"messages",id)).catch(()=>{})}});
+  if(state.msgG&&GROUPES_OK&&!estMembreG(state.msgG)){state.msgG=null;state.msgConv=null}
   if(!PURGE)return;
   MSGS.forEach((m,id)=>{if((m.ts||0)<=PURGE){MSGS.delete(id);if(remote&&peutEffacer(m))fs.deleteDoc(fs.doc(remote.db,"messages",id)).catch(()=>{})}});
-  if(state.msgConv&&state.msgConv!==GCONV&&![...MSGS.values()].some(m=>m.conv===state.msgConv)&&!peutEcrire(state.msgAvec)){state.msgConv=null;state.msgAvec=null}
+  if(state.msgConv&&!state.msgG&&![...MSGS.values()].some(m=>m.conv===state.msgConv)&&!peutEcrire(state.msgAvec)){state.msgConv=null;state.msgAvec=null}
 }
 function confirmer(titre,texte,label,fn){
   const m=modal('<h2>'+titre+'</h2><div class="hint" style="margin-bottom:12px">'+texte+'</div><div class="acts"><button class="btn" data-x>Annuler</button><button class="btn bad" data-ok>'+label+'</button></div>');
@@ -295,7 +304,8 @@ function effacerConv(cv){
 }
 function finCampagne(){
   if(!remote||!estMJ())return;
-  fs.setDoc(fs.doc(remote.db,"roles","messagerie"),{paires:[],purge:Date.now()}).then(()=>toast("🧹 Messagerie effacée pour tout le groupe")).catch(()=>toast("Effacement impossible, vérifie ta connexion"));
+  fs.setDoc(fs.doc(remote.db,"roles","groupes"),{g:{}}).catch(()=>{});
+  fs.setDoc(fs.doc(remote.db,"roles","messagerie"),{bloques:[],purge:Date.now()}).then(()=>toast("🧹 Messagerie effacée pour tout le groupe")).catch(()=>toast("Effacement impossible, vérifie ta connexion"));
 }
 function majMsg(full){
   const l=document.getElementById("msglist");
@@ -312,38 +322,39 @@ function bullesHTML(cv){
   if(!ms.length)return '<div class="msg-vide">Aucun message pour l\'instant. Écris le premier !</div>';
   let last="";
   return ms.map(m=>{const d=new Date(m.ts||0);const j=d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});const sep=j!==last?'<div class="msg-jour">'+esc(j)+'</div>':'';last=j;
-    return sep+'<div class="bulle'+(m.de===myId?" moi":"")+(m.annonce?" ann":"")+(m.secret?" sec":"")+'">'+(m.conv===GCONV&&m.de!==myId?'<div class="b-aut">'+esc(nomU(m.de))+tagMJ(m.de)+'</div>':'')+(m.annonce?'<div class="b-lab">📢 Annonce au groupe</div>':m.secret?'<div class="b-lab">✉️ Message secret</div>':'')+'<div class="bt">'+esc(m.texte).replace(/\n/g,"<br>")+'</div><div class="bh">'+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+'</div></div>'}).join("");
+    return sep+'<div class="bulle'+(m.de===myId?" moi":"")+(m.annonce?" ann":"")+(m.secret?" sec":"")+'">'+(m.groupe&&m.de!==myId?'<div class="b-aut">'+esc(nomU(m.de))+tagMJ(m.de)+'</div>':'')+(m.annonce?'<div class="b-lab">📢 Annonce au groupe</div>':m.secret?'<div class="b-lab">✉️ Message secret</div>':'')+'<div class="bt">'+esc(m.texte).replace(/\n/g,"<br>")+'</div><div class="bh">'+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+'</div></div>'}).join("");
 }
 const avMini=u=>'<span class="av-mini'+(u===MJ?" mj":"")+'">'+esc(nomU(u).charAt(0).toUpperCase())+'</span>';
 const tagMJ=u=>u===MJ?' <span class="tag tag-mj">MJ</span>':'';
 function messagesPane(){
   if(!myId)return '<div class="card">Connecte-toi pour utiliser la messagerie.</div>';
   let h=msgErr==="regles"?'<div class="ro">⚠️ La messagerie est bloquée par Firebase : il faut coller le nouveau fichier <b>firestore.rules</b> dans Firestore &gt; Règles, puis Publier.</div>':'';
-  if(state.msgConv===GCONV){marquerLu(GCONV);const tous=[...USERS.keys()];
-    return h+'<div class="card msg-conv"><div class="msg-tete"><button class="ico" data-act="msgback" title="Retour">‹</button><span class="av-mini gu">⚔</span><span class="g-tt"><b>Guilde</b><small>'+tous.length+' membre'+(tous.length>1?"s":"")+' · '+esc(tous.map(nomU).join(", "))+'</small></span>'+(estMJ()&&[...MSGS.values()].some(m=>m.conv===GCONV)?'<button class="ico msg-del" data-act="msgeffacer" title="Effacer la discussion de guilde">🗑️</button>':'')+'</div>'+
-      '<div id="msglist" class="msg-list">'+bullesHTML(GCONV)+'</div>'+
-      '<div class="msg-saisie"><textarea id="msgtxt" rows="1" maxlength="2000" placeholder="Message à la guilde…"></textarea><button class="btn pri" data-act="msgsend">Envoyer</button></div></div>';}
+  if(state.msgG&&GROUPES[state.msgG]){const g=GROUPES[state.msgG],ok=estMembreG(state.msgG);marquerLu(state.msgConv);
+    return h+'<div class="card msg-conv"><div class="msg-tete"><button class="ico" data-act="msgback" title="Retour">‹</button><span class="av-mini gu">⚔</span><span class="g-tt"><b>'+esc(g.nom||"Groupe")+'</b><small>'+esc((g.membres||[]).map(nomU).join(", "))+'</small></span>'+
+      (estMJ()?'<button class="ico" data-act="gedit" data-g="'+esc(state.msgG)+'" title="Modifier le groupe">✏️</button>':'')+([...MSGS.values()].some(m=>m.conv===state.msgConv)?'<button class="ico msg-del" data-act="msgeffacer" title="Effacer la discussion">🗑️</button>':'')+'</div>'+
+      '<div id="msglist" class="msg-list">'+bullesHTML(state.msgConv)+'</div>'+
+      (ok?'<div class="msg-saisie"><textarea id="msgtxt" rows="1" maxlength="2000" placeholder="Message au groupe…"></textarea><button class="btn pri" data-act="msgsend">Envoyer</button></div>'
+         :'<div class="hint" style="text-align:center;margin-top:10px">Tu ne fais plus partie de ce groupe.</div>')+'</div>';}
   if(state.msgConv){const u=state.msgAvec,ok=peutEcrire(u);marquerLu(state.msgConv);
     return h+'<div class="card msg-conv"><div class="msg-tete"><button class="ico" data-act="msgback" title="Retour">‹</button>'+avMini(u)+'<b>'+esc(nomU(u))+tagMJ(u)+'</b>'+([...MSGS.values()].some(m=>m.conv===state.msgConv)?'<button class="ico msg-del" data-act="msgeffacer" title="Effacer cette discussion">🗑️</button>':'')+'</div>'+
       '<div id="msglist" class="msg-list">'+bullesHTML(state.msgConv)+'</div>'+
       (ok?'<div class="msg-saisie"><textarea id="msgtxt" rows="1" maxlength="2000" placeholder="Ton message…"></textarea><button class="btn pri" data-act="msgsend">Envoyer</button></div>'
-         :'<div class="hint" style="text-align:center;margin-top:10px">Le MJ n\'a pas ouvert la discussion entre vous deux.</div>')+'</div>';}
-  if(!MJ)h+='<div class="card"><h3>Maître du jeu</h3><div class="hint" style="margin:-4px 0 10px">Aucun MJ n\'est désigné. Le MJ peut écrire à tout le monde et choisit quels joueurs ont le droit de s\'écrire entre eux.</div><button class="btn pri" data-act="msgjemj" style="width:100%">🎲 C\'est moi le MJ</button></div>';
+         :'<div class="hint" style="text-align:center;margin-top:10px">Le MJ a fermé la discussion entre vous deux.</div>')+'</div>';}
+  if(!MJ)h+='<div class="card"><h3>Maître du jeu</h3><div class="hint" style="margin:-4px 0 10px">Aucun MJ n\'est désigné. Le MJ peut écrire à tout le monde, créer des petits groupes et bloquer une discussion entre deux joueurs.</div><button class="btn pri" data-act="msgjemj" style="width:100%">🎲 C\'est moi le MJ</button></div>';
   h+=annoncesHTML();
   const der=u=>{const cv=convId(myId,u);let d=null;MSGS.forEach(m=>{if(m.conv===cv&&(!d||m.ts>d.ts))d=m});return d};
   const cs=[...USERS.keys()].filter(u=>u!==myId&&(peutEcrire(u)||der(u)))
     .sort((a,b)=>(b===MJ)-(a===MJ)||((der(b)||{}).ts||0)-((der(a)||{}).ts||0)||nomU(a).localeCompare(nomU(b)));
-  {let d=null;MSGS.forEach(m=>{if(m.conv===GCONV&&(!d||m.ts>d.ts))d=m});const n=nonLus(GCONV);
-   h+='<div class="card guilde"><button class="msg-ct'+(n?" nl":"")+'" data-act="gopen"><span class="av-mini gu">⚔</span><span class="msg-ci"><b>Guilde</b><small>'+(d?esc(d.de===myId?"Toi":nomU(d.de))+" : "+esc(String(d.texte||"").slice(0,70)):"Discussion de tout le groupe")+'</small></span>'+(n?'<i class="bdg">'+n+'</i>':'<span class="cart-ch">›</span>')+'</button></div>';}
+  h+=groupesHTML();
   h+='<div class="card"><h3>Discussions</h3>'+(cs.length?cs.map(u=>{const d=der(u),n=nonLus(convId(myId,u));
     return '<button class="msg-ct'+(n?" nl":"")+'" data-act="msgopen" data-u="'+esc(u)+'">'+avMini(u)+'<span class="msg-ci"><b>'+esc(nomU(u))+tagMJ(u)+'</b><small>'+(d?(d.de===myId?"Toi : ":"")+esc(String(d.texte||"").slice(0,70)):"Nouvelle discussion")+'</small></span>'+(n?'<i class="bdg">'+n+'</i>':'<span class="cart-ch">›</span>')+'</button>'}).join("")
     :'<div class="hint">'+(MJ?"Personne d\'autre dans le groupe pour l\'instant.":"Dès qu\'un MJ est désigné, tu pourras lui écrire.")+'</div>')+'</div>';
   if(estMJ()){const js=[...USERS.keys()].filter(u=>u!==MJ).sort((a,b)=>nomU(a).localeCompare(nomU(b)));const pr=[];
     for(let i=0;i<js.length;i++)for(let j=i+1;j<js.length;j++)pr.push([js[i],js[j]]);
-    h+='<div class="card"><h3>Qui peut se parler</h3><div class="hint" style="margin:-4px 0 10px">Les joueurs peuvent toujours écrire au MJ. Coche les duos de joueurs qui ont le droit de s\'écrire entre eux. Leurs messages restent privés.</div>'+
-      (pr.length?pr.map(([a,b])=>{const k=convId(a,b);return '<label class="msg-perm"><input type="checkbox" data-msgperm="'+esc(k)+'"'+(MSG_OK.includes(k)?" checked":"")+'><span>'+esc(nomU(a))+' <i>↔</i> '+esc(nomU(b))+'</span></label>'}).join(""):'<div class="hint">Il faut au moins deux joueurs dans le groupe.</div>')+
+    h+=groupesMJHTML()+'<div class="card"><h3>Discussions privées</h3><div class="hint" style="margin:-4px 0 10px">Tous les joueurs peuvent s\'écrire en privé, et toujours écrire au MJ. Décoche un duo pour bloquer leur discussion. Leurs messages restent privés, même pour toi.</div>'+
+      (pr.length?pr.map(([a,b])=>{const k=convId(a,b);return '<label class="msg-perm"><input type="checkbox" data-msgperm="'+esc(k)+'"'+(MSG_BLOQ.includes(k)?"":" checked")+'><span>'+esc(nomU(a))+' <i>↔</i> '+esc(nomU(b))+(MSG_BLOQ.includes(k)?' <em class="bloq">bloqué</em>':'')+'</span></label>'}).join(""):'<div class="hint">Il faut au moins deux joueurs dans le groupe.</div>')+
       '<button class="btn sm" data-act="msgpasser" style="margin-top:12px">Passer le rôle de MJ à quelqu\'un d\'autre</button></div>'+
-      '<div class="card fin-camp"><h3>Fin de campagne</h3><div class="hint" style="margin:-4px 0 10px">Efface tous les messages du groupe (discussions, guilde, annonces, messages secrets) et remet à zéro « Qui peut se parler ». C\'est définitif.</div><button class="btn bad" data-act="fincampagne" style="width:100%">🧹 Effacer toute la messagerie</button></div>';}
+      '<div class="card fin-camp"><h3>Fin de campagne</h3><div class="hint" style="margin:-4px 0 10px">Efface tous les messages (discussions privées, petits groupes, annonces, messages secrets), dissout les groupes et débloque toutes les discussions. C\'est définitif.</div><button class="btn bad" data-act="fincampagne" style="width:100%">🧹 Effacer toute la messagerie</button></div>';}
   return h;
 }
 function msgDoc(u,txt,extra){return Object.assign({de:myId,a:u,p:[myId,u],conv:convId(myId,u),texte:String(txt).slice(0,2000),ts:Date.now()},extra||{})}
@@ -353,23 +364,53 @@ function envoyerA(u,txt,extra){
   const id=uid(),m=msgDoc(u,txt,extra);MSGS.set(id,Object.assign({id},m));majMsg();
   return fs.setDoc(fs.doc(remote.db,"messages",id),m).catch(e=>{MSGS.delete(id);majMsg();throw e});
 }
-function envoyerGuilde(txt){
-  if(!remote||!myId||!txt)return Promise.reject({code:"permission-denied"});
-  const id=uid(),m={de:myId,p:[],conv:GCONV,texte:String(txt).slice(0,2000),ts:Date.now()};MSGS.set(id,Object.assign({id},m));majMsg();
+function envoyerG(gid,txt){
+  if(!remote||!txt||!estMembreG(gid))return Promise.reject({code:"permission-denied"});
+  const p=[...new Set(GROUPES[gid].membres)];
+  const id=uid(),m={de:myId,groupe:gid,p,conv:gConv(gid),texte:String(txt).slice(0,2000),ts:Date.now()};MSGS.set(id,Object.assign({id},m));majMsg();
   return fs.setDoc(fs.doc(remote.db,"messages",id),m).catch(e=>{MSGS.delete(id);majMsg();throw e});
 }
 function envoyerMsg(){
   const t=document.getElementById("msgtxt");if(!t)return;const txt=t.value.trim();if(!txt)return;
-  t.value="";t.style.height="";(state.msgConv===GCONV?envoyerGuilde(txt):envoyerA(state.msgAvec,txt)).catch(e=>toast(msgErrTxt(e)));t.focus();
+  t.value="";t.style.height="";(state.msgG?envoyerG(state.msgG,txt):envoyerA(state.msgAvec,txt)).catch(e=>toast(msgErrTxt(e)));t.focus();
 }
-function ouvrirGuilde(){state.view="home";state.home="messages";state.msgAvec=null;state.msgConv=GCONV;render();window.scrollTo(0,0)}
-function ouvrirConv(u){state.view="home";state.home="messages";state.msgAvec=u;state.msgConv=convId(myId,u);render();window.scrollTo(0,0)}
+function ouvrirGroupe(g){state.view="home";state.home="messages";state.msgAvec=null;state.msgG=g;state.msgConv=gConv(g);render();window.scrollTo(0,0)}
+function groupesHTML(){
+  const mes=Object.keys(GROUPES).filter(estMembreG);if(!mes.length)return "";
+  const der=g=>{let d=null;MSGS.forEach(m=>{if(m.conv===gConv(g)&&(!d||m.ts>d.ts))d=m});return d};
+  mes.sort((a,b)=>((der(b)||{}).ts||GROUPES[b].cree||0)-((der(a)||{}).ts||GROUPES[a].cree||0));
+  return '<div class="card groupes"><h3>Groupes</h3>'+mes.map(g=>{const d=der(g),n=nonLus(gConv(g));
+    return '<button class="msg-ct'+(n?" nl":"")+'" data-act="gopen" data-g="'+esc(g)+'"><span class="av-mini gu">⚔</span><span class="msg-ci"><b>'+esc(GROUPES[g].nom||"Groupe")+'</b><small>'+(d?esc(d.de===myId?"Toi":nomU(d.de))+" : "+esc(String(d.texte||"").slice(0,70)):esc((GROUPES[g].membres||[]).map(nomU).join(", ")))+'</small></span>'+(n?'<i class="bdg">'+n+'</i>':'<span class="cart-ch">›</span>')+'</button>'}).join("")+'</div>';
+}
+function groupesMJHTML(){
+  const ids=Object.keys(GROUPES).sort((a,b)=>(GROUPES[b].cree||0)-(GROUPES[a].cree||0));
+  return '<div class="card groupes"><h3>Petits groupes</h3><div class="hint" style="margin:-4px 0 10px">Crée une discussion pour quelques joueurs (une équipe séparée, un secret à plusieurs…). Le groupe et ses messages disparaissent quand tu le dissous.</div>'+
+    (ids.length?ids.map(g=>{const G_=GROUPES[g];return '<div class="g-it"><span class="av-mini gu">⚔</span><span class="msg-ci"><b>'+esc(G_.nom||"Groupe")+'</b><small>'+esc((G_.membres||[]).map(nomU).join(", "))+'</small></span><button class="ico" data-act="gedit" data-g="'+esc(g)+'" title="Modifier">✏️</button><button class="btn sm bad" data-act="gdissoudre" data-g="'+esc(g)+'">Dissoudre</button></div>'}).join(""):'<div class="hint">Aucun groupe en cours.</div>')+
+    '<button class="btn pri sm" data-act="gnew" style="margin-top:12px">+ Créer un groupe</button></div>';
+}
+function sauverGroupes(g,ok){
+  return fs.setDoc(fs.doc(remote.db,"roles","groupes"),{g}).then(ok).catch(e=>toast(e&&e.code==="permission-denied"?"Refusé : colle les nouvelles règles Firebase":"Non enregistré, vérifie ta connexion"));
+}
+function editGroupe(gid){
+  if(!estMJ()||!remote)return;const G_=gid?GROUPES[gid]:null;const mb=new Set(G_?G_.membres:[myId]);
+  const us=[...USERS.keys()].sort((a,b)=>(b===MJ)-(a===MJ)||nomU(a).localeCompare(nomU(b)));
+  const m=modal('<h2>'+(G_?"Modifier le groupe":"Nouveau groupe")+'</h2><input id="gnom" maxlength="40" placeholder="Nom (ex. Équipe des Canaux)" value="'+esc(G_?G_.nom:"")+'" style="width:100%;margin-bottom:10px">'+
+    '<div class="hint" style="margin-bottom:4px">Membres</div>'+us.map(u=>'<label class="msg-perm"><input type="checkbox" data-gm="'+esc(u)+'"'+(mb.has(u)?" checked":"")+'><span>'+esc(u===myId?(USERS.get(u)||"Toi")+" (toi)":nomU(u))+tagMJ(u)+'</span></label>').join("")+
+    (G_?'<div class="hint" style="margin-top:8px">Un joueur ajouté voit les messages à partir de son arrivée. Un joueur retiré ne peut plus écrire.</div>':'')+
+    '<div class="acts"><button class="btn" data-x>Annuler</button><button class="btn pri" data-ok>'+(G_?"Enregistrer":"Créer")+'</button></div>');
+  setTimeout(()=>{const i=m.querySelector("#gnom");if(i&&!G_)i.focus()},50);
+  m.querySelector("[data-x]").onclick=()=>m.remove();
+  m.querySelector("[data-ok]").onclick=()=>{const nom=m.querySelector("#gnom").value.trim();const membres=[...m.querySelectorAll("[data-gm]:checked")].map(x=>x.dataset.gm);
+    if(!nom){toast("Donne un nom au groupe");return}if(membres.length<2){toast("Il faut au moins deux membres");return}
+    const g=Object.assign({},GROUPES);const id=gid||uid();g[id]={nom,membres,cree:G_&&G_.cree||Date.now()};sauverGroupes(g,()=>{m.remove();toast(G_?"Groupe modifié":"⚔️ Groupe « "+nom+" » créé")})};
+}
+function ouvrirConv(u){state.view="home";state.home="messages";state.msgG=null;state.msgAvec=u;state.msgConv=convId(myId,u);render();window.scrollTo(0,0)}
 function toastMsg(m){
   document.querySelectorAll(".toast-msg").forEach(x=>x.remove());
   const d=document.createElement("button");d.className="toast-msg";
-  const gu=m.conv===GCONV;
-  d.innerHTML='<span class="tm-ic">'+(m.annonce?"📢":gu?"⚔️":"✉️")+'</span><span class="tm-tx"><b>'+esc(nomU(m.de))+(m.annonce?" · Annonce":gu?" · Guilde":"")+'</b>'+esc(String(m.texte||"").slice(0,90))+'<small>Toucher pour ouvrir</small></span>';
-  d.onclick=()=>{d.remove();gu?ouvrirGuilde():ouvrirConv(m.de)};document.body.appendChild(d);setTimeout(()=>d.remove(),6000);
+  const gu=!!m.groupe,gn=gu&&GROUPES[m.groupe]?GROUPES[m.groupe].nom:"Groupe";
+  d.innerHTML='<span class="tm-ic">'+(m.annonce?"📢":gu?"⚔️":"✉️")+'</span><span class="tm-tx"><b>'+esc(nomU(m.de))+(m.annonce?" · Annonce":gu?" · "+esc(gn):"")+'</b>'+esc(String(m.texte||"").slice(0,90))+'<small>Toucher pour ouvrir</small></span>';
+  d.onclick=()=>{d.remove();gu?ouvrirGroupe(m.groupe):ouvrirConv(m.de)};document.body.appendChild(d);setTimeout(()=>d.remove(),6000);
 }
 function envoyerAnnonce(){
   const t=document.getElementById("annoncetxt");if(!t||!remote||!estMJ())return;const txt=t.value.trim();if(!txt)return;
@@ -411,12 +452,17 @@ function msgAct(a,d){
     if(a==="neomenu"){neoMenu();return true}
     if(a==="neogo"){if(d.v==="des"){plateauDes();return true}const id=state.cbPerso;if(!S.persos.get(id))return true;state.cur=id;state.view="sheet";state.tab=d.v;render();window.scrollTo(0,0);return true}
   }
-  if(a==="gopen"){state.msgAvec=null;state.msgConv=GCONV;render();setTimeout(()=>{const t=document.getElementById("msgtxt");if(t&&matchMedia("(min-width:900px)").matches)t.focus()},50);return true}
-  if(a==="msgopen"){state.msgAvec=d.u;state.msgConv=convId(myId,d.u);render();setTimeout(()=>{const t=document.getElementById("msgtxt");if(t&&matchMedia("(min-width:900px)").matches)t.focus()},50);return true}
-  if(a==="msgback"){state.msgConv=null;state.msgAvec=null;render();return true}
+  if(a==="gnew"){editGroupe(null);return true}
+  if(a==="gedit"){editGroupe(d.g);return true}
+  if(a==="gdissoudre"){const G_=GROUPES[d.g];if(!G_||!estMJ())return true;confirmer("Dissoudre « "+esc(G_.nom)+" » ?","Le groupe et toute sa discussion disparaissent pour tous ses membres. C'est définitif.","Dissoudre",()=>{const g=Object.assign({},GROUPES);delete g[d.g];
+    const ids=[...MSGS.values()].filter(m=>m.groupe===d.g).map(m=>m.id);if(ids.length&&remote){const b=fs.writeBatch(remote.db);ids.forEach(id=>{b.delete(fs.doc(remote.db,"messages",id));MSGS.delete(id)});b.commit().catch(()=>{})}
+    if(state.msgG===d.g){state.msgG=null;state.msgConv=null}sauverGroupes(g,()=>toast("Groupe dissous"))});return true}
+  if(a==="gopen"){state.msgAvec=null;state.msgG=d.g;state.msgConv=gConv(d.g);render();setTimeout(()=>{const t=document.getElementById("msgtxt");if(t&&matchMedia("(min-width:900px)").matches)t.focus()},50);return true}
+  if(a==="msgopen"){state.msgG=null;state.msgAvec=d.u;state.msgConv=convId(myId,d.u);render();setTimeout(()=>{const t=document.getElementById("msgtxt");if(t&&matchMedia("(min-width:900px)").matches)t.focus()},50);return true}
+  if(a==="msgback"){state.msgConv=null;state.msgAvec=null;state.msgG=null;render();return true}
   if(a==="msgsend"){envoyerMsg();return true}
   if(a==="annonce"){envoyerAnnonce();return true}
-  if(a==="msgeffacer"&&state.msgConv===GCONV){if(estMJ())confirmer("Effacer la discussion de guilde ?","Tous les messages de la guilde seront supprimés, pour <b>tout le groupe</b>. C'est définitif.","Effacer",()=>effacerConv(GCONV));return true}
+  if(a==="msgeffacer"&&state.msgG){const cv=state.msgConv,g=GROUPES[state.msgG]||{};confirmer("Effacer cette discussion ?","Tous les messages du groupe "+esc(g.nom||"")+" seront supprimés, pour toi <b>et</b> pour tous ses membres. C'est définitif.","Effacer",()=>effacerConv(cv));return true}
   if(a==="msgeffacer"){const cv=state.msgConv,u=state.msgAvec;confirmer("Effacer cette discussion ?","Tous les messages avec "+esc(nomU(u))+" seront supprimés, pour toi <b>et</b> pour "+esc(nomU(u))+". C'est définitif.","Effacer",()=>effacerConv(cv));return true}
   if(a==="fincampagne"){confirmer("🧹 Effacer toute la messagerie ?","Tous les messages de <b>tout le groupe</b> vont disparaître : discussions, guilde, annonces, messages secrets. Les autorisations entre joueurs seront remises à zéro. C'est définitif.","Tout effacer",finCampagne);return true}
   if(a==="msgsecret"){msgSecret(d.u,d.nom);return true}
@@ -856,8 +902,8 @@ app.addEventListener("change",e=>{
   if(el.dataset.file==="avatar"&&el.files[0]){loadAvatar(el.files[0]);return}
   if(el.dataset.file==="famav"&&el.files[0]&&c&&canEdit(c)){const i=num(el.dataset.i);loadAvatar(el.files[0],url=>{if(c.familiers&&c.familiers[i])c.familiers[i].avatar=url});return}
   if(el.dataset.gk&&el.dataset.rr!==undefined&&el.type!=="checkbox"){rerenderPane();return}
-  if(el.dataset.msgperm!==undefined){if(!estMJ()||!remote)return;const k=el.dataset.msgperm;const L=MSG_OK.filter(x=>x!==k);if(el.checked)L.push(k);MSG_OK=L;
-    fs.setDoc(fs.doc(remote.db,"roles","messagerie"),{paires:L}).catch(()=>{toast("Autorisation non enregistrée");el.checked=!el.checked});return}
+  if(el.dataset.msgperm!==undefined){if(!estMJ()||!remote)return;const k=el.dataset.msgperm;const L=MSG_BLOQ.filter(x=>x!==k);if(!el.checked)L.push(k);MSG_BLOQ=L;
+    fs.setDoc(fs.doc(remote.db,"roles","messagerie"),{bloques:L,purge:PURGE}).then(()=>{toast(el.checked?"Discussion ouverte":"Discussion bloquée");majMsg(true)}).catch(()=>{toast("Réglage non enregistré");el.checked=!el.checked});return}
   if(!el.dataset.k||!c)return;
   if(/\.bonus\.\d+\.v$/.test(el.dataset.k)){rerenderPane();derive();return}
   {const mb=el.dataset.k.match(/^(.*\.bonus\.\d+)\.k$/);if(mb){const b=getP(c,mb[1]);if(b){b.v=STAT_OUI.includes(b.k)?1:(STAT_TXT.includes(b.k)||STAT_DE(b.k))?"":0;schedule(c)}rerenderPane();derive();return}}
@@ -869,7 +915,7 @@ app.addEventListener("input",e=>{const t=e.target;if(t&&t.id==="msgtxt"){t.style
 app.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;const c=cur();const d=b.dataset;
   if(d.open){state.cur=d.open;state.view="sheet";state.tab="id";render();window.scrollTo(0,0);return}
-  if(d.htab){if(d.htab==="messages"&&state.home!=="messages"){state.msgConv=null;state.msgAvec=null}tabIntro(d.htab);state.view="home";state.home=d.htab;render();window.scrollTo(0,0);return}
+  if(d.htab){if(d.htab==="messages"&&state.home!=="messages"){state.msgConv=null;state.msgAvec=null;state.msgG=null}tabIntro(d.htab);state.view="home";state.home=d.htab;render();window.scrollTo(0,0);return}
   if(d.tab){state.tab=d.tab;render();window.scrollTo(0,0);return}
   if(d.pf){state.persoFilter=d.pf;rerenderPane();return}
   if(d.bt&&!d.act){state.bibType=d.bt;state.bibNiv="";rerenderPane();return}
