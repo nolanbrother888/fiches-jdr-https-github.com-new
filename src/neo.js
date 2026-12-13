@@ -48,6 +48,7 @@ export function heroHTML(c, h) {
     '<div class="nh-rings">' +
     ring("pv", "PV", num(pv.act), num(pv.max), pp, ico(Heart, "gl")) + bleu +
     "</div>" +
+    (h.dv && h.dv.length ? '<div class="nh-dv"><span>🎲 Dés de vie</span>' + h.dv.map(x => '<b>d' + x.d + ' <em>' + x.reste + "/" + x.max + "</em></b>").join("") + "</div>" : "") +
     '<div class="nh-hex">' + Object.keys(AB_TXT).map(k => { const v = carE(c, k);
       return '<div class="hex" style="--k:' + AB_COL[k] + '"><small>' + AB_TXT[k] + "</small><b>" + v + "</b><i>" + sg(mod(v)) + "</i></div>"; }).join("") + "</div></div>";
 }

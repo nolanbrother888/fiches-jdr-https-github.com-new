@@ -222,7 +222,7 @@ const MENU=[["combat","Combat","Lance un combat, gère les tours","img/menu/comb
   ["cartes","Cartes","Monde, villes, donjons","img/menu/accueil.webp"],
   ["planning","Planning","Les prochaines sessions","img/emb/planning.webp"],
   ["journal","Journal","Résumés, PNJ, quêtes","img/menu/notes.webp"]];
-const neoHero=__NEO__?function(c){return NEO.heroHTML(c,{esc,num,level,mod,carE,defMode,resPct,classesTxt:x=>x.classes.filter(k=>k.nom).map(k=>k.nom).join(" · ")})}:null;
+const neoHero=__NEO__?function(c){return NEO.heroHTML(c,{esc,num,level,mod,carE,defMode,resPct,classesTxt:x=>x.classes.filter(k=>k.nom).map(k=>k.nom).join(" · "),dv:dvPool(c)})}:null;
 const accueilPaneNeo=__NEO__?function(){
   const mine=persos().filter(c=>c.ownerId===myId&&!c.retire);let last=null;try{last=localStorage.getItem("fj_monperso")}catch(e){}
   const c=mine.find(x=>x.id===last)||mine[0];
@@ -624,8 +624,7 @@ function pane0(c){
     '</div><div class="card"><h3>Sens passifs</h3><div class="big"><div><div class="small mute">Perception</div><div class="v" data-d="pp"></div></div><div><div class="small mute">Intuition</div><div class="v" data-d="pi"></div></div><div><div class="small mute">Investigation</div><div class="v" data-d="pinv"></div></div></div></div>';
 
   case "combat": {const cap=armCap(c.armure);const dm=defMode(c);return actionsClasseHTML(c)+'<div class="card"><h3>Points de vie</h3><div class="bar" style="height:24px"><i data-d="pvbar"></i><i data-d="tmpbar" style="background:var(--blue);opacity:.7"></i><div class="t" data-d="pvtxt"></div></div>'+
-    '<div class="grid g3" style="margin-top:10px">'+F("Actuels","pv.act",c,"number",'data-t="n"')+F("Max","pv.max",c,"number",'data-t="n"')+F("Temporaires","pv.temp",c,"number",'data-t="n"')+'</div>'+(bonusP(c,"pvmax")?'<div class="small pbon">PV max +'+bonusP(c,"pvmax")+' (bonus) = '+pvMaxE(c)+'</div>':'')+bouclierHTML(c)+
-    '<div class="row" style="margin-top:10px"><input type="number" id="dmg" placeholder="Valeur" style="flex:1"><button class="btn" data-act="dmg" style="color:var(--bad)">Dégâts</button><button class="btn" data-act="heal" style="color:var(--acc)">Soin</button></div>'+dmgTypeRow(c)+'</div>'+
+    '<div class="grid g3" style="margin-top:10px">'+F("Actuels","pv.act",c,"number",'data-t="n"')+F("Max","pv.max",c,"number",'data-t="n"')+F("Temporaires","pv.temp",c,"number",'data-t="n"')+'</div>'+(bonusP(c,"pvmax")?'<div class="small pbon">PV max +'+bonusP(c,"pvmax")+' (bonus) = '+pvMaxE(c)+'</div>':'')+bouclierHTML(c)+dvHTML(c)+dmgBoxHTML(c)+'</div>'+
     '<div class="card"><h3>Défense</h3>'+(RC().def!=="perso"?'<div class="small mute" style="margin-bottom:8px">Réglé pour toute la table : '+(RC().def==="pct"?"armure en %":"CA classique")+' (Vue MJ › Règles maison).</div>':'<div class="seg">'+[["ca","🛡️ CA classique"],["pct","📊 Armure en %"]].map(([k,l])=>'<button data-act="defmode" data-v="'+k+'" class="'+(dm===k?"on":"")+'">'+l+'</button>').join("")+'</div>')+''+
     (dm==="pct"?'<div class="big" style="grid-template-columns:1fr 1fr"><div><div class="small mute">Armure physique %</div><input type="number" min="0" max="'+cap+'" data-k="res.physique" data-t="n" value="'+resPct(c,"physique")+'"></div><div><div class="small mute">Armure magique %</div><input type="number" min="0" max="100" data-k="res.magique" data-t="n" value="'+resPct(c,"magique")+'"></div></div>'+
       '<div class="hint" data-d="defhint" style="margin-top:8px">'+defHint(c)+'</div>'+
@@ -747,6 +746,45 @@ const mulTxt=p=>String(Math.round(100-p)/100).replace(".",",");
 function dmgHint(c,t){const p=resPct(c,t);if(t==="brut")return "Dégâts bruts : rien n'est retiré.";const n=(RES.find(r=>r[0]===t)||[0,t])[1].toLowerCase();if((c.immun||{})[t])return "Immunité "+n+" : aucun dégât.";return p?"Armure "+n+" "+p+" % : les dégâts sont multipliés par "+mulTxt(p)+".":"Aucune armure "+n+" réglée sur la fiche : dégâts entiers."}
 function dmgTypeRow(c){if(defMode(c)!=="pct")return "";const t=dmgTypeOf(c);const opts=[["brut","Brut (sans armure)"]].concat(RES.filter(([k])=>k==="physique"||k==="magique"||resPct(c,k)>0).map(([k,n])=>[k,n+((c.immun||{})[k]?" (immunité)":" ("+resPct(c,k)+" %)")]));
   return '<div class="dmgt"><select id="dmgtype" aria-label="Type de dégâts">'+opts.map(([k,l])=>'<option value="'+k+'" '+(t===k?"selected":"")+'>'+l+'</option>').join("")+'</select><div class="hint" id="dmghint">'+dmgHint(c,t)+'</div></div>'}
+
+// ---------- Dégâts détaillés par type ----------
+// Un coup peut mêler plusieurs types (ex. 12 tranchant + 6 foudre). Chaque part est réduite par l'armure ou la résistance de son type,
+// puis le total passe par le bouclier, les PV temporaires et enfin les PV.
+const DMG_ICO={brut:"✊",physique:"🗡️",magique:"✨",feu:"🔥",froid:"❄️",foudre:"⚡",poison:"☠️",necrotique:"💀",radiant:"☀️",acide:"🧪",tonnerre:"💥",psychique:"🧠",force:"🌀"};
+const dmgNom=t=>t==="brut"?"brut":((RES.find(r=>r[0]===t)||[0,t])[1]).toLowerCase();
+// en CA classique, l'armure physique/magique en % ne compte pas (c'est la CA qui protège) ; les résistances par élément, si.
+const dmgPct=(c,t)=>defMode(c)!=="pct"&&(t==="physique"||t==="magique")?((c.immun||{})[t]?100:0):resPct(c,t);
+const dmgParts=()=>state.dmgParts&&state.dmgParts.length?state.dmgParts:(state.dmgParts=[{v:"",t:state.dmgType||"brut"}]);
+function dmgCalc(c,parts){
+  const L=parts.filter(x=>num(x.v)>0).map(x=>{const v=Math.abs(num(x.v)),p=dmgPct(c,x.t),fin=p>=100?0:roundD(v*(100-p)/100);return {v,t:x.t,p,fin,imm:!!(c.immun||{})[x.t]}});
+  const tot=L.reduce((a,x)=>a+x.fin,0);let r=tot;const bq=Math.min(num((c.bouclier||{}).act),r);r-=bq;const tp=Math.min(num(c.pv.temp),r);r-=tp;const pv=Math.min(num(c.pv.act),r);
+  return {L,brut:L.reduce((a,x)=>a+x.v,0),tot,bq,tp,pv,reste:Math.max(0,num(c.pv.act)-pv)};
+}
+function dmgPrevHTML(c){const k=dmgCalc(c,dmgParts());if(!k.L.length)return '<span class="mute">Entre les dégâts et leur type : le calcul s\'affiche ici.</span>';
+  return k.L.map(x=>'<div class="dp-l"><span>'+DMG_ICO[x.t]+' '+x.v+' '+esc(dmgNom(x.t))+'</span><span class="dp-r">'+(x.imm?'immunité → <b>0</b>':x.p?'− '+x.p+' % ('+(defMode(c)==="pct"&&(x.t==="physique"||x.t==="magique")?"armure":"résistance")+') → <b>'+x.fin+'</b>':'→ <b>'+x.fin+'</b>')+'</span></div>').join("")+
+    '<div class="dp-t"><span>Total subi</span><b>'+k.tot+'</b></div>'+
+    ((k.bq||k.tp)?'<div class="dp-s">'+(k.bq?'🛡️ bouclier absorbe '+k.bq:'')+(k.bq&&k.tp?' · ':'')+(k.tp?'PV temporaires −'+k.tp:'')+'</div>':'')+
+    '<div class="dp-s">PV : '+num(c.pv.act)+' → <b>'+k.reste+'</b></div>';}
+function dmgBoxHTML(c){const P=dmgParts();const opts=t=>[["brut","Brut"]].concat(RES).map(([k,n])=>{const p=dmgPct(c,k);return '<option value="'+k+'" '+(t===k?"selected":"")+'>'+DMG_ICO[k]+' '+(k==="brut"?"Brut":n)+((c.immun||{})[k]?" (immunité)":p?" (−"+p+" %)":"")+'</option>'}).join("");
+  return '<div class="dmgbox">'+P.map((x,i)=>'<div class="row dmg-l"><input type="number" inputmode="numeric" min="0" data-dmgv="'+i+'" value="'+esc(x.v)+'" placeholder="Dégâts" style="flex:1"><select data-dmgt="'+i+'" aria-label="Type de dégâts">'+opts(x.t)+'</select>'+(P.length>1?'<button class="ico" data-act="dmgrm" data-i="'+i+'" title="Retirer">✕</button>':'')+'</div>').join("")+
+    '<button class="btn sm dmg-add" data-act="dmgadd">+ Autre type dans le même coup</button>'+
+    '<div class="dmgprev" id="dmgprev">'+dmgPrevHTML(c)+'</div>'+
+    '<div class="row" style="margin-top:8px"><button class="btn" data-act="dmg" style="flex:1;color:var(--bad)">Subir les dégâts</button><button class="btn" data-act="heal" style="flex:1;color:var(--acc)">Soigner</button></div>'+
+    dmgLogHTML(c)+'</div>';}
+function dmgLogHTML(c){const L=(c.dmgLog||[]).slice(-6).reverse();if(!L.length)return "";
+  return '<details class="dmglog"><summary>Derniers dégâts reçus</summary>'+L.map(e=>'<div class="dl-e"><small>'+new Date(e.ts).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+'</small><span>'+e.L.map(x=>DMG_ICO[x.t]+' '+x.v+(x.p?'<i> −'+x.p+' %</i>':'')+(x.v!==x.fin?' → '+x.fin:'')).join(' + ')+'</span><b>−'+e.tot+'</b></div>').join("")+'</details>';}
+// ---------- Dés de vie ----------
+const DV_CLASSE={Barbare:12,Guerrier:10,Paladin:10,"Rôdeur":10,Artificier:8,Barde:8,Clerc:8,Druide:8,Moine:8,Occultiste:8,Roublard:8,Ensorceleur:6,Magicien:6};
+// Maximum par type de dé : d'après les classes et leurs niveaux, sinon d'après le texte « Dés de vie » (ex. 3d10 + 8d8)
+function dvPool(c){const P={};(c.classes||[]).forEach(k=>{const d=DV_CLASSE[k.nom],n=num(k.niv);if(d&&n)P[d]=(P[d]||0)+n});
+  if(!Object.keys(P).length)String(c.desVie||"").replace(/(\d+)\s*d\s*(\d+)/gi,(m,n,d)=>{P[d]=(P[d]||0)+num(n)});
+  return Object.keys(P).map(Number).sort((a,b)=>b-a).map(d=>({d,max:P[d],reste:Math.max(0,P[d]-num((c.dvUsed||{})["d"+d]))}));}
+function dvHTML(c){const L=dvPool(c);if(!L.length)return '<div class="dvbox"><div class="small mute">Dés de vie : ajoute tes classes (ou le champ « Dés de vie » plus bas) pour les suivre ici.</div></div>';
+  const ed=canEdit(c);
+  return '<div class="dvbox"><div class="dv-h"><b>🎲 Dés de vie</b><span class="small mute">'+L.reduce((a,x)=>a+x.reste,0)+' / '+L.reduce((a,x)=>a+x.max,0)+' restants</span></div>'+
+    L.map(x=>'<div class="dv-l"><span class="dv-d">d'+x.d+'</span><div class="dv-pips">'+Array.from({length:x.max},(_,i)=>'<i class="'+(i<x.reste?"on":"")+'"></i>').join("")+'</div><span class="dv-n"><b>'+x.reste+'</b> / '+x.max+'</span>'+
+      (ed?'<button class="btn sm" data-act="dvuse" data-v="'+x.d+'"'+(x.reste?'':' disabled')+' title="Lancer 1d'+x.d+' + Con et soigner">Dépenser</button><button class="ico" data-act="dvback" data-v="'+x.d+'"'+(x.reste<x.max?'':' disabled')+' title="Rendre un dé">↺</button>':'')+'</div>').join("")+
+    '<div class="hint">Repos court : dépense des dés pour te soigner (1 dé + mod. Con). Repos long : tous les dés reviennent.</div></div>';}
 const pvMaxE=c=>num(c.pv.max)+bonusP(c,"pvmax");
 const bqMax=c=>Math.max(0,bonusP(c,"bouclier"));
 function bouclierHTML(c){const mx=bqMax(c);if(!mx&&!num((c.bouclier||{}).act))return "";const a=Math.min(num((c.bouclier||{}).act),mx||num((c.bouclier||{}).act)),rg=bonusP(c,"regenbouclier");
@@ -758,6 +796,7 @@ function applyHP(c,v,heal){
 app.addEventListener("focusout",()=>{if(pendingRender)setTimeout(()=>{const a=document.activeElement;if(a&&app.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;pendingRender=false;softRender()},60)});
 app.addEventListener("input",e=>{
   const el=e.target;
+  if(el.dataset.dmgv!==undefined){const P=dmgParts(),i=num(el.dataset.dmgv);if(P[i])P[i].v=el.value;const pc=el.closest("[data-cbp]")?S.persos.get(el.closest("[data-cbp]").dataset.cbp):(state.view==="sheet"?cur():S.persos.get(state.cbPerso));const h=document.getElementById("dmgprev");if(h&&pc)h.innerHTML=dmgPrevHTML(pc);return}
   if(el.id==="bibq"){state.bibQ=el.value;clearTimeout(rerenderPane.q);rerenderPane.q=setTimeout(()=>{rerenderPane();const i=document.getElementById("bibq");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250);return}
   if(el.id==="bibniv"){state.bibNiv=el.value;rerenderPane();return}
   if(el.id==="capcl"){state.capCl=el.value;state.capSous="";rerenderPane();return}
@@ -780,6 +819,7 @@ app.addEventListener("input",e=>{
 });
 app.addEventListener("change",e=>{
   const el=e.target;const c=cur();
+  if(el.dataset.dmgt!==undefined){const P=dmgParts(),i=num(el.dataset.dmgt);if(P[i])P[i].t=el.value;state.dmgType=el.value;const pc=el.closest("[data-cbp]")?S.persos.get(el.closest("[data-cbp]").dataset.cbp):(state.view==="sheet"?c:S.persos.get(state.cbPerso));const h=document.getElementById("dmgprev");if(h&&pc)h.innerHTML=dmgPrevHTML(pc);return}
   if(el.id==="dmgtype"){state.dmgType=el.value;const pc=el.closest("[data-cbp]")?S.persos.get(el.closest("[data-cbp]").dataset.cbp):(state.view==="sheet"?c:S.persos.get(state.cbPerso));const h=document.getElementById("dmghint");if(h&&pc)h.textContent=dmgHint(pc,el.value);return}
   if(el.dataset.file==="avatar"&&el.files[0]){loadAvatar(el.files[0]);return}
   if(el.dataset.file==="famav"&&el.files[0]&&c&&canEdit(c)){const i=num(el.dataset.i);loadAvatar(el.files[0],url=>{if(c.familiers&&c.familiers[i])c.familiers[i].avatar=url});return}
@@ -892,9 +932,19 @@ function act(a,c,d){
   if(a==="retire"){c.retire=!c.retire;schedule(c);rerenderPane();toast(c.retire?"Marqué comme retiré":"De retour dans le groupe");return}
   if(a==="dup"){const n=clone(c);n.id=uid();n.ownerId=myId||"";n.nom=c.nom+" (copie)";S.persos.set(n.id,n);save("persos",n.id,true);state.cur=n.id;render();toast("Copie créée");return}
   if(a==="rmavatar"){c.avatar="";schedule(c);render();return}
-  if(a==="dmg"||a==="heal"){const v=Math.abs(num(document.getElementById("dmg").value));if(!v)return;sfx(a==="dmg"?"coup":"soin");
-    if(a==="dmg"){const t=defMode(c)==="pct"?dmgTypeOf(c):"brut",p=resPct(c,t),fin=roundD(v*(100-p)/100);applyHP(c,fin,false);if((c.immun||{})[t])toast("Immunité : aucun dégât subi");else if(p)toast(v+" × "+mulTxt(p)+" = "+fin+" dégâts subis (armure "+p+" %)")}else applyHP(c,v,true);
-    schedule(c);rerenderPane();return}
+  if(a==="dmg"||a==="heal"){const P=dmgParts();
+    if(a==="heal"){const v=P.reduce((t,x)=>t+Math.abs(num(x.v)),0);if(!v)return;sfx("soin");const av=c.pv.act;applyHP(c,v,true);toast("+"+(c.pv.act-av)+" PV")}
+    else{const k=dmgCalc(c,P);if(!k.L.length)return;sfx("coup");applyHP(c,k.tot,false);
+      c.dmgLog=(c.dmgLog||[]).concat([{ts:Date.now(),L:k.L.map(x=>({v:x.v,t:x.t,p:x.p,fin:x.fin})),tot:k.tot}]).slice(-10);
+      toast(k.L.map(x=>DMG_ICO[x.t]+" "+(x.v===x.fin?x.fin:x.v+"→"+x.fin)).join(" + ")+" = −"+k.tot+" PV");state.dmgType=P[0].t}
+    state.dmgParts=[{v:"",t:P[0].t}];schedule(c);rerenderPane();return}
+  if(a==="dmgadd"){dmgParts().push({v:"",t:"brut"});rerenderPane();setTimeout(()=>{const L=document.querySelectorAll("[data-dmgv]");if(L.length)L[L.length-1].focus()},30);return}
+  if(a==="dmgrm"){dmgParts().splice(num(d.i),1);rerenderPane();return}
+  if(a==="dvuse"||a==="dvback"){const dd=num(d.v),k="d"+dd;c.dvUsed=c.dvUsed||{};const x=dvPool(c).find(z=>z.d===dd);if(!x)return;
+    if(a==="dvback"){c.dvUsed[k]=Math.max(0,num(c.dvUsed[k])-1);schedule(c);rerenderPane();return}
+    if(!x.reste){toast("Plus de d"+dd+" disponible");return}
+    const r=1+Math.floor(Math.random()*dd),m=mod(carE(c,"con")),g=Math.max(1,r+m);c.dvUsed[k]=num(c.dvUsed[k])+1;const av=c.pv.act;applyHP(c,g,true);sfx("soin");
+    toast("🎲 d"+dd+" : "+r+" "+(m>=0?"+ ":"− ")+Math.abs(m)+" (Con) = +"+(c.pv.act-av)+" PV");schedule(c);rerenderPane();return}
   if(a==="rest"){if(RC().repos==="maison"){const g=Math.max(1,level(c)+mod(carE(c,"con")));const m=modal('<h2>🌙 Repos long</h2><p>Tu regagnes <b>'+g+' PV</b> (niveau '+level(c)+' + Constitution '+sg(mod(carE(c,"con")))+'), et toute ta magie revient.</p><label class="row" style="gap:8px"><input type="checkbox" id="rbc" style="width:auto"> Bonnes conditions (lit, chaleur, repas) : PV ×2</label><div class="acts"><button class="btn" data-x>Annuler</button><button class="btn pri" data-ok>Se reposer</button></div>');
       m.querySelector("[data-x]").onclick=()=>m.remove();m.querySelector("[data-ok]").onclick=()=>{const pv=c.pv.act,gain=g*(m.querySelector("#rbc").checked?2:1);longRest(c);c.pv.act=Math.min(c.pv.max,Math.max(0,pv)+gain);schedule(c);m.remove();rerenderPane();toast("Repos long : +"+(c.pv.act-Math.max(0,pv))+" PV, magie récupérée")};return}
     longRest(c);schedule(c);rerenderPane();toast("Repos long terminé");return}
@@ -903,7 +953,7 @@ function act(a,c,d){
   if(a==="addcustom"){const t=document.getElementById("ctype").value;c.custom.push({nom:"",type:t,val:t==="case"?false:(t==="texte"?"":0),max:10});schedule(c);rerenderPane();return}
 }
 const UN_AU_REPOS_COURT=["Rage","Forme sauvage","Conduit divin","Second souffle"];
-function longRest(c){if(c.claEtat){c.claEtat.rage=false;c.claEtat.marque=false}c.slots.forEach(s=>s.used=0);c.pacte.used=0;c.pv.act=c.pv.max;c.pv.temp=0;c.dsSucc=0;c.dsEch=0;c.epuisement=Math.max(0,c.epuisement-1);c.ressources.forEach(r=>r.act=r.max)}
+function longRest(c){c.dvUsed={};if(c.claEtat){c.claEtat.rage=false;c.claEtat.marque=false}c.slots.forEach(s=>s.used=0);c.pacte.used=0;c.pv.act=c.pv.max;c.pv.temp=0;c.dsSucc=0;c.dsEch=0;c.epuisement=Math.max(0,c.epuisement-1);c.ressources.forEach(r=>r.act=r.max)}
 
 // ---------- Bibliothèque ----------
 function bibModal(b){
@@ -2818,7 +2868,7 @@ function combatSheet(c){
     (state.sopen[i]&&s.note?'<div class="small desc2">'+esc(s.note)+'</div>':'')+'</div>').join("")).join("");
   return '<div class="card" style="border-left:5px solid '+c.couleur+'"><div class="row">'+avatar(c,40)+'<div class="grow" style="min-width:0"><b class="lnk2">'+esc(c.nom)+'</b><div class="small mute">'+esc(classLine(c))+'</div></div><button class="btn sm" data-open="'+c.id+'">Fiche</button></div>'+
     '<div class="bar" style="height:26px;margin-top:12px"><i data-d="pvbar"></i><i data-d="tmpbar" style="background:var(--blue);opacity:.7"></i><div class="t" data-d="pvtxt"></div></div>'+
-    '<div class="row" style="margin-top:8px"><input type="number" inputmode="numeric" id="dmg" placeholder="Valeur" style="flex:1"><button class="btn" data-act="dmg" style="color:var(--bad)">Dégâts</button><button class="btn" data-act="heal" style="color:var(--acc)">Soin</button></div>'+dmgTypeRow(c)+''+
+    dmgBoxHTML(c)+
     '<div class="row small" style="margin-top:8px;gap:6px"><span class="mute">PV temp.</span><div class="counter"><button data-inc="pv.temp" data-v="-1" data-min="0">−</button><input type="number" data-k="pv.temp" data-t="n" value="'+num(c.pv.temp)+'"><button data-inc="pv.temp" data-v="1">+</button></div></div>'+
     (c.pv.act===0?'<div class="ds"><b>À terre : jets contre la mort</b><div class="row" style="justify-content:space-between;margin-top:6px"><span class="small">Succès</span><div class="pips">'+[1,2,3].map(i=>'<button class="pip '+(c.dsSucc>=i?"on":"")+'" data-pip="dsSucc" data-v="'+i+'"></button>').join("")+'</div><span class="small">Échecs</span><div class="pips">'+[1,2,3].map(i=>'<button class="pip bad '+(c.dsEch>=i?"on":"")+'" data-pip="dsEch" data-v="'+i+'"></button>').join("")+'</div></div></div>':'')+
     '<div class="stats4">'+defCell(c)+'<div><small>Init</small><b data-d="init"></b></div><div><small>Perc. pass.</small><b data-d="pp"></b></div><div><small>DD sorts</small><b data-d="dd"></b></div></div>'+

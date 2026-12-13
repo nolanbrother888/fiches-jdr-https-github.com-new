@@ -1204,3 +1204,30 @@ body.bgparch details.rules .small b{color:#1d3f73!important}
 .dchips input.dbon{border-color:#6fb7ff;border-style:dotted}
 .pstat optgroup{color:#333}
 .it.flash{animation:flashit 1.6s ease}@keyframes flashit{0%,40%{box-shadow:0 0 0 2px #f1d58a}100%{box-shadow:none}}
+
+/* ===== Dégâts détaillés par type ===== */
+.dmgbox{margin-top:12px}
+.dmg-l{gap:6px;margin-bottom:6px}
+.dmg-l select{flex:1.3;min-width:0}
+.dmg-l .ico{flex:none}
+.dmg-add{margin:2px 0 8px}
+.dmgprev{padding:9px 11px;border:1px dashed var(--line);border-radius:8px;font-size:14px;background:rgba(0,0,0,.08)}
+.dp-l,.dp-t{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.dp-r{color:var(--mute)}.dp-r b{color:var(--txt)}
+.dp-t{border-top:1px solid var(--line);margin-top:4px;padding-top:5px;font-weight:700}
+.dp-t b{color:var(--bad);font-size:17px}
+.dp-s{font-size:13px;color:var(--mute);margin-top:2px}
+.dmglog{margin-top:10px;font-size:13.5px}
+.dmglog summary{cursor:pointer;color:var(--mute)}
+.dl-e{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--line)}
+.dl-e small{color:var(--mute);flex:none}.dl-e span{flex:1}.dl-e i{font-style:normal;color:var(--mute);font-size:12px}.dl-e b{color:var(--bad)}
+/* ===== Dés de vie ===== */
+.dvbox{margin-top:12px;padding:10px 11px;border:1px solid var(--line);border-radius:8px}
+.dv-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.dv-l{display:flex;align-items:center;gap:8px;padding:4px 0}
+.dv-d{font-weight:700;width:34px}
+.dv-pips{flex:1;display:flex;flex-wrap:wrap;gap:4px}
+.dv-pips i{width:12px;height:12px;border-radius:3px;border:1.5px solid var(--acc);transform:rotate(45deg) scale(.85)}
+.dv-pips i.on{background:var(--acc)}
+.dv-n{font-size:13px;color:var(--mute);white-space:nowrap}.dv-n b{color:var(--txt);font-size:15px}
+.dvbox .hint{margin-top:4px}
