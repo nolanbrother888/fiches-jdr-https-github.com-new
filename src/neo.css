@@ -331,3 +331,20 @@ body.neo .b-aut{font:700 13px var(--titre);color:var(--brun)}
 body.neo .g-tt small{color:var(--mute)}
 body.neo .card.guilde .msg-ci b{font-family:var(--titre)}
 body.neo .tag-mj{background:#6b4416;border-color:#3a220a;color:#f6e6c0;font-family:var(--titre);font-weight:700}
+
+/* ---- Cartes à jouer : tout le texte à l'encre noire ---- */
+body.neo .card4 .cfoot{color:#1a120a;font-weight:700;background:linear-gradient(180deg,#e8d6ac,#cdb27a);border:1px solid #6b4a24;border-radius:3px;margin:4px 2px 0;padding:2px 6px}
+body.neo .card4 .ptitle{color:#1a120a!important}
+body.neo .card4 .psub,body.neo .card4 .pdesc,body.neo .card4 .parch span{color:#2a1c0e!important}
+body.neo .srddesc{color:#2a1c0e}
+
+/* ---- Textes codés en clair pour l'ancien fond sombre : à l'encre sur le parchemin ---- */
+body.neo :is(.srddesc,.capi p,.etat span,.bete span,.desc2,details.don div,.bib .desc,.c3sub){color:#2a1c0e}
+body.neo .bcdesc{background:rgba(250,240,216,.65);border:1px solid rgba(107,74,36,.35);color:#2a1c0e}
+body.neo :is(.ann-h b,.b-lab){color:#4a2a66}
+body.neo .tag-mj{color:#f6e6c0}
+body.neo .fin-camp h3{color:#8e2a20!important}
+body.neo .inil .qq{color:#8e2a20}
+body.neo .bulle.sec{background:rgba(236,196,180,.9);border-color:#9e2f22}
+body.neo .bulle.sec .b-lab{color:#8e2a20}
+body.neo .av-mini.mj{background:radial-gradient(circle at 35% 30%,#7a5428,#3a220c);border-color:#c9a46a;color:#f6e6c0}
