@@ -1,7 +1,8 @@
 import { build } from "esbuild";
 import { mkdirSync, copyFileSync, existsSync, cpSync, readFileSync, writeFileSync } from "fs";
-// THEME=neo : version « JDR Fable Néo » (APK seulement), thème or et bleu
-const NEO = process.env.THEME === "neo";
+// Style Néo (parchemin, onglets refaits) : par défaut pour le site et l'APK.
+// THEME=classique reconstruit l'ancienne apparence si besoin.
+const NEO = process.env.THEME !== "classique";
 mkdirSync("www", { recursive: true });
 await build({ entryPoints: ["src/app.js"], bundle: true, format: "esm", minify: true, target: ["chrome90"], outfile: "www/app.js", define: { __NEO__: String(NEO) },
   // hors Néo, le module du thème est remplacé par un module vide : le site reste identique
